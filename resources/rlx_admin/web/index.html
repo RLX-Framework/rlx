@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RLX Admin</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="panel" class="hidden">
+    <div class="admin">
+      <header class="ad-head">
+        <div class="brand"><span class="logo">RLX</span><span data-t="title"></span></div>
+        <nav class="tabs" id="tabs">
+          <button type="button" data-tab="players" class="on"><span data-t="tab_players"></span><span class="count" id="pl-count">0</span></button>
+          <button type="button" data-tab="reports"><span data-t="tab_reports"></span><span class="badge hidden" id="rep-count"></span></button>
+          <button type="button" data-tab="sanctions" data-t="tab_sanctions"></button>
+          <button type="button" data-tab="self" data-t="tab_self"></button>
+          <button type="button" data-tab="server" data-t="tab_server"></button>
+          <button type="button" data-tab="dev" data-t="tab_dev"></button>
+          <button type="button" data-tab="journal" data-t="tab_journal"></button>
+        </nav>
+        <button type="button" class="close" id="close" aria-label="Close">×</button>
+      </header>
+
+      <div class="ad-body">
+        <div class="tab" id="tab-players">
+          <aside class="plist">
+            <input id="search" class="inp" type="text" autocomplete="off" maxlength="40" spellcheck="false" data-tp="search">
+            <div class="filters" id="filters">
+              <button type="button" data-f="all" class="on" data-t="f_all"></button>
+              <button type="button" data-f="duty" data-t="f_duty"></button>
+              <button type="button" data-f="dead" data-t="f_dead"></button>
+              <button type="button" data-f="afk">AFK</button>
+            </div>
+            <div class="scroll" id="players"></div>
+          </aside>
+          <div class="pdetail scroll" id="detail"></div>
+        </div>
+        <div class="tab scroll hidden" id="tab-reports"><div id="reports" class="reports"></div></div>
+        <div class="tab scroll hidden" id="tab-sanctions"><div id="sanctions" class="pad"></div></div>
+        <div class="tab scroll hidden" id="tab-self"><div id="self" class="pad"></div></div>
+        <div class="tab scroll hidden" id="tab-server"><div id="server" class="pad"></div></div>
+        <div class="tab scroll hidden" id="tab-dev"><div id="dev" class="pad"></div></div>
+        <div class="tab scroll hidden" id="tab-journal"><div id="journal" class="pad jlist"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

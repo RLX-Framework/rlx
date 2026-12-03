@@ -1,0 +1,17 @@
+{
+  "title": "RLX Admin",
+  "description": "Staff panel (F9, /admin): players (sheet, inventory, job, give, sanctions, history, playtime, AFK, watch live), reports (/report), sanctions, self tools (noclip, god mode, names, every player on the map, vehicles, coordinates, streamer mode), server (stats, staff online, everyone at once, announce, weather, time), developer tools (aimed entity info, live coordinates, clear an area, NPCs, objects, effects, resources) and a journal. Every action follows the staff member's LS:MP permissions.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": {
+    "commands.execute": "The panel's actions run the RLX commands, with the staff member's own permissions.",
+    "players.kick": "Kick everyone from the panel (staff spared).",
+    "players.ban": "Ban and unban from the panel.",
+    "entities.foreign": "Clear an area: deletes the vehicles and objects spawned by players or other resources (never players, RLX props or NPCs)."
+  },
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "server_scripts": ["server/main.lua"],
+  "client_scripts": ["client/main.lua"],
+  "webui": "web"
+}

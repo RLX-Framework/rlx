@@ -1,0 +1,14 @@
+{
+  "title": "RLX Basics",
+  "description": "Basic items (bread, water, bandage, repair kit), papers shown to others (ID card, licenses, registration), the city hall (new papers), /pay, job menu actions (repair, impound), a live screen on a wall (/screendemo), an NPC to talk to (/guidedemo: dialog, race, camera, progress) and a complete example of RLX usage to copy.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": {
+    "entities.foreign": "The impound action of the job menu deletes the vehicle (spawned by players or rlx)."
+  },
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/init.lua"],
+  "server_scripts": ["server/main.lua", "server/jobs.lua", "server/screen.lua", "server/guide.lua"],
+  "client_scripts": ["client/main.lua", "client/jobs.lua"],
+  "webui": "web"
+}

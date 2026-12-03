@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RLX Death</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; font-family: "Segoe UI", system-ui, sans-serif; user-select: none; color: #fff; }
+  .hidden { display: none !important; }
+  #death { position: fixed; left: 0; right: 0; bottom: 12vh; text-align: center; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8); }
+  #veil { position: fixed; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(80, 0, 0, 0.45)); }
+  .title { font-size: 34px; font-weight: 700; color: #ff7a7e; letter-spacing: 1px; }
+  .sub { font-size: 17px; margin-top: 8px; color: #e8e8e8; }
+  .hint { font-size: 15px; margin-top: 10px; color: #ffd28a; }
+</style>
+</head>
+<body>
+<div id="veil" class="hidden"></div>
+<section id="death" class="hidden">
+  <div class="title" id="title"></div>
+  <div class="sub" id="sub"></div>
+  <div class="hint hidden" id="hint"></div>
+</section>
+<script>
+'use strict';
+(() => {
+  const api = window.lsmp;
+  if (!api) return;
+  const $ = (id) => document.getElementById(id);
+  let texts = {};
+  let timer = null;
+  const T = (key, ...args) => (texts[key] || key).replace(/\{(\d+)\}/g, (_, i) => (args[i - 1] === undefined ? '' : String(args[i - 1])));
+  api.on('init', (cfg) => { texts = (cfg && cfg.texts) || {}; $('title').textContent = T('dead_title'); });
+  api.on('show', (seconds) => {
+    $('title').textContent = T('dead_title');
+    $('death').classList.remove('hidden');
+    $('veil').classList.remove('hidden');
+    let left = Math.max(0, Math.round(Number(seconds) || 0));
+    clearInterval(timer);
+    const tick = () => {
+      if (left > 0) $('sub').textContent = T('respawn_wait', left);
+      left -= 1;
+      if (left < 0) clearInterval(timer);
+    };
+    tick();
+    timer = setInterval(tick, 1000);
+  });
+  api.on('ready', () => { clearInterval(timer); $('sub').textContent = T('respawn_ready'); });
+  api.on('hide', () => { clearInterval(timer); $('death').classList.add('hidden'); $('veil').classList.add('hidden'); $('hint').classList.add('hidden'); });
+  api.on('hint', (text) => {
+    $('hint').textContent = text ? String(text) : '';
+    $('hint').classList.toggle('hidden', !text);
+  });
+})();
+</script>
+</body>
+</html>

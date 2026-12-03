@@ -1,0 +1,11 @@
+{
+  "title": "RLX Death",
+  "description": "RLX unconsciousness screen and respawn at the hospital. Replaceable by your ambulance resource.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "client_scripts": ["client/main.lua"],
+  "webui": "web"
+}

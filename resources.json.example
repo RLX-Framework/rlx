@@ -1,0 +1,5 @@
+{
+  "resources": {
+    "rlx": { "enabled": true, "sandbox": false }
+  }
+}

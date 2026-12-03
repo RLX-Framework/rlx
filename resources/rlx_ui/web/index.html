@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RLX UI</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="notifications" aria-live="polite"></div>
+
+  <!-- Menu -->
+  <section id="menu" class="hidden">
+    <div class="card menu-panel">
+      <header class="menu-head">
+        <button type="button" class="menu-back hidden" id="menu-back" aria-label="Back">‹</button>
+        <div class="menu-titles">
+          <div class="menu-title" id="menu-title"></div>
+          <div class="menu-sub" id="menu-sub"></div>
+        </div>
+        <div class="menu-count hidden" id="menu-count"></div>
+      </header>
+      <div class="menu-items" id="menu-items"></div>
+      <div class="menu-desc" id="menu-desc"></div>
+    </div>
+  </section>
+
+  <!-- Input and confirmation -->
+  <section id="dialog" class="modal hidden">
+    <form id="dialog-form" class="card form" autocomplete="off">
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-text" class="dialog-text"></p>
+      <div id="dialog-fields" class="dialog-fields"></div>
+      <p id="dialog-error" class="error-line"></p>
+      <div class="actions">
+        <button type="button" id="dialog-cancel" class="btn ghost"></button>
+        <button type="submit" id="dialog-ok" class="btn primary"></button>
+      </div>
+    </form>
+  </section>
+
+  <!-- RLX settings: keys -->
+  <section id="settings" class="modal hidden">
+    <div class="card form settings-panel">
+      <h2 id="settings-title"></h2>
+      <p class="dialog-text" id="settings-help"></p>
+      <div id="settings-list" class="settings-list"></div>
+      <p id="settings-error" class="error-line"></p>
+      <div class="actions"><button type="button" id="settings-close" class="btn primary"></button></div>
+    </div>
+  </section>
+
+  <!-- Progress bar -->
+  <div id="progress" class="hidden">
+    <div class="progress-label" id="progress-label"></div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  </div>
+
+  <!-- Card (ID card, badge, license) -->
+  <div id="idcard" class="hidden"><div class="idcard-photo" id="idcard-photo"></div><div class="idcard-body"><div class="idcard-title" id="idcard-title"></div><div class="idcard-sub" id="idcard-sub"></div><dl id="idcard-fields"></dl></div></div>
+
+  <!-- On-screen help -->
+  <div id="textui" class="hidden"></div>
+  <div id="keyhints" class="hidden"></div>
+
+  <!-- Timers (top of the screen) -->
+  <div id="timers"></div>
+
+  <!-- Skill check -->
+  <section id="skill" class="hidden">
+    <svg viewBox="0 0 100 100" class="skill-ring">
+      <circle cx="50" cy="50" r="40" class="skill-track"/>
+      <path id="skill-zone" class="skill-zone" d=""/>
+      <g id="skill-needle"><line x1="50" y1="50" x2="50" y2="6" class="skill-line"/></g>
+    </svg>
+    <div class="skill-key" id="skill-key">E</div>
+    <div class="skill-round" id="skill-round"></div>
+  </section>
+
+  <!-- Radial menu -->
+  <section id="radial" class="hidden">
+    <div class="radial-ring">
+      <div class="radial-center" id="radial-center"></div>
+      <div id="radial-items"></div>
+    </div>
+  </section>
+
+  <!-- Requests between players -->
+  <div id="requests"></div>
+
+  <!-- Talk: dialog with a character -->
+  <section id="talk" class="hidden">
+    <div class="talk-box">
+      <div class="talk-name" id="talk-name"></div>
+      <div class="talk-text" id="talk-text"></div>
+      <div class="talk-options" id="talk-options"></div>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+  <script src="extra.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "title": "RLX HUD",
+  "description": "RLX HUD, right of the minimap: job and gang with their grade, round gauges (health, armor, hunger, thirst, stress, voice, radio); speedometer, fuel, seatbelt, street and direction, money, player IDs. Replaceable by your HUD.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "client_scripts": ["client/main.lua"],
+  "webui": "web"
+}

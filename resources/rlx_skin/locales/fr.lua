@@ -1,0 +1,45 @@
+-- RLX Skin: French texts. Another language: copy this file as locales/<code>.lua
+-- (de.lua, es.lua...), translate the values, keep the keys. {1}, {2}... are
+-- the values given to T(). The server's language is Config.Locale of rlx.
+
+Locales = Locales or {}
+
+Locales.fr = {
+  title = "Apparence",
+  save = "Enregistrer",
+  cancel = "Annuler",
+  cam_face = "Visage",
+  cam_body = "Corps",
+  cam_legs = "Jambes",
+  rotate = "Tourner",
+  cat_heritage = "Héritage",
+  cat_face = "Visage",
+  cat_hair = "Cheveux",
+  cat_overlays = "Pilosité et maquillage",
+  cat_eyes = "Yeux",
+  cat_clothes = "Vêtements",
+  cat_props = "Accessoires",
+  parent1 = "Parent 1",
+  parent2 = "Parent 2",
+  shapeMix = "Ressemblance",
+  skinMix = "Teint",
+  style = "Coupe",
+  model = "Modèle",
+  texture = "Variante",
+  color = "Couleur",
+  highlight = "Reflets",
+  opacity = "Intensité",
+  eyeColor = "Couleur des yeux",
+  none = "Aucun",
+  f0 = "Largeur du nez", f1 = "Hauteur du nez", f2 = "Longueur du nez", f3 = "Arête du nez",
+  f4 = "Pointe du nez", f5 = "Déviation du nez", f6 = "Hauteur des sourcils", f7 = "Avancée des sourcils",
+  f8 = "Hauteur des pommettes", f9 = "Largeur des pommettes", f10 = "Joues", f11 = "Ouverture des yeux",
+  f12 = "Épaisseur des lèvres", f13 = "Largeur de la mâchoire", f14 = "Forme de la mâchoire", f15 = "Hauteur du menton",
+  f16 = "Avancée du menton", f17 = "Largeur du menton", f18 = "Fossette du menton", f19 = "Épaisseur du cou",
+  o0 = "Imperfections", o1 = "Barbe", o2 = "Sourcils", o3 = "Rides", o4 = "Maquillage", o5 = "Blush",
+  o6 = "Teint de peau", o7 = "Coups de soleil", o8 = "Rouge à lèvres", o9 = "Taches de rousseur",
+  o10 = "Poils du torse", o11 = "Marques du corps", o12 = "Marques du corps 2",
+  c1 = "Masque", c3 = "Bras", c4 = "Pantalon", c5 = "Sac", c6 = "Chaussures", c7 = "Collier, cravate",
+  c8 = "Sous-vêtement", c9 = "Gilet", c10 = "Écussons", c11 = "Haut",
+  p0 = "Chapeau", p1 = "Lunettes", p2 = "Boucles d'oreilles", p6 = "Montre", p7 = "Bracelet", cmd_help = "Ouvrir le créateur d'apparence (pour soi ou un joueur)", cmd_need_player = "Indiquez un joueur.", cmd_opened = "Créateur d'apparence ouvert.", cmd_saved = "Apparence enregistrée.",
+}

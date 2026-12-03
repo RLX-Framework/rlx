@@ -1,0 +1,11 @@
+{
+  "title": "RLX Whitelist",
+  "description": "Whitelist managed in game or in the console (/whitelist), on the LS:MP whitelist.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": {
+    "players.whitelist": "The /whitelist command adds and removes players and turns the whitelist on or off."
+  },
+  "server_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua", "server/main.lua"]
+}

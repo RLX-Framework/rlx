@@ -1,0 +1,14 @@
+{
+  "title": "RLX Chat",
+  "description": "Text chat (T to type). Lines starting with / are commands. Shows the RLX character name.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": {
+    "commands.execute": "Runs the LS:MP commands typed in the chat, with the player's own permissions."
+  },
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/init.lua"],
+  "server_scripts": ["server/main.lua"],
+  "client_scripts": ["client/main.lua"],
+  "webui": "web"
+}

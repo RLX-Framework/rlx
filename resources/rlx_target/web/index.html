@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RLX Target</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; font-family: "Segoe UI", system-ui, sans-serif; user-select: none; color: #eef1f6; }
+  .hidden { display: none !important; }
+  #eye { position: fixed; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; opacity: 0.85; transition: transform 0.12s, opacity 0.12s; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.9)); }
+  #eye svg { width: 100%; height: 100%; }
+  #eye .stroke { stroke: #e6e9ef; transition: stroke 0.12s; }
+  #eye .iris { fill: #e6e9ef; transition: fill 0.12s; }
+  #eye.on { transform: scale(1.12); opacity: 1; }
+  #eye.on .stroke { stroke: #3d8bff; }
+  #eye.on .iris { fill: #3d8bff; }
+  #options { position: fixed; left: calc(50% + 28px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; min-width: 200px; }
+  .opt { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; background: rgba(14, 17, 25, 0.82); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 14px; font-weight: 600; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); cursor: default; }
+  .opt .dot { width: 6px; height: 6px; border-radius: 50%; background: #3d8bff; flex: none; }
+  body.focus .opt { cursor: pointer; }
+  body.focus .opt:hover { background: rgba(61, 139, 255, 0.9); border-color: #3d8bff; }
+  #hint { position: fixed; left: calc(50% + 28px); top: calc(50% + 4px); font-size: 11px; color: #b8c0cc; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+</style>
+</head>
+<body>
+<div id="eye" class="hidden"><svg viewBox="0 0 32 32" fill="none"><path class="stroke" d="M2 16s5-9 14-9 14 9 14 9-5 9-14 9S2 16 2 16z" stroke-width="2" stroke-linejoin="round"/><circle class="iris" cx="16" cy="16" r="4.5"/></svg></div>
+<div id="options" class="hidden"></div>
+<div id="hint" class="hidden"></div>
+<script>
+'use strict';
+(() => {
+  const api = window.lsmp;
+  if (!api) return;
+  const $ = (id) => document.getElementById(id);
+  let texts = {};
+  api.on('init', (cfg) => { texts = (cfg && cfg.texts) || {}; });
+  // State: { active, options: [{label}], focus }
+  api.on('state', (s) => {
+    s = s || {};
+    $('eye').classList.toggle('hidden', !s.active);
+    const opts = Array.isArray(s.options) ? s.options : [];
+    $('eye').classList.toggle('on', opts.length > 0);
+    document.body.classList.toggle('focus', !!s.focus);
+    const box = $('options');
+    box.textContent = '';
+    opts.forEach((o, i) => {
+      const b = document.createElement('div');
+      b.className = 'opt';
+      const dot = document.createElement('span'); dot.className = 'dot'; b.appendChild(dot);
+      b.appendChild(document.createTextNode(String(o.label || '')));
+      b.addEventListener('click', () => { if (s.focus) api.emit('select', i + 1); });
+      box.appendChild(b);
+    });
+    box.classList.toggle('hidden', !s.active || opts.length === 0);
+    $('hint').textContent = !s.focus && opts.length ? (texts.click || '') : '';
+    $('hint').classList.toggle('hidden', !s.active || !opts.length || !!s.focus);
+    if (!$('hint').classList.contains('hidden')) {
+      const h = box.getBoundingClientRect();
+      $('hint').style.top = (h.bottom + 6) + 'px';
+    }
+  });
+  // With the cursor: releasing Alt, Escape or right click closes.
+  document.addEventListener('keyup', (e) => { if (e.key === 'Alt') api.emit('close'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') api.emit('close'); });
+  document.addEventListener('contextmenu', (e) => { e.preventDefault(); api.emit('close'); });
+})();
+</script>
+</body>
+</html>

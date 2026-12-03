@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RLX Skin</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="editor" class="hidden">
+    <aside class="card panel">
+      <header class="head">
+        <h1 id="title"></h1>
+        <nav id="tabs" class="tabs"></nav>
+      </header>
+      <div id="controls" class="controls"></div>
+      <footer class="foot">
+        <div class="cams" id="cams"></div>
+        <div class="actions">
+          <button type="button" class="btn ghost" id="cancel"></button>
+          <button type="button" class="btn primary" id="save"></button>
+        </div>
+      </footer>
+    </aside>
+    <div class="turn">
+      <button type="button" class="btn" id="rot-left" aria-label="Tourner à gauche">⟲</button>
+      <button type="button" class="btn" id="rot-right" aria-label="Tourner à droite">⟳</button>
+    </div>
+  </section>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+/* RLX: visual base shared by the pages of the RLX resources. Colors are variables. */
+:root {
+  --bg: rgba(10, 12, 18, 0.86);
+  --panel: rgba(20, 23, 32, 0.94);
+  --panel-2: rgba(32, 36, 48, 0.95);
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #eef1f7;
+  --muted: #9aa3b5;
+  --accent: #3d8bff;
+  --accent-2: #2f6fd1;
+  --good: #2fbf71;
+  --bad: #ff5a5f;
+  --warn: #ffb020;
+  --radius: 14px;
+  --font: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+body { font-family: var(--font); color: var(--text); font-size: 15px; user-select: none; }
+.hidden { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+input, textarea { font: inherit; color: var(--text); }
+
+.btn {
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 9px 14px; font-weight: 600;
+  transition: background 0.12s;
+}
+.btn:hover { background: rgba(255, 255, 255, 0.1); }
+.btn.primary { background: var(--accent); border-color: var(--accent); }
+.btn.primary:hover { background: var(--accent-2); }
+.btn.danger { background: rgba(255, 90, 95, 0.16); border-color: rgba(255, 90, 95, 0.5); color: #ffb3b5; }
+.btn.danger:hover { background: rgba(255, 90, 95, 0.3); }
+.btn.ghost { background: transparent; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+
+.modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; z-index: 20; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
+.form { width: 460px; max-width: 92vw; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.form h2 { font-size: 21px; }
+.form label, .form .field { display: flex; flex-direction: column; gap: 6px; flex: 1; font-size: 13px; color: var(--muted); }
+.form input, .form textarea {
+  background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; outline: none; user-select: text;
+}
+.form textarea { min-height: 80px; resize: vertical; }
+.form input:focus, .form textarea:focus { border-color: var(--accent); }
+.row { display: flex; gap: 12px; }
+.actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+.error-line { color: var(--bad); font-size: 13px; min-height: 18px; }
+.toggle { display: flex; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line); border-radius: 8px; padding: 3px; }
+.toggle button { flex: 1; padding: 7px; border-radius: 6px; color: var(--muted); font-weight: 600; }
+.toggle button.on { background: var(--accent); color: #fff; }
+
+@keyframes slide-in { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+@keyframes slide-out { to { opacity: 0; transform: translateX(30px); } }

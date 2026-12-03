@@ -1,0 +1,16 @@
+# Text files are stored with LF line endings; Git converts them for your system.
+* text=auto
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.ttf binary
+*.woff binary
+*.woff2 binary
+*.zip binary

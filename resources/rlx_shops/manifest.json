@@ -1,0 +1,9 @@
+{
+  "title": "RLX Shops",
+  "description": "Configurable shops for RLX: counters, blips, items, cash or card payment.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "server_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua", "server/main.lua"]
+}

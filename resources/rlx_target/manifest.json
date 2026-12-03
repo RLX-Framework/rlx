@@ -1,0 +1,11 @@
+{
+  "title": "RLX Target",
+  "description": "Targeting: hold Alt, an eye in the center, options next to it, click to choose. Vehicles, players, NPCs, map objects and zones, thanks to the LS:MP picker. Optional.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "client_scripts": ["client/main.lua"],
+  "webui": "web"
+}

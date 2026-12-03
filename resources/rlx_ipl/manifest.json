@@ -1,0 +1,10 @@
+{
+  "title": "RLX IPL",
+  "description": "Loads the map pieces (IPLs) and interior sets of GTA V, GTA Online and its DLCs. Standalone (with or without RLX). /ipl to change everything in game.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "capabilities": [],
+  "shared_scripts": ["locales/*.lua", "shared/config.lua", "shared/catalog.lua"],
+  "server_scripts": ["server/main.lua"],
+  "client_scripts": ["client/main.lua"]
+}

@@ -1,0 +1,9 @@
+{
+  "title": "RLX Garage",
+  "description": "Garages and impound for RLX owned vehicles: take out, store (properties kept), recover a lost vehicle.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "server_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua", "server/main.lua"]
+}

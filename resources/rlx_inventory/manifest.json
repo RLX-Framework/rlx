@@ -1,0 +1,11 @@
+{
+  "title": "RLX Inventory",
+  "description": "RLX inventory window (F5, /inventory). Replaceable: disable it and build yours with RLX.GetPlayerData, rlx:inventoryChanged and RLX.UseItem (rlx README).",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "client_scripts": ["client/main.lua"],
+  "webui": "web"
+}

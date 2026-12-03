@@ -1,0 +1,11 @@
+{
+  "title": "RLX Fuel",
+  "description": "Fuel: consumption by engine revs and vehicle class, level synchronized for everyone, refuels at pumps (Alt targeting or station points), jerry can.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "server_scripts": ["server/main.lua"],
+  "client_scripts": ["client/main.lua"]
+}

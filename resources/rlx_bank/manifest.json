@@ -1,0 +1,9 @@
+{
+  "title": "RLX Bank",
+  "description": "Banks and ATMs for RLX: balance, deposit, withdrawal, transfers (even to an offline player).",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "server_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua", "server/main.lua"]
+}

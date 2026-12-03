@@ -1,0 +1,146 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>RLX Dispatch</title>
+<style>
+  :root { --accent: #3d8bff; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; font-family: "Segoe UI", Inter, Arial, sans-serif; color: #eef1f7; user-select: none; }
+  #stack { position: absolute; top: 31vh; right: 1.6vw; width: 340px; display: flex; flex-direction: column; gap: 10px; }
+  body.left #stack { right: auto; left: 1.6vw; }
+  .card { position: relative; overflow: hidden; border-radius: 12px; background: rgba(12, 15, 22, 0.9); border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); padding: 12px 14px 14px 16px; animation: in 0.42s cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
+  body.left .card { animation-name: inLeft; }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+  .card::after { content: ""; position: absolute; inset: 0; border-radius: 12px; pointer-events: none; box-shadow: inset 0 0 0 1.5px var(--c); opacity: 0; animation: glow 1.1s ease-in-out 4; }
+  .card.out { animation: out 0.32s ease-in both; }
+  body.left .card.out { animation-name: outLeft; }
+  .top { display: flex; align-items: center; gap: 10px; }
+  .icon { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 9px; display: grid; place-items: center; background: var(--cbg); color: var(--c); position: relative; }
+  .icon::after { content: ""; position: absolute; inset: -4px; border-radius: 12px; border: 2px solid var(--c); opacity: 0; animation: ping 1.4s ease-out 3; }
+  .icon svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .head { flex: 1; min-width: 0; }
+  .line1 { display: flex; align-items: center; gap: 7px; }
+  .code { font-size: 11px; font-weight: 800; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 6px; background: var(--c); color: #0b0d12; }
+  .num { font-size: 11px; color: #8f98aa; font-weight: 600; }
+  .title { font-size: 14.5px; font-weight: 700; margin-top: 3px; line-height: 1.25; overflow-wrap: anywhere; }
+  .text { font-size: 13px; color: #c9cfdb; margin-top: 8px; line-height: 1.35; overflow-wrap: anywhere; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 9px; font-size: 12px; color: #9aa3b5; }
+  .meta span { display: inline-flex; align-items: center; gap: 5px; }
+  .meta svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; }
+  .keys { margin-top: 10px; font-size: 12px; color: #aab2c2; display: flex; gap: 12px; flex-wrap: wrap; }
+  kbd { display: inline-block; min-width: 20px; padding: 1px 6px; margin-right: 5px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.25); border-bottom-width: 2px; font: 700 11px "Segoe UI", Arial; color: #fff; text-align: center; background: rgba(255, 255, 255, 0.06); }
+  .taken { margin-top: 8px; font-size: 12px; font-weight: 600; color: #2fbf71; }
+  .bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--c); opacity: 0.75; transform-origin: left; animation: life linear both; }
+  @keyframes in { from { transform: translateX(120%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes inLeft { from { transform: translateX(-120%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes out { to { transform: translateX(120%); opacity: 0; } }
+  @keyframes outLeft { to { transform: translateX(-120%); opacity: 0; } }
+  @keyframes glow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+  @keyframes ping { 0% { transform: scale(0.7); opacity: 0.9; } 100% { transform: scale(1.35); opacity: 0; } }
+  @keyframes life { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+</style>
+</head>
+<body>
+<div id="stack"></div>
+<script>
+'use strict';
+(() => {
+  const api = window.lsmp;
+  if (!api) return;
+  let texts = {};
+  let cfg = { card: { seconds: 10, max: 3, side: 'right' }, colors: {} };
+  const T = (k, ...a) => (texts[k] || k).replace(/\{(\d+)\}/g, (_, i) => (a[i - 1] === undefined ? '' : String(a[i - 1])));
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; };
+  const ICONS = {
+    police: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9.5 12l1.8 1.8L15 10"/></svg>',
+    ems: '<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/><rect x="3" y="3" width="18" height="18" rx="5"/></svg>',
+    shots: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5"/></svg>',
+    alert: '<svg viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5v.5"/></svg>',
+  };
+  const PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
+  const ROUTE = '<svg viewBox="0 0 24 24"><path d="M4 20l7-16 2 7 7 2z"/></svg>';
+  const cards = new Map();
+
+  window.addEventListener('error', (e) => { try { api.emit('log', 'JS: ' + e.message + ' @' + e.lineno); } catch (x) { /* nothing */ } });
+
+  api.on('init', (c) => {
+    texts = (c && c.texts) || {};
+    cfg.card = Object.assign(cfg.card, (c && c.card) || {});
+    cfg.colors = (c && c.colors) || {};
+    document.body.classList.toggle('left', cfg.card.side === 'left');
+  });
+
+  function remove(id) {
+    const c = cards.get(id);
+    if (!c) return;
+    cards.delete(id);
+    clearTimeout(c.timer);
+    c.node.classList.add('out');
+    setTimeout(() => c.node.remove(), 330);
+  }
+
+  // "#3d8bff" -> the same color, faint (icon background).
+  function soft(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+    if (!m) return 'rgba(255,255,255,0.12)';
+    const n = parseInt(m[1], 16);
+    return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',0.2)';
+  }
+
+  function dist(m) {
+    if (typeof m !== 'number') return '';
+    return m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(m) + ' m';
+  }
+
+  api.on('alert', (a) => {
+    if (!a || a.id == null) return;
+    remove(a.id);
+    const color = cfg.colors[a.job] || cfg.colors.default || '#ffb020';
+    const node = el('div', 'card');
+    node.style.setProperty('--c', color);
+    node.style.setProperty('--cbg', soft(color));
+    const top = el('div', 'top');
+    const icon = el('div', 'icon');
+    icon.innerHTML = ICONS[a.icon] || ICONS[a.job === 'ambulance' ? 'ems' : a.job === 'police' ? 'police' : 'alert'];
+    top.appendChild(icon);
+    const head = el('div', 'head');
+    const l1 = el('div', 'line1');
+    if (a.code) l1.appendChild(el('span', 'code', a.code));
+    l1.appendChild(el('span', 'num', T('card_call', a.id)));
+    head.appendChild(l1);
+    head.appendChild(el('div', 'title', a.title || ''));
+    top.appendChild(head);
+    node.appendChild(top);
+    if (a.text) node.appendChild(el('div', 'text', a.text));
+    const meta = el('div', 'meta');
+    if (a.street) { const s = el('span'); s.innerHTML = PIN; s.appendChild(document.createTextNode(a.street)); meta.appendChild(s); }
+    if (typeof a.distance === 'number') { const d = el('span'); d.innerHTML = ROUTE; d.appendChild(document.createTextNode(dist(a.distance))); meta.appendChild(d); }
+    if (meta.childElementCount) node.appendChild(meta);
+    const keys = el('div', 'keys');
+    const k1 = el('span'); k1.appendChild(el('kbd', null, a.key || 'J')); k1.appendChild(document.createTextNode(T('card_gps'))); keys.appendChild(k1);
+    const k2 = el('span'); k2.appendChild(el('kbd', null, 'F6')); k2.appendChild(document.createTextNode(T('calls'))); keys.appendChild(k2);
+    node.appendChild(keys);
+    const bar = el('div', 'bar');
+    const secs = Math.max(3, Number(cfg.card.seconds) || 10);
+    bar.style.animationDuration = secs + 's';
+    node.appendChild(bar);
+    const stack = document.getElementById('stack');
+    stack.insertBefore(node, stack.firstChild);
+    const entry = { node, timer: setTimeout(() => remove(a.id), secs * 1000) };
+    cards.set(a.id, entry);
+    while (cards.size > Math.max(1, Number(cfg.card.max) || 3)) remove(cards.keys().next().value);
+  });
+
+  api.on('taken', (id, by) => {
+    const c = cards.get(id);
+    if (!c || c.node.querySelector('.taken')) return;
+    c.node.insertBefore(el('div', 'taken', T('taken_by', by)), c.node.querySelector('.keys'));
+  });
+  api.on('closed', (id) => remove(id));
+  api.on('clear', () => { Array.from(cards.keys()).forEach(remove); });
+})();
+</script>
+</body>
+</html>

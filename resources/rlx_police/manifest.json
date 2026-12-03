@@ -1,0 +1,13 @@
+{
+  "title": "RLX Police",
+  "description": "Police job: cuffs, escort, put in / take out of a vehicle, search and seize, fines, jail (kept across reconnections), ID and license checks, vehicle info and unlocking, road objects placed in game, gunshot alerts, cloakroom, armory, job vehicles.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": {
+    "entities.foreign": "Puts arrested players into a vehicle and takes them out, unlocks vehicles, puts away the service vehicles, gives armour to officers."
+  },
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "server_scripts": ["server/main.lua", "server/jail.lua"],
+  "client_scripts": ["client/main.lua"]
+}

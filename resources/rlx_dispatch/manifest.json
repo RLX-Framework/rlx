@@ -1,0 +1,12 @@
+{
+  "title": "RLX Dispatch",
+  "description": "Emergency calls for the jobs: /911 and /ems for citizens, alerts from other resources (gunshots, unconscious people). The units on duty get an animated card on screen, a flashing blip with a pulsing circle, F6 > Calls to take, locate or close a call, and J for the GPS.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "server_scripts": ["server/main.lua"],
+  "client_scripts": ["client/main.lua"],
+  "webui": "web"
+}

@@ -1,0 +1,473 @@
+-- RLX: character inventory (simple, stacks, with metadata).
+--
+-- A stack = { name, count, metadata }. Two copies of the same item with
+-- the same metadata stack; a "unique" item never stacks.
+-- Usable items are served by the resource that registered them
+-- (RLX.RegisterUsableItem), through the local event "rlx:useItem:<name>".
+--
+-- To plug in another inventory: Config.Modules.inventory = false, then
+-- the other resource replaces these methods with RLX.OverridePlayerMethod
+-- (addItem, removeItem, getItem, getInventory...): the whole framework (and
+-- every resource) then goes through it. See README.md.
+
+Inventory = {}
+
+local MAX_COUNT = 1000000
+
+local function itemDef(name) return Registry.items[name] end
+
+-- Positions: each stack has a box of the grid (pos, 1..Config.Inventory.slots),
+-- kept and saved; the stack number (slot) stays its place in the list, as the
+-- whole API knows it. The boxes 1-5 are the hotbar (keys 1-5).
+local function maxSlots() return math.max(5, Util.toInt(Config.Inventory.slots) or 40) end
+Inventory.maxSlots = maxSlots
+Inventory.HOTBAR = 5
+
+function Inventory.freePos(P)
+  local used = {}
+  for _, st in ipairs(P.inventory) do if st.pos then used[st.pos] = true end end
+  for i = 1, maxSlots() do if not used[i] then return i end end
+  return nil
+end
+
+-- Positions missing, doubled or out of the grid: given again (old saves).
+function Inventory.fixPositions(P)
+  local used = {}
+  for _, st in ipairs(P.inventory) do
+    local p = Util.toInt(st.pos)
+    if p and p >= 1 and p <= maxSlots() and not used[p] then used[p] = true; st.pos = p else st.pos = nil end
+  end
+  for _, st in ipairs(P.inventory) do
+    if not st.pos then
+      for i = 1, maxSlots() do if not used[i] then st.pos = i; used[i] = true; break end end
+    end
+  end
+end
+
+function Inventory.info(stack, slot)
+  local def = itemDef(stack.name) or {}
+  local wdef = def.weapon and WeaponList and WeaponList[stack.name] or nil
+  -- A copy can name itself: metadata.label / metadata.description (a key: "Car key · 12ABC345").
+  local md = type(stack.metadata) == "table" and stack.metadata or {}
+  return {
+    -- A gun: the item of its rounds (the window shows how many are left).
+    ammoType = wdef and wdef.kind == "gun" and wdef.ammo or nil,
+    slot = slot,
+    pos = stack.pos,
+    name = stack.name,
+    label = type(md.label) == "string" and md.label or def.label or stack.name,
+    count = stack.count,
+    weight = def.weight or 0,
+    unique = def.unique or false,
+    usable = def.usable or false,
+    close = def.close or false,
+    description = type(md.description) == "string" and md.description or def.description,
+    image = def.image,
+    -- The window's line icon when there is no picture (rlx_inventory/web/icons.js).
+    icon = def.icon,
+    weapon = def.weapon or nil,
+    weaponKind = wdef and wdef.kind or nil,
+    metadata = stack.metadata and Util.deepCopy(stack.metadata) or nil,
+  }
+end
+
+local function cleanMetadata(md)
+  if md == nil or md == lsmp.null then return nil end
+  if type(md) ~= "table" then return nil, "metadata: table expected" end
+  if next(md) == nil then return nil end
+  for k in pairs(md) do
+    if type(k) ~= "string" then return nil, "metadata: text keys expected" end
+  end
+  local ok = pcall(lsmp.json.encode, md)
+  if not ok then return nil, "metadata cannot be saved" end
+  return Util.deepCopy(md)
+end
+
+---------------------------------------------------------------------------
+-- Reading
+---------------------------------------------------------------------------
+
+function Player:rawInventory()
+  local out = {}
+  for i, st in ipairs(self.inventory) do
+    out[i] = { name = st.name, count = st.count, metadata = st.metadata, pos = st.pos }
+  end
+  return out
+end
+
+function Player:getInventory()
+  local out = {}
+  local eq = self.weaponEquipped
+  for i, st in ipairs(self.inventory) do
+    out[i] = Inventory.info(st, i)
+    if eq and type(st.metadata) == "table" and st.metadata.serial == eq.serial then out[i].equipped = true end
+  end
+  return out
+end
+
+function Player:getItemCount(name)
+  local n = 0
+  for _, st in ipairs(self.inventory) do
+    if st.name == name then n = n + st.count end
+  end
+  return n
+end
+
+-- { name, label, count (total), weight, usable... }, or nil for an unknown item.
+function Player:getItem(name)
+  local def = itemDef(name)
+  if not def then return nil end
+  local info = Inventory.info({ name = name, count = self:getItemCount(name) }, nil)
+  return info
+end
+Player.getInventoryItem = Player.getItem
+
+function Player:getItemBySlot(slot)
+  slot = Util.toInt(slot)
+  local st = slot and self.inventory[slot]
+  if not st then return nil end
+  return Inventory.info(st, slot)
+end
+
+-- hasItem("bread"), hasItem("bread", 3), hasItem({ "bread", "water" })
+function Player:hasItem(name, count)
+  count = Util.toInt(count) or 1
+  if type(name) == "table" then
+    for _, n in ipairs(name) do
+      if self:getItemCount(n) < count then return false end
+    end
+    return true
+  end
+  return self:getItemCount(name) >= count
+end
+
+function Player:getWeight()
+  local w = 0
+  for _, st in ipairs(self.inventory) do
+    local def = itemDef(st.name)
+    w = w + (def and def.weight or 0) * st.count
+  end
+  return w
+end
+
+function Player:getMaxWeight() return self.maxWeight end
+
+function Player:setMaxWeight(w)
+  w = Util.toInt(w)
+  if not w or w < 0 then return false, "invalid weight" end
+  self.maxWeight = w
+  self:sync("maxWeight", w)
+  return true
+end
+
+function Player:canCarryItem(name, count)
+  local def = itemDef(name)
+  count = Util.toInt(count) or 1
+  if not def or count < 1 then return false end
+  return self:getWeight() + def.weight * count <= self.maxWeight
+end
+
+---------------------------------------------------------------------------
+-- Writing
+---------------------------------------------------------------------------
+
+function Player:inventoryChanged()
+  self:markDirty(true)
+  self:sync("inventory", { items = self:getInventory(), weight = self:getWeight(), maxWeight = self.maxWeight })
+  -- Money carried as items (cash): its balance follows the inventory, whatever
+  -- moved it (given, dropped, stored, paid).
+  self.carried = self.carried or {}
+  for _, name in ipairs(Registry.accountOrder) do
+    local item = Player.moneyItem(name)
+    if item then
+      local now = self:getItemCount(item)
+      local before = self.carried[name]
+      self.carried[name] = now
+      if before ~= nil and before ~= now then
+        self:sync("account", { name = name, label = Registry.accounts[name].label, money = now, item = item })
+        lsmp.emit("rlx:moneyChanged", self.source, name, now, now - before, self.moneyReason or "inventory")
+      end
+    end
+  end
+end
+
+
+function Player:addItem(name, count, metadata)
+  local def = itemDef(name)
+  if not def then return false, E("cmd_bad_item", tostring(name)) end
+  count = Util.toInt(count) or 1
+  if count < 1 or count > MAX_COUNT then return false, E("invalid_amount") end
+  local md, err = cleanMetadata(metadata)
+  if err then return false, err end
+
+  local data, why = Hooks.run("addItem", { source = self.source, item = name, count = count, metadata = md }, { "item" })
+  if not data then return false, why or E("refused") end
+  count = Util.toInt(data.count)
+  if not count or count < 1 then return false, E("invalid_amount") end
+  md, err = cleanMetadata(data.metadata)
+  if err then return false, err end
+
+  if not self:canCarryItem(name, count) then return false, E("inventory_full") end
+
+  -- New stacks need a free box of the grid.
+  local target
+  if not def.unique then
+    for _, st in ipairs(self.inventory) do
+      if st.name == name and Util.equals(st.metadata, md) then target = st; break end
+    end
+  end
+  if not target then
+    local free = 0
+    local used = {}
+    for _, st in ipairs(self.inventory) do if st.pos then used[st.pos] = true end end
+    for i = 1, Inventory.maxSlots() do if not used[i] then free = free + 1 end end
+    if free < (def.unique and count or 1) then return false, E("inventory_full") end
+  end
+  if def.unique then
+    for _ = 1, count do
+      self.inventory[#self.inventory + 1] = { name = name, count = 1, metadata = md and Util.deepCopy(md) or nil, pos = Inventory.freePos(self) }
+    end
+  elseif target then
+    target.count = target.count + count
+  else
+    self.inventory[#self.inventory + 1] = { name = name, count = count, metadata = md, pos = Inventory.freePos(self) }
+  end
+  self:inventoryChanged()
+  lsmp.emit("rlx:itemAdded", self.source, name, count, md)
+  return true
+end
+
+-- removeItem("bread", 2) ; removeItem("id_card", 1, { serial = "AB12" }) ;
+-- removeItem("phone", 1, 4) for stack #4.
+function Player:removeItem(name, count, which)
+  if not itemDef(name) and self:getItemCount(name) == 0 then return false, E("cmd_bad_item", tostring(name)) end
+  count = Util.toInt(count) or 1
+  if count < 1 or count > MAX_COUNT then return false, E("invalid_amount") end
+  local slot = Util.toInt(which)
+  local md = (type(which) == "table") and which or nil
+
+  local function matches(i, st)
+    if st.name ~= name then return false end
+    if slot then return i == slot end
+    if md then return Util.equals(st.metadata, md) end
+    return true
+  end
+
+  local have = 0
+  for i, st in ipairs(self.inventory) do
+    if matches(i, st) then have = have + st.count end
+  end
+  if have < count then return false, E("not_enough_items") end
+
+  local data, why = Hooks.run("removeItem", { source = self.source, item = name, count = count, metadata = md, slot = slot }, { "item", "slot", "metadata" })
+  if not data then return false, why or E("refused") end
+  count = Util.toInt(data.count)
+  if not count or count < 1 or count > have then return false, E("invalid_amount") end
+
+  -- Stacks without metadata go first.
+  local order = {}
+  for i, st in ipairs(self.inventory) do
+    if matches(i, st) then order[#order + 1] = i end
+  end
+  table.sort(order, function(a, b)
+    local ma, mb = self.inventory[a].metadata ~= nil, self.inventory[b].metadata ~= nil
+    if ma ~= mb then return not ma end
+    return a < b
+  end)
+  local left = count
+  local removedMeta
+  for _, i in ipairs(order) do
+    local st = self.inventory[i]
+    local take = math.min(st.count, left)
+    st.count = st.count - take
+    left = left - take
+    removedMeta = removedMeta or st.metadata
+    if left == 0 then break end
+  end
+  local kept = {}
+  for _, st in ipairs(self.inventory) do
+    if st.count > 0 then kept[#kept + 1] = st end
+  end
+  self.inventory = kept
+  self:inventoryChanged()
+  lsmp.emit("rlx:itemRemoved", self.source, name, count, removedMeta)
+  return true
+end
+
+function Player:setItemMetadata(slot, metadata)
+  slot = Util.toInt(slot)
+  local st = slot and self.inventory[slot]
+  if not st then return false, "stack not found" end
+  local md, err = cleanMetadata(metadata)
+  if err then return false, err end
+  st.metadata = md
+  self:inventoryChanged()
+  return true
+end
+
+-- Move a stack to a box of the grid: swapped with what is there; the same
+-- item (same metadata, stackable) is merged instead.
+function Player:moveItem(slot, toPos)
+  slot, toPos = Util.toInt(slot), Util.toInt(toPos)
+  local st = slot and self.inventory[slot]
+  if not st or not toPos or toPos < 1 or toPos > Inventory.maxSlots() then return false, "invalid move" end
+  if st.pos == toPos then return true end
+  local other, otherI
+  for i, x in ipairs(self.inventory) do if x.pos == toPos and i ~= slot then other, otherI = x, i end end
+  local def = itemDef(st.name)
+  local moved = { { st, st.pos }, { other, other and other.pos } }
+  if other and other.name == st.name and def and not def.unique and Util.equals(other.metadata, st.metadata) then
+    other.count = other.count + st.count
+    table.remove(self.inventory, slot)
+  else
+    if other then other.pos = st.pos end
+    st.pos = toPos
+  end
+  -- The weapon in hand taken out of the hotbar (boxes 1-5): put away.
+  local eq = self.weaponEquipped
+  if eq and WeaponItems and WeaponItems.unequip then
+    for _, m in ipairs(moved) do
+      local s, was = m[1], m[2]
+      if s and was and was <= Inventory.HOTBAR and (s.pos or 0) > Inventory.HOTBAR
+        and ((s.metadata and s.metadata.serial) or s.name) == eq.serial then
+        WeaponItems.unequip(self, true)
+      end
+    end
+  end
+  self:inventoryChanged()
+  return true
+end
+
+-- Split a stack: count of it goes to a free box (or toPos if free).
+function Player:splitItem(slot, count, toPos)
+  slot, count, toPos = Util.toInt(slot), Util.toInt(count), Util.toInt(toPos)
+  local st = slot and self.inventory[slot]
+  if not st or not count or count < 1 or count >= st.count then return false, E("invalid_amount") end
+  local def = itemDef(st.name)
+  if def and def.unique then return false, E("invalid_amount") end
+  local pos = toPos
+  if pos then for _, x in ipairs(self.inventory) do if x.pos == pos then pos = nil; break end end end
+  pos = pos or Inventory.freePos(self)
+  if not pos then return false, E("inventory_full") end
+  st.count = st.count - count
+  self.inventory[#self.inventory + 1] = { name = st.name, count = count, metadata = st.metadata and Util.deepCopy(st.metadata) or nil, pos = pos }
+  self:inventoryChanged()
+  return true
+end
+
+-- The stack number at a box of the grid (hotbar keys 1-5).
+function Player:slotAtPos(pos)
+  pos = Util.toInt(pos)
+  for i, st in ipairs(self.inventory) do if st.pos == pos then return i end end
+  return nil
+end
+
+function Player:clearInventory()
+  self.inventory = {}
+  self:inventoryChanged()
+  lsmp.emit("rlx:inventoryCleared", self.source)
+  return true
+end
+
+---------------------------------------------------------------------------
+-- Use, give
+---------------------------------------------------------------------------
+
+-- name -> { [resource] = true }; "rlx" for a local handler.
+Inventory.usable = {}
+Inventory.localUse = {}
+
+function Inventory.registerUsable(name, resource, fn)
+  if not Util.isName(name) then return false, "invalid name" end
+  local set = Inventory.usable[name] or {}
+  set[resource] = true
+  Inventory.usable[name] = set
+  if fn then Inventory.localUse[name] = fn end
+  return true
+end
+
+function Inventory.use(src, slot)
+  local P = Players[src]
+  if not P then return false end
+  local st = P.inventory[Util.toInt(slot) or -1]
+  if not st then return false, "stack not found" end
+  local def = itemDef(st.name)
+  local handlers = Inventory.usable[st.name]
+  if not def or not def.usable or not handlers or not next(handlers) then
+    return false, E("item_not_usable")
+  end
+  local info = Inventory.info(st, Util.toInt(slot))
+  local data, why = Hooks.run("useItem", { source = src, item = st.name, slot = info.slot, metadata = info.metadata }, { "item", "slot", "metadata" })
+  if not data then return false, why end
+  local fn = Inventory.localUse[st.name]
+  if fn then
+    local ok, err = pcall(fn, src, info)
+    if not ok then lsmp.warn("[RLX] using " .. st.name .. ": " .. tostring(err)) end
+  end
+  lsmp.emit("rlx:useItem:" .. st.name, src, info)
+  lsmp.emit("rlx:itemUsed", src, st.name, info)
+  return true, def.close
+end
+
+-- Are both players close enough to each other?
+function Inventory.near(a, b)
+  if lsmp.getPlayerDimension(a) ~= lsmp.getPlayerDimension(b) then return false end
+  local pa, pb = lsmp.getPlayerPed(a), lsmp.getPlayerPed(b)
+  local ca, cb = pa and lsmp.getEntityCoords(pa), pb and lsmp.getEntityCoords(pb)
+  if not ca or not cb then return false end
+  -- A bit of margin: server positions lag a few tens of ms.
+  return Util.distance(ca, cb) <= Config.Inventory.giveDistance + 1.5
+end
+
+function Inventory.give(src, target, slot, count)
+  local P, T = Players[src], Players[target]
+  if not P or not T or src == target then return false, E("nobody_near") end
+  if not Inventory.near(src, target) then return false, E("nobody_near") end
+  slot = Util.toInt(slot)
+  local st = slot and P.inventory[slot]
+  if not st then return false, "stack not found" end
+  count = Util.toInt(count) or 1
+  if count < 1 or count > st.count then return false, E("not_enough_items") end
+  local data, why = Hooks.run("giveItem", { source = src, target = target, item = st.name, count = count, slot = slot }, { "target", "item", "slot" })
+  if not data then return false, why end
+  count = Util.toInt(data.count)
+  if not count or count < 1 or count > st.count then return false, E("invalid_amount") end
+  if not T:canCarryItem(st.name, count) then return false, E("inventory_full") end
+  local name, md = st.name, st.metadata and Util.deepCopy(st.metadata) or nil
+  local ok, err = P:removeItem(name, count, slot)
+  if not ok then return false, err end
+  local added, err2 = T:addItem(name, count, md)
+  if not added then
+    -- Give the item back if the other player did not get it after all.
+    P:addItem(name, count, md)
+    return false, err2
+  end
+  local label = (itemDef(name) or {}).label or name
+  P:showNotification(L("gave_item", count, label), "success")
+  T:showNotification(L("got_item", count, label), "success")
+  lsmp.emit("rlx:itemGiven", src, target, name, count)
+  return true
+end
+
+function Inventory.giveMoney(src, target, amount)
+  local P, T = Players[src], Players[target]
+  if not P or not T or src == target then return false, E("nobody_near") end
+  if not Inventory.near(src, target) then return false, E("nobody_near") end
+  amount = Util.toInt(amount)
+  if not amount or amount < 1 then return false, E("invalid_amount") end
+  if P:getMoney() < amount then return false, E("not_enough_money") end
+  local data, why = Hooks.run("giveMoney", { source = src, target = target, account = "money", amount = amount }, { "target", "account" })
+  if not data then return false, why end
+  amount = Util.toInt(data.amount)
+  if not amount or amount < 1 then return false, E("invalid_amount") end
+  local ok, err = P:removeMoney(amount, "give:" .. T.citizenid)
+  if not ok then return false, err end
+  local added, err2 = T:addMoney(amount, "give:" .. P.citizenid)
+  if not added then
+    P:addMoney(amount, "give-refund")
+    return false, err2
+  end
+  P:showNotification(L("gave_money", Util.formatMoney(amount)), "success")
+  T:showNotification(L("got_money", Util.formatMoney(amount)), "success")
+  return true
+end

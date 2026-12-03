@@ -1,0 +1,11 @@
+{
+  "title": "RLX Properties",
+  "description": "Homes for RLX: buy, enter in a private instance, lend keys, lock, stash and wardrobe inside, ring the doorbell, police search. Properties created in game by the staff (/property).",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "server_scripts": ["server/main.lua"],
+  "client_scripts": ["client/main.lua"]
+}

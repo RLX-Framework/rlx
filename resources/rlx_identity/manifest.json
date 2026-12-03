@@ -1,0 +1,11 @@
+{
+  "title": "RLX Identity",
+  "description": "RLX character choice, creation and deletion screen. Replaceable: disable it and listen to rlx:characterSelection (rlx README).",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "client_scripts": ["client/main.lua"],
+  "webui": "web"
+}

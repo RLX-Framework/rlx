@@ -1,0 +1,13 @@
+{
+  "title": "RLX Voice",
+  "description": "Proximity voice (whisper, normal, shout), radio by frequencies (radio item, frequencies reserved for jobs) and calls for a phone, on the LS:MP built-in voice.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": {
+    "voice.manage": "Proximity voice, radio frequencies and phone calls: voice channels, ranges and muting."
+  },
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "server_scripts": ["server/main.lua"],
+  "client_scripts": ["client/main.lua"]
+}

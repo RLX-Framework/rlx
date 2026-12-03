@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>RLX screen</title>
+<style>
+  /* A page shown on a wall in the world (RLX.AddScreen): 1280 x 720. */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1280px; height: 720px; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif; color: #eef1f7;
+    background: radial-gradient(900px 500px at 20% 0%, #1d3a78 0%, #0b1020 60%, #070a12 100%);
+    display: grid; grid-template-rows: auto 1fr auto; padding: 48px 64px;
+  }
+  header { display: flex; align-items: center; gap: 24px; }
+  .logo { font-size: 44px; font-weight: 900; letter-spacing: 0.08em; padding: 10px 22px; border-radius: 16px; background: #3d8bff; color: #fff; box-shadow: 0 0 40px rgba(61, 139, 255, 0.6); }
+  .name { font-size: 40px; font-weight: 700; }
+  .sub { font-size: 22px; color: #9aa3b5; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
+  .clock { font-size: 180px; font-weight: 200; letter-spacing: -0.02em; line-height: 1; text-shadow: 0 0 30px rgba(61, 139, 255, 0.5); }
+  .clock small { display: block; font-size: 24px; color: #9aa3b5; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 8px; }
+  .stats { display: grid; gap: 18px; }
+  .stat { padding: 22px 28px; border-radius: 18px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); }
+  .stat b { font-size: 64px; display: block; line-height: 1.05; }
+  .stat span { font-size: 22px; color: #9aa3b5; }
+  footer { overflow: hidden; white-space: nowrap; border-top: 2px solid rgba(255, 255, 255, 0.12); padding-top: 18px; font-size: 30px; }
+  footer .msg { display: inline-block; padding-left: 100%; animation: ticker 18s linear infinite; }
+  footer .msg.empty { animation: none; padding-left: 0; color: #9aa3b5; }
+  .pulse { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #2fbf71; margin-right: 12px; animation: pulse 1.6s infinite; }
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+</style>
+</head>
+<body>
+  <header>
+    <div class="logo">RLX</div>
+    <div><div class="name">Framework</div><div class="sub" id="version">LS:MP</div></div>
+  </header>
+  <main>
+    <div class="clock"><span id="time">--:--</span><small>in game</small></div>
+    <div class="stats">
+      <div class="stat"><b id="players">0</b><span><i class="pulse"></i>players online</span></div>
+    </div>
+  </main>
+  <footer><span class="msg empty" id="msg">RLX.AddScreen · RLX.EmitScreen · RLX.AddCron</span></footer>
+<script>
+  // Data comes from the server (RLX.EmitScreen) through lsmp.on.
+  const api = window.lsmp;
+  if (api) {
+    api.on('info', (d) => {
+      if (!d) return;
+      document.getElementById('players').textContent = String(d.players || 0);
+      document.getElementById('time').textContent = String(d.time || '--:--');
+      document.getElementById('version').textContent = 'RLX ' + String(d.version || '');
+    });
+    api.on('announce', (text) => {
+      const m = document.getElementById('msg');
+      m.textContent = String(text || '');
+      m.classList.toggle('empty', !text);
+    });
+  }
+</script>
+</body>
+</html>

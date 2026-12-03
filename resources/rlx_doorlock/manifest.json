@@ -1,0 +1,11 @@
+{
+  "title": "RLX Doorlock",
+  "description": "Doors locked for everyone and opened by the right people: jobs, gangs, items, characters. Double doors, auto-lock, lockpicking, doors created in game (/doorcreate).",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "server_scripts": ["server/main.lua"],
+  "client_scripts": ["client/main.lua"]
+}

@@ -1,0 +1,9 @@
+{
+  "title": "RLX Society",
+  "description": "Boss menu for RLX: company account, employees (even offline), promotions, firing, hiring.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "server_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua", "server/main.lua"]
+}

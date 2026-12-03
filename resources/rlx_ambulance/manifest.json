@@ -1,0 +1,13 @@
+{
+  "title": "RLX Ambulance",
+  "description": "EMS job: revive (CPR), treat injuries, put a patient in a vehicle, distress call of unconscious players (H), longer respawn delay while a paramedic is on duty, cloakroom (duty, uniform), pharmacy, job vehicles, hospital reception when nobody is on duty.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": {
+    "entities.foreign": "Puts injured players into a vehicle and takes them out, puts away the service vehicles (spawned by rlx)."
+  },
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "server_scripts": ["server/main.lua"],
+  "client_scripts": ["client/main.lua"]
+}

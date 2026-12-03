@@ -1,0 +1,9 @@
+{
+  "title": "RLX Billing",
+  "description": "Bills for RLX: /bill (employees on duty, the money goes to the company), /bills to pay.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "server_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua", "server/main.lua"]
+}

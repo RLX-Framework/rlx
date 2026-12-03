@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RLX Inventory</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="inv" class="hidden">
+    <div class="inv-wrap">
+      <!-- The player's inventory: boxes 1-5 = hotbar -->
+      <div class="inv-panel" id="inv-panel">
+        <header class="inv-head">
+          <h2 data-t="inv_title"></h2>
+          <span class="inv-weight" id="inv-weight"></span>
+        </header>
+        <div class="bar"><div id="inv-bar"></div></div>
+        <div class="inv-money" id="inv-money"></div>
+        <div id="inv-grid" class="inv-grid"></div>
+      </div>
+
+      <!-- Quantity and actions (drop an item on a button too) -->
+      <div class="controls" id="controls">
+        <input id="inv-count" inputmode="numeric" maxlength="7" autocomplete="off">
+        <button type="button" class="ctl" id="inv-use" data-t="inv_use"></button>
+        <button type="button" class="ctl" id="inv-give" data-t="inv_give"></button>
+        <button type="button" class="ctl" id="inv-close" data-t="inv_close"></button>
+        <div class="hint" data-t="inv_tips"></div>
+      </div>
+
+      <!-- The other side: a stash (trunk, company, bag...) or the ground -->
+      <div class="inv-panel side" id="stash">
+        <header class="inv-head">
+          <h2 id="st-title"></h2>
+          <span class="inv-weight" id="st-weight"></span>
+        </header>
+        <div class="bar"><div id="st-bar"></div></div>
+        <div id="st-grid" class="inv-grid"></div>
+      </div>
+    </div>
+    <div class="ctx hidden" id="ctx"></div>
+    <div class="tip hidden" id="tip"></div>
+    <div class="ghost hidden" id="ghost"></div>
+  </section>
+
+  <!-- Boxes 1-5, shown for a moment when a hotbar key is pressed -->
+  <div class="hotbar hidden" id="hotbar"></div>
+  <script src="icons.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "title": "RLX UI",
+  "description": "Notifications, menus, inputs, confirmations, progress bar and on-screen help for RLX and every resource. Replaceable: disable it and answer the same contract (rlx README).",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "client_scripts": ["client/main.lua"],
+  "webui": "web"
+}

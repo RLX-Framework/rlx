@@ -1,0 +1,9 @@
+{
+  "title": "RLX Vehicle Shop",
+  "description": "Car dealership for RLX: catalogue by categories, payment, the vehicle is yours (rlx_garage garages). The shop interior is loaded by rlx_ipl.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "server_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua", "server/main.lua"]
+}

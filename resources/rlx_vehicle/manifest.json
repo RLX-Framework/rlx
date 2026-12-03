@@ -1,0 +1,10 @@
+{
+  "title": "RLX Vehicle",
+  "description": "Seatbelt (B, ejection on crash) and vehicle menu (F7): engine, doors, hood, trunk, windows, seats, speed limiter.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "client_scripts": ["client/main.lua"]
+}

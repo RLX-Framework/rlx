@@ -1,0 +1,32 @@
+RLX 0.31.0, a free RP framework for LS:MP
+===========================================================
+
+0. An LS:MP server 0.7.1 or later (the resources load the library that rlx
+   exports: "@rlx/lib/rlx.lua").
+
+1. Database (MySQL or MariaDB)
+   Edit install.sql: put your own password instead of CHANGE_ME, then run it.
+
+2. Resources
+   Copy every folder of resources\ into the resources\ folder of your LS:MP server.
+
+3. Settings
+   - resources\rlx\server\config.lua: the same database password.
+   - resources\rlx\shared\config.lua: Config.Locale ("en" or "fr"), and the rest.
+   - resources.json of your server: rlx must run outside the sandbox (to reach the
+     database). Merge resources.json.example into yours.
+
+4. Start the server. The console must say:
+     [RLX] framework 0.31.0 loaded
+     [RLX] database ready
+     [RLX] synchronous bridge OK: ... resource(s) connected
+
+5. Your first admin: perms.json of the server (see the LS:MP documentation,
+   "Permissions"). The RLX admin commands need rlx.command.<name>.
+
+Documentation: https://rlx-framework.pages.dev/docs (also in resources\rlx\README.md)
+Community: https://discord.gg/MCSKwGTtVE
+Languages: each resource has a locales\ folder (en.lua, fr.lua); copy one to add yours.
+Every rlx_* resource except rlx (the core) can be removed or replaced.
+
+License: GNU General Public License v3.0 (LICENSE). What changed: CHANGELOG.md.

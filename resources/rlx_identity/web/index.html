@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RLX Identity</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="chars" class="hidden">
+    <div class="chars-wrap">
+      <header class="chars-head">
+        <div class="brand" id="brand">RLX</div>
+        <h1 id="chars-title"></h1>
+      </header>
+      <div id="chars-list" class="chars-list"></div>
+      <p id="chars-error" class="error-line"></p>
+    </div>
+
+    <!-- Creation -->
+    <div id="create" class="modal hidden">
+      <form id="create-form" class="card form" autocomplete="off">
+        <h2 id="create-title"></h2>
+        <div class="row">
+          <label><span data-t="char_firstname"></span><input id="f-first" maxlength="20" required></label>
+          <label><span data-t="char_lastname"></span><input id="f-last" maxlength="20" required></label>
+        </div>
+        <label><span data-t="char_dob"></span>
+          <div class="row dob">
+            <input id="f-day" inputmode="numeric" maxlength="2" placeholder="JJ">
+            <input id="f-month" inputmode="numeric" maxlength="2" placeholder="MM">
+            <input id="f-year" inputmode="numeric" maxlength="4" placeholder="AAAA">
+          </div>
+        </label>
+        <div class="row">
+          <div class="field">
+            <span data-t="char_sex"></span>
+            <div class="toggle" id="f-sex">
+              <button type="button" data-v="m" class="on" data-t="char_sex_m"></button>
+              <button type="button" data-v="f" data-t="char_sex_f"></button>
+            </div>
+          </div>
+          <label><span data-t="char_height"></span><input id="f-height" inputmode="numeric" maxlength="3" value="175"></label>
+        </div>
+        <p id="create-error" class="error-line"></p>
+        <div class="actions">
+          <button type="button" id="create-cancel" class="btn ghost" data-t="char_cancel"></button>
+          <button type="submit" id="create-ok" class="btn primary" data-t="char_create"></button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Delete confirmation -->
+    <div id="confirm" class="modal hidden">
+      <div class="card form">
+        <p id="confirm-text"></p>
+        <div class="actions">
+          <button type="button" id="confirm-no" class="btn ghost" data-t="char_cancel"></button>
+          <button type="button" id="confirm-yes" class="btn danger" data-t="char_delete"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "title": "RLX Clothe Shop",
+  "description": "Clothing stores, barbers and masks (rlx_skin editor limited to the shop, you pay for what you change) and wardrobe: saved outfits, /outfits.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "server_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua", "server/main.lua"]
+}

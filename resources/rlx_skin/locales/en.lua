@@ -1,0 +1,45 @@
+-- RLX Skin: English texts. Another language: copy this file as locales/<code>.lua
+-- (de.lua, es.lua...), translate the values, keep the keys. {1}, {2}... are
+-- the values given to T(). The server's language is Config.Locale of rlx.
+
+Locales = Locales or {}
+
+Locales.en = {
+  title = "Appearance",
+  save = "Save",
+  cancel = "Cancel",
+  cam_face = "Face",
+  cam_body = "Body",
+  cam_legs = "Legs",
+  rotate = "Rotate",
+  cat_heritage = "Heritage",
+  cat_face = "Face",
+  cat_hair = "Hair",
+  cat_overlays = "Hair and makeup",
+  cat_eyes = "Eyes",
+  cat_clothes = "Clothes",
+  cat_props = "Accessories",
+  parent1 = "Parent 1",
+  parent2 = "Parent 2",
+  shapeMix = "Resemblance",
+  skinMix = "Skin tone",
+  style = "Style",
+  model = "Model",
+  texture = "Variant",
+  color = "Color",
+  highlight = "Highlights",
+  opacity = "Opacity",
+  eyeColor = "Eye color",
+  none = "None",
+  f0 = "Nose width", f1 = "Nose height", f2 = "Nose length", f3 = "Nose bridge",
+  f4 = "Nose tip", f5 = "Nose shift", f6 = "Brow height", f7 = "Brow depth",
+  f8 = "Cheekbone height", f9 = "Cheekbone width", f10 = "Cheeks", f11 = "Eye opening",
+  f12 = "Lip thickness", f13 = "Jaw width", f14 = "Jaw shape", f15 = "Chin height",
+  f16 = "Chin depth", f17 = "Chin width", f18 = "Chin cleft", f19 = "Neck thickness",
+  o0 = "Blemishes", o1 = "Beard", o2 = "Eyebrows", o3 = "Ageing", o4 = "Makeup", o5 = "Blush",
+  o6 = "Complexion", o7 = "Sun damage", o8 = "Lipstick", o9 = "Freckles",
+  o10 = "Chest hair", o11 = "Body blemishes", o12 = "Body blemishes 2",
+  c1 = "Mask", c3 = "Arms", c4 = "Pants", c5 = "Bag", c6 = "Shoes", c7 = "Neck",
+  c8 = "Undershirt", c9 = "Vest", c10 = "Decals", c11 = "Top",
+  p0 = "Hat", p1 = "Glasses", p2 = "Earrings", p6 = "Watch", p7 = "Bracelet", cmd_help = "Open the appearance editor (for you or a player)", cmd_need_player = "Give a player.", cmd_opened = "Appearance editor opened.", cmd_saved = "Appearance saved.",
+}

@@ -1,0 +1,12 @@
+{
+  "title": "RLX Skin",
+  "description": "RLX appearance editor: heritage, face, hair, facial hair, makeup, eyes, clothes, accessories. Can be opened by other resources (clothing stores) with RLX.OpenSkinMenu.",
+  "author": "RLX",
+  "version": "0.31.0",
+  "dependencies": "rlx",
+  "capabilities": [],
+  "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],
+  "server_scripts": ["server/main.lua"],
+  "client_scripts": ["client/skin.lua", "client/main.lua"],
+  "webui": "web"
+}

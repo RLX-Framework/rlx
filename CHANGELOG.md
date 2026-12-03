@@ -1,0 +1,93 @@
+# Changelog
+
+## RLX 0.31.0: built for developers
+
+**Types for your editor**
+- `rlx/types/rlx.lua` (Lua language server) and `rlx/types/rlx.d.ts` (TypeScript) describe every function of the API (367, server and client), the `xPlayer` object, the data of every hook, the events and the error codes: completion, documentation on hover, type checks. One line in Visual Studio Code to turn it on.
+- The `xPlayer` getters say what they return (`getMoney` a number, `getJob` the job with its grade, `getAccount` the account...): a typo in a field is underlined.
+- They are built from the code and the documentation, and the release checks they match: they cannot fall behind.
+
+**JavaScript and TypeScript**
+- A real library for JavaScript resources, `@rlx/lib/rlx.js` (server and client): `await RLX.GetPlayer(source)`, `await xPlayer.addMoney(100)`, `RLX.RegisterUsableItem`, `RLX.AddPoint`, `RLX.AddTarget`, `RLX.RegisterCommand`, `RLX.On`… with the same names as in Lua.
+
+**Error codes**
+- Every failure has a stable code, whatever the language or the wording: `RLX.GetLastError()` returns it with the message (`not_enough_money`, `inventory_full`, `refused`, `module_disabled`…). The message returned stays the same, so nothing changes for existing resources.
+- A hook's reason gives its own code (`return false, "closed at night"` gives `closed_at_night`).
+- The last error messages still in French are now in English, console messages included.
+
+**23 new hooks**
+- Money: `transferMoney` (amount, fee and reason can be changed). `RLX.TransferMoney` now also returns what was really moved, `{ amount, fee }`, and the bank tells the player the fee a hook added.
+- Homes: `sellProperty`, `givePropertyKey`, `removePropertyKey`, `changePropertyLocks`, `lockProperty`.
+- Vehicles: `giveVehicleKeys`, `removeVehicleKeys`, `storeVehicle`, `setVehicleOwner`, `removeVehicle`.
+- Papers and cards: `issueDocument` (ID card, license cards, registration papers, badge), `issueBankCard`.
+- Players: `revive`, `logout`, `teleport`, `setInstance`, `setSkin`, `setOutfit`, `setName`, `setStatus`, `runCommand` (a command typed in the chat).
+- RLX now has 64 hooks.
+- `setOutfit` always gives the outfit in one form, `{ components = { c11 = { d, t } }, props = { p0 = { d, t } } }`; `setStatus` gives the value already within its bounds.
+- Tables with holes (`{ [3] = ..., [11] = ... }`), which LS:MP cannot send between resources, now reach the hooks and come back from them.
+
+**Developer tools**
+- `rlx doctor` in the server console: database, bridge, modules, facade resources, capabilities, player verification, hooks, slow hooks, calls to functions that do not exist.
+- `rlx stats`: calls, failures by code and average time per resource (calls that wait for the player, like a menu, are left out of the average).
+- `rlx trace <resource>`: every call of a resource to RLX, live, with its result.
+- A hook slower than `Config.Dev.slowHookMs` (5 ms) is reported in the console: it slows the action it watches.
+
+## RLX 0.30.0: money and homes
+
+**New in the core**
+- **Homes** (`properties` module, table `rlx_properties`): properties with an owner, key holders, a lock and a price, each with its own instance, so two owners of the same interior never meet. A player who leaves the game at home comes back inside. Each home has its own storage (`property:<id>`). `RLX.AddProperty`, `RLX.BuyProperty`, `RLX.SellProperty`, `RLX.EnterProperty`, `RLX.ExitProperty`, `RLX.GivePropertyKey`, `RLX.SetPropertyLocked`, `RLX.AddPropertyInterior`… Five interiors are included (`Config.Properties.interiors`).
+- **Statements** (`transactions` module, table `rlx_transactions`): every movement of the bank and company accounts, with the balance after it and the other party. `RLX.GetTransactions`, `RLX.GetSocietyTransactions`, `xPlayer.getTransactions`, and `RLX.RegisterMoneyReason` for readable labels.
+- **Transfers**: `RLX.TransferMoney(from, to, amount, opts)` between players (in game or not) and companies, with an optional fee; both statements name the other party.
+- **Shops** (`shops` module): `RLX.RegisterShop` once on the server, then `RLX.OpenShop`, `RLX.BuyFromShop`, `RLX.SellToShop`. Shops that sell or buy (a pawn shop), stock, licenses, jobs, a company that cashes the money, weapons and ammo. Hooks `buyItem` and `sellItem`.
+- **Account numbers** (`banking` module, table `rlx_bank_accounts`): every character and company has an IBAN with real check digits (a typo is refused). `RLX.TransferMoney` sends to an IBAN; `RLX.GetIban`, `RLX.GetIbanOwner`, `xPlayer.getIban`.
+- **Real-life objects are items**:
+  - car keys (`car_key`, naming their plate): whoever holds one locks the vehicle; the owner gets one when the vehicle comes out; used from the inventory, it is the remote;
+  - house keys (`house_key`): copies, and new locks that make every older key useless (`RLX.ChangePropertyLocks`);
+  - bank cards (`bank_card`): for the ATMs, only for their holder; a new card cancels the old ones (`RLX.IssueBankCard`, `RLX.GetBankCard`).
+  - papers (`documents` module): the ID card shows its holder even in someone else's pocket, a card for each license (given with it, taken back when revoked), registration papers for each vehicle bought; new papers at the city hall (`rlx_basics`).
+- **Vehicle keys and locks** are now in the core: `RLX.GiveVehicleKeys` (an item, or temporary keys), `RLX.RemoveVehicleKeys`, `RLX.HasVehicleKeys`, `RLX.GetVehicleKeys`, `RLX.SetVehicleLocked`, `RLX.IsVehicleLocked`, hook `lockVehicle`.
+- **Keys by job in the game settings** (Esc > Settings > Key Bindings): each key reads "Group · Action", in group order; the keys of a job are declared only for its players, the staff keys only for the staff. Every action of the job menu (F6) is now also a key of its job (bound by the player, or `key` in `RLX.RegisterJobAction`). `RLX.RegisterKeyAction` takes `{ job, permission }`.
+- Inventory: one copy of an item can carry its own name, description and details (`metadata.label`, `description`, `info`); an item taken from a stash or the ground goes into the box it is dropped on; the drawn icons have their own colours.
+- The license names are in English and French.
+- **Money carried is items**: cash (`cash`) and dirty money (`dirty_money`) are banknotes in the inventory (`item` in `Config.Accounts`), given, dropped, stored and stolen like any item; the cash balance is what the player carries. Existing balances become banknotes at the next connection.
+- More real objects as items: handcuffs (needed to cuff), the bulletproof vest (used: full armor; at the police armory and Ammu-Nation), the job badge (shows who you are, and says "Revoked" once out of the job).
+- Inventory: double click works everywhere (take all from a stash or the ground, deposit all, use).
+- New hooks `lockVehicle`, `buyItem`, `sellItem`, `enterProperty`, `buyProperty`, and the events that go with them (see the documentation).
+- Every error message of the API is now in English.
+
+**Bundled resources**
+- New: `rlx_properties`, the homes: doors, blips (for sale, and your own), buy, visit, ring the bell, police search, a locksmith for lost keys, the menu at the inside door (storage, wardrobe, copy of the key, new locks, lock, sell back), and `/property` for the staff to create homes in game.
+- `rlx_bank`: your IBAN, transfers to an IBAN with the beneficiary's name shown first, a statement at every bank and ATM, bank cards at the counter, the ATMs ask for your card.
+- `rlx_society`: the company's IBAN, transfers from the company, the company statement in the boss menu.
+- `rlx_vehiclekeys`: `/givekeys` hands your key over; a key used from the inventory locks or unlocks its vehicle from afar.
+- `rlx_admin` (F9) and `rlx_dispatch` (J): their keys only for the staff, and for the jobs that receive calls.
+- `rlx_hud`: redesigned, right of the minimap: the job and gang with their grade (always shown), the cash and the bank, and round gauges with icons (health, armor, hunger, thirst, stress, voice, radio). GTA's own money display and the Rockstar Editor's recording indicator are hidden.
+- `rlx_police`: the armory hands out handcuffs, a vest and the badge as items.
+- `rlx_shops`: built on the new shop API, and a pawn shop that buys from players.
+- `rlx_vehiclekeys`: uses the core's keys and locks; its older calls still work.
+
+**LS:MP 0.7.2** (still works on 0.7.1)
+- Client blips removed with `RLX.RemoveBlip` are really deleted (LS:MP 0.7.2 lets `removeBlip` work); on 0.7.1, they are still hidden and reused.
+- The countdown keeps its game screen between two numbers: LS:MP 0.7.2 now really releases it.
+- The server console says once when players are not verified by LS:MP (`VerifyLsmpIntegrity`). Characters belong to an LS:MP account, so turn verification on before opening a public server: it needs a `Token` and is free on every LS:MP plan.
+
+## RLX 0.29.1
+
+- Inventory: an item without a picture now shows a line icon drawn for RLX (food, drinks, care, phone, radio, papers, keys, tools, fuel, money, weapons, ammo...), chosen from the item's name or its weapon kind. Pick one yourself with `icon` in the item definition: `RLX.RegisterItem("donut", { label = "Donut", icon = "bread" })`.
+- English is the default language (`Config.Locale = "en"`); the accounts and statuses have their names in English and French.
+
+## RLX 0.29.0: first public beta
+
+The first public version of RLX, a free RP framework for LS:MP (0.7.1 or later).
+
+**What is in it**
+- The core (`rlx`): accounts, characters, money, jobs, gangs, items, weapons, vehicles, companies, statuses, licenses, interaction points, commands, logs and saving, with hooks and more than 50 events.
+- 28 bundled resources built on the public API only: interface, identity, appearance, inventory, HUD, death, whitelist, chat, police, EMS, dispatch, staff panel, shops, bank, garage, companies, bills, dealership, targeting, voice, vehicle keys, doors, fuel, vehicle menu, clothes, emotes and interiors.
+- Modules: each part of the core turns off with one line in `Config.Modules`.
+- Every bundled resource can be removed or replaced by your own.
+- English and French built in.
+- Each resource declares the LS:MP capabilities it needs, and the server console says when one is not granted.
+
+**Good to know for this beta**
+- Items have no pictures yet: the inventory shows their initials. Add yours in `rlx_inventory/web/img/` (png or svg).
+- With an empty weapon, the trigger animation can still play now and then (no shot is fired).
+- Feedback and bug reports are welcome on the community Discord.
