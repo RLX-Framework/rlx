@@ -130,6 +130,13 @@
 
 .reports { padding: 16px 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; align-content: start; }
 .report { display: flex; flex-direction: column; gap: 9px; padding: 13px 14px; border-radius: 12px; background: rgba(255, 176, 32, 0.05); border: 1px solid rgba(255, 176, 32, 0.28); }
+.rthread { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border-radius: 9px; background: rgba(0, 0, 0, 0.22); max-height: 160px; overflow-y: auto; }
+.rline { display: flex; gap: 7px; font-size: 12.5px; line-height: 1.4; }
+.rline b { flex: none; color: var(--muted, #9aa3b2); font-weight: 600; }
+.rline.staff b { color: #7cc4ff; }
+.rline span { overflow-wrap: anywhere; }
+.rreply { display: flex; gap: 8px; }
+.rreply .inp { flex: 1; min-width: 0; }
 .report.taken { background: rgba(255, 255, 255, 0.03); border-color: var(--line); }
 .rhead { display: flex; gap: 8px; align-items: baseline; }
 .rmsg { line-height: 1.4; overflow-wrap: anywhere; }

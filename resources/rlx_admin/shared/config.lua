@@ -14,8 +14,7 @@
 -- (logs module, "admin" category, and the menu's Journal).
 
 AdminConfig = {
-  -- Players' reports: /report <message>. Seconds between two reports.
-  reports = { enabled = true, cooldown = 60, max = 50 },
+  -- Players' reports (/report) are tickets of the core: Config.Reports of rlx.
   -- Ban lengths offered (hours; 0 = permanent).
   banHours = { 1, 24, 72, 168, 720, 0 },
   -- Jail lengths offered (minutes).

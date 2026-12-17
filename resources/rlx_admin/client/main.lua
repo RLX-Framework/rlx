@@ -6,13 +6,15 @@ if lsmp.gameType() ~= "MP" then return end
 
 local T = RLX.Translator(Locales)
 local C = AdminConfig
-local page = lsmp.createBrowser("rsc://rlx_admin/index.html", { visible = true, focus = false, zIndex = 60 })
+local PAGE_URL = "rsc://rlx_admin/index.html"
+-- RLX.KeepPage: loaded again if its process stays down, hidden during a film.
+local page = RLX.KeepPage(lsmp.createBrowser(PAGE_URL, { visible = true, focus = false, zIndex = 60 }), PAGE_URL)
 local open = false
 local names, blips, devinfo = false, false, false
 local roster = {} -- [id] = character name, for the names over heads
 
 page:on("load", function()
-  page:emit("init", { texts = Locales[RLX.GetLocale() or "en"] or Locales.en })
+  page:emit("init", { texts = Locales[RLX.GetLocale() or "en"] or Locales.en, lang = RLX.GetLocale() or "en" })
 end)
 page:on("log", function(text) lsmp.log("[rlx_admin page] " .. tostring(text)) end)
 

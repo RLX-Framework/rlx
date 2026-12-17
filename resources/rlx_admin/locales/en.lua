@@ -1,9 +1,7 @@
 -- RLX Admin: English texts. Another language: copy this file as locales/<code>.lua
 -- (de.lua, es.lua...), translate the values, keep the keys. {1}, {2}... are
 -- the values given to T(). The server's language is Config.Locale of rlx.
-
 Locales = Locales or {}
-
 Locales.en = {
   -- Server and game
   perm_menu = "Open the staff panel", perm_ban = "Ban players", perm_unban = "Lift bans", perm_warn = "Warn players",
@@ -16,11 +14,9 @@ Locales.en = {
   god_on = "God mode on.", god_off = "God mode off.",
   spectate_on = "You are watching {1} live. Backspace to stop.", spectate_self = "You cannot watch yourself.",
   a_spectate = "Watch live",
-  report_help = "Call the staff: /report <message>", report_usage = "/report <message>", report_wait = "Wait {1} s before another report.",
-  report_new = "Report #{1} from {2}: {3}", report_sent = "Report sent to the staff.", report_nobody = "Report saved: no staff member is online.",
-  report_taken = "A staff member is handling your report.", report_closed = "Your report is closed.", report_gone = "This report no longer exists.",
+ report_gone = "This report no longer exists.",
   key_admin = "Staff panel", admin_help = "Open the staff panel",
-  no_web = "The web panel is off (AdminConfig.web).", 
+  no_web = "The web panel is off (AdminConfig.web).",
   -- Panel
   title = "Staff", tab_players = "Players", tab_reports = "Reports", tab_sanctions = "Sanctions", tab_self = "Me", tab_server = "Server", tab_journal = "Journal",
   search = "Search (ID, name, account, citizen)", search_short = "Search", f_all = "All", f_duty = "On duty", f_dead = "Unconscious",
@@ -41,6 +37,7 @@ Locales.en = {
   no_history = "Nothing in this account's history.",
   permanent = "Permanent", hours = "{1} h", days = "{1} days", confirm = "Sure?", no_perm = "You do not have this permission.",
   no_reports = "No report.", r_take = "Take", r_open = "Player sheet", r_close = "Close", r_taken = "taken by {1}", r_left = "left the server",
+  r_reply_ph = "Answer the player...", r_send = "Send", r_target = "about {1}", r_close_hint = "The text of the field goes to the player as a closing note.",
   bans_title = "Bans made from the panel", no_bans = "No ban in progress.", unban = "Lift the ban", sv_unban = "Lift a ban by account",
   lsmp_account = "LS:MP account number", unban_hint = "The LS:MP account number is in the player's sheet (Overview) and in the ban list above.",
   self_modes = "Modes", s_noclip = "Noclip", s_god = "God mode", s_names = "Names and IDs", s_blips = "Players on the map",
@@ -48,6 +45,7 @@ Locales.en = {
   s_car = "Spawn a vehicle", spawn = "Spawn", s_tp = "Teleport to coordinates", go = "Go", s_coords = "My position",
   copied = "Copied: {1}", copy_xyz = "Copy x, y, z", copy_lua = "Copy { x, y, z, heading }", copy_vec4 = "Copy vector4",
   st_players = "players online", st_loaded = "in game", st_duty = "on duty", st_dead = "unconscious", st_reports = "open reports", st_uptime = "since start", st_version = "framework",
+  sv_season = "Season and snow", season_hint = "A real layer of snow for everyone; it falls or melts slowly. Auto: the real date picks the season.", snow_on = "Snow falls", snow_off = "Snow melts", snow_clear = "Fresh snow (no tracks)", snow_depth = "Depth (cm)", s_winter = "Winter", s_spring = "Spring", s_summer = "Summer", s_autumn = "Autumn", s_none = "None", act_season = "Season", act_snow = "Snow",
   sv_announce = "Announcement", send = "Send", sv_weather = "Weather", auto = "Automatic", sv_time = "Time", hour = "Hour", minute = "Minute",
   t_freeze = "Freeze", t_play = "Resume", sv_save = "Save everything", save_hint = "Saves every character now (it is also done every few minutes).",
   sv_web = "Web panel",

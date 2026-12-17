@@ -5,6 +5,9 @@
 --
 -- A caller is a "ctx": { src = player id, name, can = function(permission) }.
 
+-- The tickets of the core (RLX.ReplyReport...) came with 0.32.0.
+RLX.Require("0.32.0")
+
 T = RLX.Translator(Locales)
 Admin = {}
 local C = AdminConfig
@@ -107,7 +110,7 @@ local COMMANDS = {
   givemoney = "giveaccountmoney", setmoney = "setaccountmoney", giveweapon = "giveweapon", clearweapons = "clearweapons",
   clearinventory = "clearinventory", givelicense = "givelicense", removelicense = "removelicense", givecar = "givecar",
   jail = "jail", unjail = "unjail", tpm = "tpm", tp = "tp", noclip = "noclip", car = "car", fix = "fix", dv = "dv",
-  weather = "weather", time = "time", announce = "announce", save = "save",
+  weather = "weather", time = "time", announce = "announce", save = "save", season = "season", snow = "snow",
 }
 -- Actions of this resource: their permission.
 local OWN = {
@@ -218,7 +221,7 @@ function Admin.lists()
   table.sort(licenses, function(a, b) return tostring(a.label) < tostring(b.label) end)
   listsCache = {
     jobs = groups(RLX.GetJobs()), gangs = groups(RLX.GetGangs()), items = items, accounts = accounts, licenses = licenses,
-    weathers = C.weathers, banHours = C.banHours, jailMinutes = C.jailMinutes, vehicles = C.vehicles,
+    weathers = C.weathers, seasons = RLX.GetSeasons and RLX.GetSeasons() or {}, banHours = C.banHours, jailMinutes = C.jailMinutes, vehicles = C.vehicles,
     pedModels = C.pedModels, scenarios = C.scenarios, effects = C.effects,
   }
   return listsCache
@@ -283,17 +286,9 @@ function Admin.devData()
 end
 
 ---------------------------------------------------------------------------
--- Reports (/report)
+-- Reports: tickets of the core (RLX.CreateReport, /report). The panel shows
+-- them and answers through RLX.ClaimReport, RLX.ReplyReport, RLX.CloseReport.
 ---------------------------------------------------------------------------
-
-local reports, nextReport = {}, 0
-
-function Admin.reportList()
-  local out = {}
-  for _, r in pairs(reports) do out[#out + 1] = r end
-  table.sort(out, function(a, b) return a.id > b.id end)
-  return out
-end
 
 local function staffWith(perm)
   local out = {}
@@ -301,30 +296,32 @@ local function staffWith(perm)
   return out
 end
 
-local function pushReports()
-  local list = Admin.reportList()
-  for _, id in ipairs(staffWith("rlx.admin.reports")) do lsmp.emitClient(id, "rlx_admin:reports", list) end
+-- A ticket as the panel shows it.
+local function forPanel(r)
+  local author = r.author or {}
+  return {
+    id = r.id, category = r.category, categoryLabel = r.categoryLabel, status = r.status,
+    name = author.name or "?", source = author.source, left = author.account ~= nil and author.account ~= "" and author.source == nil or nil,
+    message = r.message, at = math.floor((tonumber(r.created) or 0) / 1000),
+    takenBy = r.staff and r.staff.name or nil, target = r.target and r.target.name or nil, targetSource = r.target and r.target.source or nil,
+    messages = r.messages or {},
+  }
 end
 
-if C.reports.enabled then
-  RLX.RegisterCommand("report", {
-    help = T("report_help"), permission = false, console = false,
-    params = { { name = "message", type = "text", optional = true } },
-  }, function(ctx, a)
-    if not a.message or a.message == "" then return ctx.reply(T("report_usage"), "error") end
-    local ok, left = RLX.Cooldown(ctx.source, "admin:report", C.reports.cooldown * 1000)
-    if not ok then return ctx.reply(T("report_wait", math.ceil((left or 0) / 1000)), "error") end
-    nextReport = nextReport + 1
-    reports[nextReport] = { id = nextReport, source = ctx.source, name = who(ctx.source), message = a.message:sub(1, 300), at = now() }
-    local list = Admin.reportList()
-    for i = C.reports.max + 1, #list do reports[list[i].id] = nil end
-    local staff = staffWith("rlx.admin.reports")
-    for _, id in ipairs(staff) do RLX.Notify(id, T("report_new", nextReport, who(ctx.source), a.message:sub(1, 120)), "warning", 10000) end
-    pushReports()
-    ctx.reply(#staff > 0 and T("report_sent") or T("report_nobody"), #staff > 0 and "success" or "warning")
-    RLX.Log("admin", "Report", who(ctx.source) .. " — " .. a.message, "info")
-  end)
+-- The open tickets this staff member may handle (all of them without a caller).
+function Admin.reportList(ctx)
+  local out = {}
+  for _, r in ipairs(RLX.GetReports({ source = ctx and ctx.src or nil }) or {}) do out[#out + 1] = forPanel(r) end
+  return out
 end
+
+local function pushReports()
+  for _, id in ipairs(staffWith("rlx.admin")) do
+    lsmp.emitClient(id, "rlx_admin:reports", Admin.reportList(Admin.gameCtx(id)))
+  end
+end
+RLX.On("reportCreated", function() pushReports() end)
+RLX.On("reportUpdated", function() pushReports() end)
 
 ---------------------------------------------------------------------------
 -- Actions
@@ -371,6 +368,13 @@ local LINES = {
   save = function() return "save" end,
   car = function(a) local m = word(a.model); return m and ("car " .. m:lower()) end,
   weather = function(a) local w = word(a.weather); return w and ("weather " .. w) end,
+  season = function(a) local s = word(a.season); return s and ("season " .. s:lower()) end,
+  snow = function(a)
+    if a.op == "on" or a.op == "off" then return "snow " .. a.op end
+    if a.op == "clear" then return "snow clear" end
+    local cm = int(a.depth, 3, 80)
+    return a.op == "depth" and cm and ("snow depth " .. cm)
+  end,
   time = function(a)
     if a.op == "freeze" or a.op == "play" or a.op == "auto" then return "time " .. a.op end
     local h, m = int(a.hour, 0, 23), int(a.minute or 0, 0, 59)
@@ -384,7 +388,7 @@ local function describe(action, a)
   local target = int(a.id, 0)
   local parts = {}
   if target and lsmp.playerExists(target) then parts[#parts + 1] = who(target) end
-  for _, k in ipairs({ "job", "gang", "grade", "item", "count", "account", "amount", "weapon", "license", "model", "minutes", "hours", "weather", "hour", "op", "reason", "message", "text" }) do
+  for _, k in ipairs({ "job", "gang", "grade", "item", "count", "account", "amount", "weapon", "license", "model", "minutes", "hours", "weather", "season", "depth", "hour", "op", "reason", "message", "text" }) do
     if a[k] ~= nil and a[k] ~= "" then parts[#parts + 1] = k .. "=" .. tostring(a[k]):sub(1, 80) end
   end
   return table.concat(parts, ", ")
@@ -471,16 +475,14 @@ local OWN_RUN = {
     return true, T("spectate_on", who(id))
   end,
   reports = function(ctx, a)
-    local r = reports[int(a.report, 1) or -1]
-    if not r then return false, T("report_gone") end
-    if a.op == "take" then
-      r.takenBy = ctx.name
-      if not r.left then RLX.Notify(r.source, T("report_taken"), "success", 8000) end
-    elseif a.op == "close" then
-      reports[r.id] = nil
-      if not r.left and lsmp.playerExists(r.source) then RLX.Notify(r.source, T("report_closed"), "info", 8000) end
-    end
-    pushReports()
+    local id = int(a.report, 1)
+    if not id then return false, T("report_gone") end
+    local ok, err
+    if a.op == "take" then ok, err = RLX.ClaimReport(id, ctx.src)
+    elseif a.op == "reply" then ok, err = RLX.ReplyReport(id, ctx.src, text(a.text, 500))
+    elseif a.op == "close" then ok, err = RLX.CloseReport(id, ctx.src, text(a.note, 300))
+    else return false, T("bad_args") end
+    if not ok then return false, tostring(err or T("report_gone")) end
     return true, nil
   end,
   journal = function() return true, nil, { journal = journal } end,
@@ -609,7 +611,7 @@ function Admin.openData(ctx)
   return {
     ok = true, me = ctx.src, name = ctx.name, perms = Admin.perms(ctx),
     players = Admin.playerList(), lists = Admin.lists(), stats = Admin.stats(),
-    reports = ctx.can("rlx.admin.reports") and Admin.reportList() or {},
+    reports = Admin.reportList(ctx),
     bans = ctx.can("rlx.admin.unban") and bans() or {},
     god = ctx.src and god[ctx.src] == true or false,
   }
@@ -621,7 +623,7 @@ function Admin.rpc(ctx, name, args)
   args = type(args) == "table" and args or {}
   if name == "open" then return Admin.openData(ctx) end
   if name == "players" then
-    return { ok = true, players = Admin.playerList(), stats = Admin.stats(), reports = ctx.can("rlx.admin.reports") and Admin.reportList() or nil }
+    return { ok = true, players = Admin.playerList(), stats = Admin.stats(), reports = Admin.reportList(ctx) }
   end
   if name == "player" then
     local id = int(args.id, 0)
@@ -668,5 +670,4 @@ end)
 
 lsmp.on("playerLeave", function(src)
   god[src] = nil
-  for _, r in pairs(reports) do if r.source == src then r.left = true end end
 end)

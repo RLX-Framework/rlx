@@ -1,9 +1,7 @@
 -- RLX Admin: French texts. Another language: copy this file as locales/<code>.lua
 -- (de.lua, es.lua...), translate the values, keep the keys. {1}, {2}... are
 -- the values given to T(). The server's language is Config.Locale of rlx.
-
 Locales = Locales or {}
-
 Locales.fr = {
   -- Server and game
   perm_menu = "Ouvrir le panneau staff", perm_ban = "Bannir des joueurs", perm_unban = "Lever des bannissements", perm_warn = "Avertir des joueurs",
@@ -16,11 +14,9 @@ Locales.fr = {
   god_on = "Invincible.", god_off = "Plus invincible.",
   spectate_on = "Vous regardez {1} en direct. Retour arrière pour arrêter.", spectate_self = "Vous ne pouvez pas vous regarder vous-même.",
   a_spectate = "Regarder en direct",
-  report_help = "Appeler le staff : /report <message>", report_usage = "/report <message>", report_wait = "Attendez {1} s avant un autre signalement.",
-  report_new = "Signalement n°{1} de {2} : {3}", report_sent = "Signalement envoyé au staff.", report_nobody = "Signalement enregistré : aucun membre du staff n'est connecté.",
-  report_taken = "Un membre du staff s'occupe de votre signalement.", report_closed = "Votre signalement est clos.", report_gone = "Ce signalement n'existe plus.",
+ report_gone = "Ce signalement n'existe plus.",
   key_admin = "Panneau staff", admin_help = "Ouvrir le panneau staff",
-  no_web = "Le panneau web est désactivé (AdminConfig.web).", 
+  no_web = "Le panneau web est désactivé (AdminConfig.web).",
   -- Panneau
   title = "Staff", tab_players = "Joueurs", tab_reports = "Signalements", tab_sanctions = "Sanctions", tab_self = "Moi", tab_server = "Serveur", tab_journal = "Journal",
   search = "Rechercher (numéro, nom, compte, citoyen)", search_short = "Rechercher", f_all = "Tous", f_duty = "En service", f_dead = "Inconscients",
@@ -41,6 +37,7 @@ Locales.fr = {
   no_history = "Rien dans l'historique de ce compte.",
   permanent = "Définitif", hours = "{1} h", days = "{1} jours", confirm = "Sûr ?", no_perm = "Vous n'avez pas cette permission.",
   no_reports = "Aucun signalement.", r_take = "Prendre", r_open = "Fiche du joueur", r_close = "Clore", r_taken = "pris par {1}", r_left = "a quitté le serveur",
+  r_reply_ph = "Répondre au joueur...", r_send = "Envoyer", r_target = "à propos de {1}", r_close_hint = "Le texte du champ est envoyé au joueur comme note de clôture.",
   bans_title = "Bannissements faits depuis le panneau", no_bans = "Aucun bannissement en cours.", unban = "Lever le bannissement", sv_unban = "Lever un bannissement par compte",
   lsmp_account = "Numéro de compte LS:MP", unban_hint = "Le numéro de compte LS:MP est dans la fiche du joueur (Aperçu) et dans la liste ci-dessus.",
   self_modes = "Modes", s_noclip = "Noclip", s_god = "Invincible", s_names = "Noms et numéros", s_blips = "Joueurs sur la carte",
@@ -48,6 +45,7 @@ Locales.fr = {
   s_car = "Faire apparaître un véhicule", spawn = "Faire apparaître", s_tp = "Aller à des coordonnées", go = "Y aller", s_coords = "Ma position",
   copied = "Copié : {1}", copy_xyz = "Copier x, y, z", copy_lua = "Copier { x, y, z, heading }", copy_vec4 = "Copier vector4",
   st_players = "joueurs connectés", st_loaded = "en jeu", st_duty = "en service", st_dead = "inconscients", st_reports = "signalements ouverts", st_uptime = "depuis le démarrage", st_version = "framework",
+  sv_season = "Saison et neige", season_hint = "Une vraie couche de neige pour tout le monde ; elle tombe ou fond lentement. Auto : la date réelle choisit la saison.", snow_on = "Faire tomber la neige", snow_off = "Faire fondre la neige", snow_clear = "Neige fraîche (sans traces)", snow_depth = "Épaisseur (cm)", s_winter = "Hiver", s_spring = "Printemps", s_summer = "Été", s_autumn = "Automne", s_none = "Aucune", act_season = "Saison", act_snow = "Neige",
   sv_announce = "Annonce", send = "Envoyer", sv_weather = "Météo", auto = "Automatique", sv_time = "Heure", hour = "Heure", minute = "Minute",
   t_freeze = "Figer", t_play = "Reprendre", sv_save = "Tout sauvegarder", save_hint = "Sauvegarde tous les personnages tout de suite (c'est aussi fait toutes les quelques minutes).",
   sv_web = "Panneau web",

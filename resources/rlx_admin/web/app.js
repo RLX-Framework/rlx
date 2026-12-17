@@ -20,7 +20,10 @@
   window.addEventListener('error', (e) => log('JS: ' + e.message + ' @' + e.lineno));
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  const money = (n) => String(Math.trunc(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  // Thousands separator of the server's language (init: lang).
+  const SEPS = { en: ',', fr: ' ', es: '.', pt: '.', de: '.' };
+  let lang = 'en';
+  const money = (n) => String(Math.trunc(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, SEPS[lang] || ' ');
   const ago = (at) => {
     const s = Math.max(0, Math.floor(Date.now() / 1000 - at));
     if (s < 60) return T('ago_s', s);
@@ -256,7 +259,7 @@
     if (tab === 'players') setTimeout(() => $('search').focus(), 30);
   }
 
-  api.on('init', (cfg) => { texts = (cfg && cfg.texts) || {}; applyTexts(); });
+  api.on('init', (cfg) => { texts = (cfg && cfg.texts) || {}; if (cfg && cfg.lang) lang = cfg.lang; applyTexts(); });
   api.on('open', opened);
   api.on('close', () => { $('panel').classList.add('hidden'); if (openPick) { openPick.classList.remove('open'); openPick = null; } });
   api.on('reports', (list) => { S.reports = list || []; renderBadges(); if (tab === 'reports') renderReports(); });
@@ -588,7 +591,11 @@
   function history(body, p) { body.appendChild(historyList(p.history || [])); }
 
   // ------------------------------------------------------------------ reports
+  // Tickets of the core: the answer being typed survives a refresh of the list.
+  const drafts = {};
   function renderReports() {
+    const active = document.activeElement;
+    const focused = active && active.dataset ? active.dataset.rid : null;
     const ul = clear($('reports'));
     if (!S.reports.length) { ul.appendChild(empty(T('no_reports'))); return; }
     S.reports.forEach((r) => {
@@ -600,19 +607,49 @@
       li.appendChild(head);
       li.appendChild(el('div', 'rmsg', r.message));
       const tags = el('div', 'rtags');
+      if (r.category && r.category !== 'general') tags.appendChild(el('span', 'tag', r.categoryLabel || r.category));
+      if (r.target) tags.appendChild(el('span', 'tag', T('r_target', r.target)));
       if (r.takenBy) tags.appendChild(el('span', 'tag good', T('r_taken', r.takenBy)));
       if (r.left) tags.appendChild(el('span', 'tag bad', T('r_left')));
       if (tags.childElementCount) li.appendChild(tags);
+      if (r.messages && r.messages.length) {
+        const thread = el('div', 'rthread');
+        r.messages.forEach((m) => {
+          const line = el('div', 'rline' + (m.from === 'staff' ? ' staff' : ''));
+          line.appendChild(el('b', null, m.name));
+          line.appendChild(el('span', null, m.text));
+          thread.appendChild(line);
+        });
+        li.appendChild(thread);
+      }
+      const field = input(T('r_reply_ph'), drafts[r.id] || '', { max: 500 });
+      field.dataset.rid = String(r.id);
+      field.addEventListener('input', () => { drafts[r.id] = field.value; });
+      const send = () => {
+        const t = field.value.trim();
+        if (!t) return;
+        delete drafts[r.id];
+        act('reports', { report: r.id, op: 'reply', text: t });
+      };
+      field.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+      const reply = el('div', 'rreply');
+      reply.appendChild(field);
+      reply.appendChild(button(T('r_send'), 'reports', null, { onClick: send }));
+      li.appendChild(reply);
       const actions = el('div', 'actions');
       if (!r.takenBy) actions.appendChild(button(T('r_take'), 'reports', { report: r.id, op: 'take' }, { primary: true }));
-      if (!r.left) {
+      if (!r.left && r.source !== undefined && r.source !== null) {
         actions.appendChild(button(T('a_goto'), 'goto', { id: r.source }));
         actions.appendChild(button(T('a_bring'), 'bring', { id: r.source }));
         actions.appendChild(button(T('r_open'), null, null, { onClick: () => { selected = r.source; detail = null; sub = 'overview'; showTab('players'); loadDetail(r.source); } }));
       }
-      actions.appendChild(button(T('r_close'), 'reports', { report: r.id, op: 'close' }));
+      // The text of the field goes with the closing, as a note to the player.
+      const close = button(T('r_close'), 'reports', () => { const note = field.value.trim(); delete drafts[r.id]; return { report: r.id, op: 'close', note }; });
+      close.title = T('r_close_hint');
+      actions.appendChild(close);
       li.appendChild(actions);
       ul.appendChild(li);
+      if (focused === String(r.id)) { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }
     });
   }
 
@@ -758,6 +795,21 @@
     wb.appendChild(weather);
     wb.appendChild(row(button(T('apply'), 'weather', () => ({ weather: weather.get() }), { primary: true })));
     cols.appendChild(wb);
+    if ((S.lists.seasons || []).length) {
+      const sn = block(T("sv_season"));
+      sn.appendChild(el("p", "hint", T("season_hint")));
+      const seasons = chips(S.lists.seasons.concat(["auto"]).map((s) => ({ label: s === "auto" ? T("auto") : (T("s_" + s) === "s_" + s ? s : T("s_" + s)), value: s })), "winter");
+      sn.appendChild(seasons);
+      sn.appendChild(row(button(T("apply"), "season", () => ({ season: seasons.get() }), { primary: true })));
+      const depth = input(T("snow_depth"), 22, { number: true, max: 2 });
+      sn.appendChild(row(
+        button(T("snow_on"), "snow", { op: "on" }),
+        button(T("snow_off"), "snow", { op: "off" }),
+        button(T("snow_clear"), "snow", { op: "clear" }),
+      ));
+      sn.appendChild(row(field(T("snow_depth"), depth), button(T("apply"), "snow", () => ({ op: "depth", depth: numOf(depth) }))));
+      cols.appendChild(sn);
+    }
     const tb = block(T('sv_time'));
     const hour = input(T('hour'), 12, { number: true, max: 2 });
     const minute = input(T('minute'), 0, { number: true, max: 2 });
