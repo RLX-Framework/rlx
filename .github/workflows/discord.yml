@@ -1,0 +1,28 @@
+# Posts every push to main in the RLX Discord: what was pushed and what it
+# contains (each commit with its whole description, the files changed, the
+# parts of RLX they touch). The message is built by .github/discord-push.js.
+# Needs the repository secret DISCORD_WEBHOOK: a Discord webhook URL, as Discord
+# gives it (without /github). Without it, nothing is posted.
+name: Discord
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Post the push to Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: node .github/discord-push.js "$GITHUB_EVENT_PATH"
