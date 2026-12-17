@@ -12,12 +12,37 @@ const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 const title = (m) => m.split('\n')[0];
 const body = (m) => m.split('\n').slice(1).join('\n').trim();
 
+// The files of the push. GitHub gives their lists to webhooks, not to Actions:
+// then git tells them (the workflow checks out the history).
+function changes() {
+  const unique = (key) => [...new Set(commits.flatMap((c) => c[key] || []))];
+  let added = unique('added');
+  let modified = unique('modified');
+  let removed = unique('removed');
+  if (added.length + modified.length + removed.length > 0) return { added, modified, removed };
+  try {
+    const { execSync } = require('child_process');
+    const before = event.before && !/^0+$/.test(event.before) ? event.before : null;
+    const after = event.after || (event.head_commit && event.head_commit.id);
+    const range = before ? before + ' ' + after : after + '^ ' + after;
+    const out = execSync('git diff --no-renames --name-status ' + range, { encoding: 'utf8' });
+    added = []; modified = []; removed = [];
+    for (const line of out.split('\n')) {
+      const [status, file] = line.split('\t');
+      if (!file) continue;
+      if (status === 'A') added.push(file);
+      else if (status === 'D') removed.push(file);
+      else modified.push(file);
+    }
+  } catch (e) {
+    console.log('Files not found: ' + e.message);
+  }
+  return { added, modified, removed };
+}
+
 function build() {
   if (commits.length === 0) return null;
-  const unique = (key) => [...new Set(commits.flatMap((c) => c[key] || []))];
-  const added = unique('added');
-  const modified = unique('modified');
-  const removed = unique('removed');
+  const { added, modified, removed } = changes();
   const files = [...new Set([...added, ...modified, ...removed])];
   // The parts of RLX touched: a resource (resources/<name>/...) or a top-level file.
   const parts = {};

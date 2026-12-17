@@ -16,8 +16,11 @@ jobs:
   notify:
     runs-on: ubuntu-latest
     steps:
+      # The history without the file contents: enough for git to list the files of the push.
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
+          filter: blob:none
           sparse-checkout: .github
       - uses: actions/setup-node@v4
         with:
