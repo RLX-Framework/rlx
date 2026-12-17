@@ -7,7 +7,9 @@
 
 if lsmp.gameType() ~= "MP" then return end
 
-local page = lsmp.createBrowser("rsc://rlx_death/index.html", { visible = true, focus = false, zIndex = 15 })
+local PAGE_URL = "rsc://rlx_death/index.html"
+-- RLX.KeepPage: loaded again if its process stays down, hidden during a film.
+local page = RLX.KeepPage(lsmp.createBrowser(PAGE_URL, { visible = true, focus = false, zIndex = 15 }), PAGE_URL)
 local dead, readyAt, busy = false, nil, false
 
 page:on("load", function()

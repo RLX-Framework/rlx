@@ -7,7 +7,9 @@
 
 if lsmp.gameType() ~= "MP" then return end
 
-local page = lsmp.createBrowser("rsc://rlx_ui/index.html", { visible = true, focus = false, zIndex = 45 })
+local PAGE_URL = "rsc://rlx_ui/index.html"
+-- RLX.KeepPage: loaded again if its process stays down, hidden during a film.
+local page = RLX.KeepPage(lsmp.createBrowser(PAGE_URL, { visible = true, focus = false, zIndex = 45 }), PAGE_URL)
 local busy = nil   -- open modal screen
 local bar = nil    -- progress bar running
 

@@ -129,6 +129,7 @@
   api.on('init', (cfg) => {
     if (cfg && cfg.position && cfg.position !== 'minimap') document.body.className = cfg.position;
     texts = (cfg && cfg.texts) || {};
+    if (cfg && cfg.lang) lang = cfg.lang;
   });
 
   // The real place of the minimap (screen fractions, computed in game): the
@@ -157,8 +158,13 @@
     if (duty !== undefined) c.appendChild(el('i', 'duty' + (duty ? ' on' : '')));
     return c;
   }
-  // Money: "$20,898".
-  const money = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
+  // Money: "$20,898" in English, "20.898 $" / "20 898 $" in the other languages (init: lang).
+  const SEPS = { en: ',', fr: ' ', es: '.', pt: '.', de: '.' };
+  let lang = 'en';
+  const money = (n) => {
+    const s = String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, SEPS[lang] || ',');
+    return lang === 'en' ? '$' + s : s + ' $';
+  };
   // Always shown: job and gang (even none), cash and bank.
   function drawCards() {
     const box = $('cards');

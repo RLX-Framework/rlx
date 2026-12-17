@@ -17,7 +17,9 @@ end
 
 local T = RLX.Translator(Locales)
 
-local page = lsmp.createBrowser("rsc://rlx_target/index.html", { visible = true, focus = false, zIndex = 40 })
+local PAGE_URL = "rsc://rlx_target/index.html"
+-- RLX.KeepPage: loaded again if its process stays down, hidden during a film.
+local page = RLX.KeepPage(lsmp.createBrowser(PAGE_URL, { visible = true, focus = false, zIndex = 40 }), PAGE_URL)
 -- The page draws the eye and the options; the "left click" hint is GTA's own
 -- key bar (RLX.ShowKeyHints), with the player's real mouse/key icon.
 page:on("load", function()

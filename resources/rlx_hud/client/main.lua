@@ -11,12 +11,14 @@ if lsmp.gameType() ~= "MP" then return end
 local function vehicleOf(ped) if not isPedInAnyVehicle(ped, false) then return 0 end return getVehiclePedIsIn(ped, false) end
 
 
-local page = lsmp.createBrowser("rsc://rlx_hud/index.html", { visible = true, focus = false, zIndex = 5 })
+local PAGE_URL = "rsc://rlx_hud/index.html"
+-- RLX.KeepPage: loaded again if its process stays down, hidden during a film.
+local page = RLX.KeepPage(lsmp.createBrowser(PAGE_URL, { visible = true, focus = false, zIndex = 5 }), PAGE_URL)
 local function T() return Locales[RLX.GetLocale() or "en"] or Locales.en end
 
 local onPageLoad -- set at the end: everything sent again once the page is there
 page:on("load", function()
-  page:emit("init", { position = HudConfig.statusPosition, texts = T() })
+  page:emit("init", { position = HudConfig.statusPosition, texts = T(), lang = RLX.GetLocale() or "en" })
   if onPageLoad then onPageLoad() end
 end)
 

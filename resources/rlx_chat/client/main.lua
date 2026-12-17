@@ -10,10 +10,12 @@ if lsmp.gameType() ~= "MP" then return end
 
 local CHAT_KEY = 245 -- INPUT_MP_TEXT_CHAT_ALL (T)
 
-local page = lsmp.createBrowser("rsc://rlx_chat/index.html", {
+local PAGE_URL = "rsc://rlx_chat/index.html"
+-- RLX.KeepPage: loaded again if its process stays down, hidden during a film.
+local page = RLX.KeepPage(lsmp.createBrowser(PAGE_URL, {
   bounds = { x = 0.01, y = 0.02, width = 0.34, height = 0.38 },
   visible = true, focus = false, zIndex = 30,
-})
+}), PAGE_URL)
 
 local typing = false
 

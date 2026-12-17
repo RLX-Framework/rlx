@@ -19,7 +19,9 @@ local function native(name, ...)
   return false
 end
 
-local page = lsmp.createBrowser("rsc://rlx_dispatch/index.html", { visible = true, focus = false, zIndex = 44 })
+local PAGE_URL = "rsc://rlx_dispatch/index.html"
+-- RLX.KeepPage: loaded again if its process stays down, hidden during a film.
+local page = RLX.KeepPage(lsmp.createBrowser(PAGE_URL, { visible = true, focus = false, zIndex = 44 }), PAGE_URL)
 page:on("load", function()
   page:emit("init", { texts = Locales[RLX.GetLocale() or "en"] or Locales.en, card = C.card, colors = C.colors })
 end)

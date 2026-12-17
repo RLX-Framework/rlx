@@ -19,7 +19,10 @@
     const s = texts[key] || key;
     return s.replace(/\{(\d+)\}/g, (_, i) => (args[i - 1] === undefined ? '' : String(args[i - 1])));
   };
-  const money = (n) => String(Math.trunc(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  // Thousands separator of the server's language (init: lang).
+  const SEPS = { en: ',', fr: ' ', es: '.', pt: '.', de: '.' };
+  let lang = 'en';
+  const money = (n) => String(Math.trunc(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, SEPS[lang] || ' ');
   const kg = (g, digits) => (g / 1000).toFixed(digits === undefined ? 1 : digits).replace('.', ',');
   const el = (tag, cls, text) => {
     const e = document.createElement(tag);
@@ -35,6 +38,7 @@
 
   api.on('init', (cfg) => {
     texts = (cfg && cfg.texts) || {};
+    if (cfg && cfg.lang) lang = cfg.lang;
     if (cfg && cfg.slots) inv.slots = cfg.slots;
     document.querySelectorAll('[data-t]').forEach((n) => { n.textContent = T(n.dataset.t); });
     $('inv-count').placeholder = T('inv_count');
@@ -72,8 +76,19 @@
   api.on('stash', (s) => { setStash(s); if (visible()) render(); });
 
   // ------------------------------------------------------------------ pictures
-  // img/<item>.png of this resource (or the item's own image), then
-  // img/<item>.svg, otherwise a line icon (icons.js).
+  // The item's own image (image in its definition), otherwise img/<item> of
+  // this resource: .png, .webp, .jpg, then .svg. Otherwise a line icon
+  // (icons.js). What is found (or not) is remembered for the page's life.
+  const PIC_EXTS = ['png', 'webp', 'jpg', 'svg'];
+  const found = {};
+  // Pictures drawn by the game in an earlier version, kept by this page: gone.
+  try {
+    for (let k = localStorage.length - 1; k >= 0; k--) {
+      const key = localStorage.key(k);
+      if (key && key.indexOf('rlx.icon.') === 0) localStorage.removeItem(key);
+    }
+  } catch (e) { /* storage blocked */ }
+
   function picture(it) {
     const box = el('div', 'pic');
     const fallback = () => {
@@ -82,15 +97,20 @@
       box.style.setProperty('--ic', window.RLXIcons.color(it));
       box.appendChild(window.RLXIcons.svg(it));
     };
+    const key = it.image || it.name;
+    if (found[key] === null) { fallback(); return box; }
+    const sources = found[key] ? [found[key]] : (it.image ? [it.image] : PIC_EXTS.map((x) => 'img/' + it.name + '.' + x));
     const img = new Image();
     img.alt = '';
     img.draggable = false;
-    let triedSvg = !!it.image;
+    let i = 0;
+    img.onload = () => { found[key] = sources[i - 1]; };
     img.onerror = () => {
-      if (!triedSvg) { triedSvg = true; img.src = 'img/' + it.name + '.svg'; return; }
+      if (i < sources.length) { img.src = sources[i++]; return; }
+      found[key] = null;
       fallback();
     };
-    img.src = it.image || ('img/' + it.name + '.png');
+    img.src = sources[i++];
     box.appendChild(img);
     return box;
   }

@@ -12,7 +12,10 @@
     const s = texts[key] || key;
     return s.replace(/\{(\d+)\}/g, (_, i) => (args[i - 1] === undefined ? '' : String(args[i - 1])));
   };
-  const money = (n) => String(Math.trunc(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  // Thousands separator of the server's language (init: lang).
+  const SEPS = { en: ',', fr: ' ', es: '.', pt: '.', de: '.' };
+  let lang = 'en';
+  const money = (n) => String(Math.trunc(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, SEPS[lang] || ' ');
   const el = (tag, cls, text) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -31,6 +34,7 @@
 
   api.on('init', (cfg) => {
     texts = (cfg && cfg.texts) || {};
+    if (cfg && cfg.lang) lang = cfg.lang;
     if (cfg && cfg.brand) $('brand').textContent = String(cfg.brand);
     applyTexts();
     if (session && !$('chars').classList.contains('hidden')) render();

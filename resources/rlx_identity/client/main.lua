@@ -6,12 +6,14 @@
 
 if lsmp.gameType() ~= "MP" then return end
 
-local page = lsmp.createBrowser("rsc://rlx_identity/index.html", { visible = true, focus = false, zIndex = 60 })
+local PAGE_URL = "rsc://rlx_identity/index.html"
+-- RLX.KeepPage: loaded again if its process stays down, hidden during a film.
+local page = RLX.KeepPage(lsmp.createBrowser(PAGE_URL, { visible = true, focus = false, zIndex = 60 }), PAGE_URL)
 local session, open = nil, false
 
 page:on("load", function()
   local lang = RLX.GetLocale() or "en"
-  page:emit("init", { texts = Locales[lang] or Locales.en, brand = IdentityConfig.brand })
+  page:emit("init", { texts = Locales[lang] or Locales.en, brand = IdentityConfig.brand, lang = lang })
 end)
 page:on("log", function(text) lsmp.log("[page] " .. tostring(text)) end)
 

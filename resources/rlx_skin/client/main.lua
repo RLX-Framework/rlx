@@ -10,7 +10,9 @@
 
 if lsmp.gameType() ~= "MP" then return end
 
-local page = lsmp.createBrowser("rsc://rlx_skin/index.html", { visible = true, focus = false, zIndex = 55 })
+local PAGE_URL = "rsc://rlx_skin/index.html"
+-- RLX.KeepPage: loaded again if its process stays down, hidden during a film.
+local page = RLX.KeepPage(lsmp.createBrowser(PAGE_URL, { visible = true, focus = false, zIndex = 55 }), PAGE_URL)
 local current = nil  -- worn appearance (saved)
 local sex = "m"
 local editing = nil  -- { skin, original, done, result }
