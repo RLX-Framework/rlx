@@ -2,7 +2,7 @@
   "title": "RLX Vehicle Keys",
   "description": "Keys and locking of owned vehicles (L), lent keys (/givekeys), lockpicking, trunk closed while the vehicle is locked.",
   "author": "RLX",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "dependencies": "rlx",
   "capabilities": {
     "entities.foreign": "Locks and unlocks vehicles spawned by rlx."

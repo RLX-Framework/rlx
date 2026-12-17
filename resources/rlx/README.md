@@ -57,10 +57,10 @@ The resources other than `rlx` are **facade resources**: they use only the publi
 The documentation has three parts:
 
 **[Start](#start)**: install RLX, set it up, write your first resource.
-[Installation](#installation) · [Your first resource](#your-first-resource) · [Configuration](#configuration) · [Modules](#modules) · [Languages](#languages) · [LS:MP capabilities](#lsmp-capabilities) · [Development mode: hot reload](#development-mode-hot-reload) · [JavaScript and TypeScript](#javascript-and-typescript) · [Developer tools](#developer-tools) · [Good to know](#good-to-know)
+[Installation](#installation) · [Your first resource](#your-first-resource) · [Configuration](#configuration) · [Modules](#modules) · [Languages](#languages) · [LS:MP capabilities](#lsmp-capabilities) · [Development mode: hot reload](#development-mode-hot-reload) · [JavaScript and TypeScript](#javascript-and-typescript) · [Developer tools](#developer-tools) · [Versions and compatibility](#versions-and-compatibility) · [Good to know](#good-to-know)
 
 **[Reference](#reference)**: every function, object, hook and event.
-[How the API is named](#how-the-api-is-named) · [Error codes](#error-codes) · [Server API](#server-api) · [The xPlayer object](#the-xplayer-object) · [Hooks](#hooks) · [Events](#events) · [States, zones, net events, instances, decals](#states-zones-net-events-instances-decals) · [Props, aim and placement](#props-aim-and-placement) · [Interface](#interface-menus-inputs-progress) · [Interaction points and blips](#interaction-points-and-blips) · [Owned vehicles](#owned-vehicles) · [Vehicle keys and locks](#vehicle-keys-and-locks) · [Companies](#companies) · [Statements and transfers](#statements-and-transfers) · [Account numbers and bank cards](#account-numbers-and-bank-cards) · [Shops](#shops) · [Homes](#homes) · [Stashes](#stashes) · [Job menu (F6)](#job-menu-f6) · [Statuses, licenses, weapons](#statuses-licenses-weapons) · [Offline characters](#offline-characters) · [Logs](#logs-files-and-discord) · [Commands](#commands) · [Database](#database) · [Client API and game tools](#client-api-and-game-tools) · [Keys and settings](#player-keys-and-settings) · [What LS:MP adds](#what-lsmp-adds)
+[How the API is named](#how-the-api-is-named) · [Error codes](#error-codes) · [Server API](#server-api) · [The xPlayer object](#the-xplayer-object) · [Hooks](#hooks) · [Events](#events) · [States, zones, net events, instances, decals](#states-zones-net-events-instances-decals) · [Seasons and snow](#seasons-and-snow) · [Props, aim and placement](#props-aim-and-placement) · [Interface](#interface-menus-inputs-progress) · [Interaction points and blips](#interaction-points-and-blips) · [Owned vehicles](#owned-vehicles) · [Vehicle keys and locks](#vehicle-keys-and-locks) · [Companies](#companies) · [Statements and transfers](#statements-and-transfers) · [Account numbers and bank cards](#account-numbers-and-bank-cards) · [Shops](#shops) · [Homes](#homes) · [Stashes](#stashes) · [Job menu (F6)](#job-menu-f6) · [Statuses, licenses, weapons](#statuses-licenses-weapons) · [Offline characters](#offline-characters) · [Logs](#logs-files-and-discord) · [Reports and tickets](#reports-and-tickets) · [Commands](#commands) · [Database](#database) · [Client API and game tools](#client-api-and-game-tools) · [Keys and settings](#player-keys-and-settings) · [What LS:MP adds](#what-lsmp-adds)
 
 **[Replace a part](#replace-a-part)**: turn off what you do not want, put your own resource instead.
 [How to replace a part](#how-to-replace-a-part) · [Facade resources and their contracts](#facade-resources-and-their-contracts) · [Extending or replacing xPlayer](#extending-or-replacing-xplayer) · [The bundled resources](#the-bundled-resources)
@@ -174,6 +174,7 @@ Every part of the core turns off with one line, in `Config.Modules` (`rlx/shared
 | `instances` | Private dimensions | `CreateInstance`, `SetPlayerInstance`… |
 | `props` | Objects placed for every player | `AddProp`… |
 | `peds` | NPCs placed by resources | `AddPed`, `PlayPedAnim`… |
+| `seasons` | Seasons and a real layer of snow for everyone | `SetSeason`, `SetSnow`… |
 | `decals` | Images projected on the world and vehicles | `AddDecal`… |
 | `screens` | Live pages on walls and vehicles | `AddScreen`, `EmitScreen`… |
 | `zones` | Zones watched by the server | `AddZoneTrigger`… |
@@ -185,6 +186,7 @@ Every part of the core turns off with one line, in `Config.Modules` (`rlx/shared
 | `discord` | The card on the players' Discord profile (`Config.Discord`) | — |
 | `spectate` | Watching a player, seeing their game (staff) | `SpectatePlayer`, `CapturePlayerView` |
 | `logs` | Log files and Discord webhooks | `Log` |
+| `reports` | Reports and tickets: `/report`, the staff answers (table `rlx_reports`) | `CreateReport`, `GetReports`, `ReplyReport`, `CloseReport`… |
 | `adminCommands` / `playerCommands` | The built-in commands | — |
 
 What is always there: accounts, characters, money (and `RLX.TransferMoney`), jobs and gangs, the [library](#the-library), [hooks](#hooks), [events](#events), [states and zones](#states-zones-net-events-instances-decals), the [interface](#interface-menus-inputs-progress) and the [commands](#commands) system.
@@ -195,7 +197,18 @@ What is always there: accounts, characters, money (and `RLX.TransferMoney`), job
 
 ## Languages
 
-The language of the server is `Config.Locale` in `rlx/shared/config.lua` (`"en"` or `"fr"`). Missing texts fall back to English.
+The language of the server is `Config.Locale` in `rlx/shared/config.lua`: `"en"` (English), `"fr"` (Français), `"es"` (Español), `"pt"` (Português, Brasil) or `"de"` (Deutsch). The framework and every bundled resource are translated in all five. Missing texts fall back to English.
+
+- **Change any text without editing a resource**: `rlx/locales/custom.lua` (`CustomTexts`): the resource, the language, the key; or a config name under `labels`, by its English name. Updates never replace this file.
+  ```lua
+  CustomTexts = {
+    rlx_police = { fr = { cuff = "Passer les menottes" } },
+    labels     = { en = { ["Repair kit"] = "Toolbox" } },
+  }
+  ```
+- **`rlx locales`** (server console): for every resource and language, the texts and config names still to translate. **`rlx locales <code> template`** writes one file per resource, ready to translate (what exists, and the English texts marked `TODO`), in the data folder of rlx: the start of a new language.
+- **Plurals**: `"{1} {1|item|items}"` picks the singular or the plural after the number given as value 1, with the rules of each language (French and Portuguese: 0 and 1 are singular).
+- **Numbers**: money and amounts use the separators of the language (`1,234` in English, `1 234` in French, `1.234` in Spanish, Portuguese and German). `RLX.FormatNumber(n, decimals)`.
 
 **Every resource keeps its own texts, one file per language**, in its `locales/` folder:
 
@@ -216,8 +229,8 @@ rlx_bank/
   ```lua
   bread = { label = { en = "Bread", fr = "Pain" }, weight = 250 },
   ```
-  The core resolves its own data; in your resource, call `RLX.Localize(MyConfig)` at the end of your config.
-- `rlx_ipl` is standalone: its language is `IplConfig.locale`.
+  The core resolves its own data; in your resource, call `RLX.Localize(MyConfig)` at the end of your config. A language missing from such a table is looked for in the resource's `Labels.<code>`, by the English name (`Labels.es = { ["Bread"] = "Pan" }` in `locales/es.lua`): translators never have to edit a config. Names sent to rlx (`RLX.RegisterItem`, jobs, points…) carry these translations too.
+- `rlx_ipl` is standalone: its language is `IplConfig.locale` (set it like `Config.Locale`).
 
 ---
 
@@ -332,13 +345,45 @@ The types are built from the code and from this documentation: they always match
 
 | Command | What it does |
 | --- | --- |
-| `rlx doctor` | A check-up: the database, the bridge between resources, the modules turned off, the facade resources, the LS:MP capabilities, player verification, the hooks registered, slow hooks, and the calls to functions RLX does not have (a typo in a resource). |
+| `rlx doctor` | A check-up: the database, the bridge between resources, the modules turned off, the facade resources, the LS:MP capabilities, player verification, the hooks registered, slow hooks, the calls to functions RLX does not have (a typo in a resource), the resources that need a newer RLX or still use old names. |
+| `rlx compat` | For each resource: the RLX version it needs, its copy of the library, the old names it still calls and the unknown functions ([Versions and compatibility](#versions-and-compatibility)). |
 | `rlx stats` | For each resource: its calls to RLX, its failures by [error code](#error-codes) and the average time (calls that wait for the player, like a menu or a progress bar, are left out of it). |
 | `rlx trace <resource>` | Prints every call the resource makes to RLX, with its arguments, its time and its result. `rlx trace all` for every resource, `rlx trace off` to stop. |
 
 A player with the permission `rlx.command.rlx` can type them in the chat too.
 
 **Slow hooks.** A hook runs during the action it watches: a slow one slows the whole action. One that takes longer than `Config.Dev.slowHookMs` (5 ms by default, `0`: never) is reported in the console, once a minute at most.
+
+---
+
+## Versions and compatibility
+
+**Say which RLX your resource needs**, at the top of a server script:
+
+```lua
+if not RLX.Require("0.32.0") then return end          -- an older RLX: said in the console, once
+if RLX.HasFunction("CreateReport") then                 -- a function of a newer RLX
+  RLX.CreateReport(source, { message = "..." })
+else
+  -- something else on an older server
+end
+```
+
+On a server that runs an older RLX, the console says it at start, with the version to install: `my_garage needs RLX 0.32.0 or later; this server runs 0.31.0. Update RLX`. `rlx doctor` and `rlx compat` say it too, and it is said again when `rlx` restarts. `"0.32"`, `">=0.32.0"` and `"^0.32.0"` are read the same way: this version or a later one. (Not in `manifest.json`: LS:MP warns about keys it does not know.)
+
+| Function | Returns |
+| --- | --- |
+| `RLX.Require(version)` | `true` when this server runs that version or a later one, and the version it runs (`false, "0.31.0"`). |
+| `RLX.HasFunction(name)` | `true` when RLX has this function on this side (`"CreateReport"` or `"createReport"`). |
+| `RLX.GetVersion()` | `{ framework, lib }`. |
+
+**Our promise to your resources.**
+- A function, a hook or an event is **never removed or renamed without its old name still working**. A resource that calls an old name is told once in the console, with the new name, and `rlx compat` lists it: you have time to change it.
+- A new version adds functions, fields, hooks and events. A field you did not ask for may appear in a table: do not treat an unknown field as an error.
+- Error codes stay the same ([Error codes](#error-codes)): test the code, not the message.
+- The CHANGELOG says at the top of each version what a resource must change, if anything.
+
+Old names still answered: `setCoords` (`SetPlayerCoords`), `setInvincible` (`SetPlayerInvincible`), `pedPlayAnim` (`PlayPedAnim`), `screenEmit` (`EmitScreen`), `isAfk` (`IsPlayerAfk`), `getPlaytime` (`GetPlayerPlaytime`); on the client, `getPlayersInArea` (`GetPlayersInRadius`).
 
 ---
 
@@ -459,6 +504,7 @@ All these functions come from `lib/rlx.lua`. A function that fails returns `nil`
 | `RLX.UseItem(source, slot)` | Uses an item as if the player did. |
 | `RLX.OpenSkinMenu(source, opts)` · `RLX.OpenInventory(source)` | Opens the appearance editor / the inventory for the player. |
 | `RLX.GetVersion()` · `RLX.IsModuleEnabled(name)` · `RLX.GetConfig(key)` | |
+| `RLX.Require(version)` · `RLX.HasFunction(name)` | [Versions and compatibility](#versions-and-compatibility). |
 
 ### Registries (while running, from any resource)
 
@@ -643,6 +689,8 @@ end)
 | `setName` | `source, firstname, lastname, oldFirstname, oldLastname` (changeable: `firstname`, `lastname`) |
 | `setStatus` | `source, status, value, old` (changeable: `value`; not called by the decay over time) |
 | `runCommand` | `source, command, line`: a command typed by a player in the chat (blocking = refused, the player sees the reason) |
+| `createReport` | `source, category, message, target, data` (changeable: `category`, `message`, `data`; `source` nil when a resource opens it; blocking = no ticket) |
+| `claimReport` · `replyReport` · `closeReport` | `source, id, category` · `source, id, text, fromStaff` (changeable: `text`) · `source, id, note, byAuthor` (changeable: `note`) |
 
 **Your own hooks**: any name with `:` is free. Your resource runs the hook, the others intercept it:
 
@@ -714,6 +762,8 @@ Listen to them with `lsmp.on(name, fn)` (or `RLX.On("playerLoaded", fn)`, which 
 | `rlx:propertyLocksChanged` | `id` (every older key stopped working) |
 | `rlx:bankCardIssued` | `source, iban` |
 | `rlx:propertyChanged` · `rlx:propertyRemoved` | `id` |
+| `rlx:seasonChanged` · `rlx:snowChanged` | `season, old` · `snow` (`RLX.SetSeason`, `RLX.SetSnow`) |
+| `rlx:reportCreated` · `rlx:reportUpdated` | `report` · `report, change` (`"claimed"`, `"reply"`, `"closed"`): the whole ticket ([Reports and tickets](#reports-and-tickets)) |
 
 ### Client
 
@@ -737,6 +787,7 @@ Listen to them with `lsmp.on(name, fn)` (or `RLX.On("playerLoaded", fn)`, which 
 | `rlx:providerRegistered` | `kind, resource` |
 | `rlx:propertyEntered` · `rlx:propertyExited` | `{ id, label, interior, spawn, stash, wardrobe, owner, access }` · `id` |
 | `rlx:propertyChanged` | `id` (a home changed: owner, keys, lock) |
+| `rlx:seasonChanged` · `rlx:snowChanged` | `season` · `snow` (the server changed them) |
 | `rlx:sharedChanged` · `rlx:commands` · `rlx:keysChanged` · `rlx:settingChanged` | |
 
 ### Public meta (visible to every client)
@@ -1023,7 +1074,11 @@ local res = RLX.PlayCamera(source, {
 })   -- true, "skipped" (Backspace) or false
 ```
 
-On the client: `RLX.OpenDialog({ entity = handle, ... })`, `RLX.PlayCamera(def)`, `RLX.StopCamera()`, `RLX.ShowCountdown(def)`. The example resource `rlx_basics` has all of it in one NPC: **`/guidedemo`** (`server/guide.lua`).
+On the client: `RLX.OpenDialog({ entity = handle, ... })`, `RLX.PlayCamera(def)`, `RLX.StopCamera()`, `RLX.ShowCountdown(def)`.
+
+**Cinema mode.** With `hideHud` (the default), a camera path hides GTA's HUD and radar, and every RLX page too: the HUD, the chat, the notifications. For a film of your own, `RLX.SetCinemaMode(true)` (client) hides all of it until `RLX.SetCinemaMode(false)`; `RLX.IsCinemaMode()` tells whether it is on. The pages come back a moment after.
+
+The example resource `rlx_basics` has all of it in one NPC: **`/guidedemo`** (`server/guide.lua`).
 
 ### Zones watched by the server
 
@@ -1096,6 +1151,41 @@ RLX.RemoveCron("q")
 - Server: `RLX.RagdollPlayer(source, ms, opts)`.
 - `RLX.IsRagdoll()` on the client.
 - Players: **G** falls down, **G** again gets up (only the ragdoll timer is renewed meanwhile, so the body does not jolt), or `/ragdoll`. The key is the `ragdoll` action (game settings).
+
+---
+
+## Seasons and snow
+
+A real layer of snow on the ground, the roads and the roofs, **the same for every player**: feet and wheels leave tracks in it, it falls and melts slowly, and a player who arrives later sees it as it is. It is drawn by LS:MP (`lsmp.snow`, GTA V Enhanced); the server only decides. With it comes the game's own snow: white ground and snowy footsteps.
+
+**Seasons.** A season sets the snow and the weather. `Config.Seasons.list` gives each one `snow` (true or false), `depth` (in meters, 0.03 to 0.8) and `weathers`: a list of game weathers that take turns, one every `weatherMinutes`, instead of the LS:MP cycle (winter: `XMAS`, `SNOWLIGHT`, `CLOUDS`, `CLEAR`). Add your own seasons to the list.
+
+- **Manual** (`Config.Seasons.mode = "manual"`): `/season winter`, the staff panel (F9, *Server*) or `RLX.SetSeason`. Kept across restarts.
+- **Calendar** (`mode = "calendar"`, or `/season auto`): the real date picks the season (`Config.Seasons.calendar`, months of the northern hemisphere), checked every minute.
+- `/weather` still works: the season leaves the weather alone for the time given (or until `/weather auto`).
+
+| Function | What it does |
+| --- | --- |
+| `RLX.SetSeason(name, seconds)` | The season for everyone: `"winter"`, `"spring"`, `"summer"`, `"autumn"`, `"none"` (the world as GTA draws it) or `"auto"` (calendar). `seconds`: time for the snow to fall or melt (`Config.Seasons.transitionSeconds`, 120). |
+| `RLX.GetSeason()` | The season (`"winter"`...); on the server, also the mode (`"manual"` or `"calendar"`). |
+| `RLX.GetSeasons()` | The names of `Config.Seasons.list`. |
+| `RLX.SetSnow(snow, seconds)` | The snow, whatever the season: `true`, `false`, or `{ enabled, native, layer, depth, coverage, tracks }` (`native`: the game's own snow too; `layer`: false for the game's own snow only; `coverage`: 0 bare ground to 1 full layer; `tracks`: feet and wheels mark it). Only what you give changes. |
+| `RLX.GetSnow()` | `{ enabled, native, depth, coverage, tracks }`; on the client, also whether this game can draw the layer. |
+| `RLX.ClearSnowTracks()` | Fresh snow: the tracks of every player are erased. |
+
+```lua
+-- A snowstorm event: 40 cm of snow falling in 5 minutes, then fresh snow at dawn.
+RLX.SetSnow({ enabled = true, depth = 0.40 }, 300)
+RLX.AddCron({ hour = 6, minute = 0 }, function() RLX.ClearSnowTracks() end)
+
+RLX.On("seasonChanged", function(season, old)
+  if season == "winter" then RLX.Notify(-1, "Winter is here.", "info") end
+end)
+```
+
+**Frame rate.** The layer is drawn by the graphics card: on a mid-range card it costs about a third of the frames per second, whatever its depth (the game's own snow and the winter weathers cost almost nothing). The server chooses for everyone, so that every player sees the same snow and the same tracks (what RP needs): a season with `layer = false` (or `RLX.SetSnow({ layer = false })`) gives the light snow to everyone. A server that puts frames first can let each player choose: `Config.Seasons.playerChoice = true`, then `/snowlayer off` keeps the game's own snow without the layer, on that player's screen only, kept with their account.
+
+Events `rlx:seasonChanged` (`season, old`) and `rlx:snowChanged` (`snow`), on the server and on the client. The layer needs GTA V Enhanced 1.0.1158.16; on a game that cannot draw it, the player still gets the game's own snow.
 
 ---
 
@@ -1479,7 +1569,7 @@ On the client: `RLX.OpenStash(id)`, `RLX.GetVehicleStash()` (the vehicle stash i
 **Tab** (the `inventory` action; F5 in loadout mode): in three columns, in the colors of RLX. The player on the left: a grid of **40 boxes** (`Config.Inventory.slots`), each item in its own box, kept with the character; the count and weight top right, the label at the bottom (a gun: magazine / spare rounds, "12/38", and its condition bar). In the middle: the **quantity** (empty = the whole stack) and **Use, Give, Close**. On the right: the open stash, otherwise **the ground**. The boxes **1 to 5** are the hotbar: keys **1 to 5** use what is in them (a weapon: in hand / away) and show the five boxes for a moment.
 - **Drag and drop**: to another box (swapped with what is there; the same item is stacked; with a quantity, into an empty box: split there), from the stash or the ground to a box of the grid (it goes into that box: `RLX.StashTake(slot, count, toPos)`), to the right side (deposit into the stash, or **drop on the ground**), from the stash (take), onto **Use** or **Give**.
 - **Hover**: the details (description, magazine, spare rounds, condition, serial number, attachments, weight). **Double-click**: use (with a stash open: deposit, or take). **Right-click**: Use, Give, Split, Drop (Take, Take all in a stash).
-- **Pictures**: `rlx_inventory/web/img/<item>.png` (256 × 256, transparent), then `<item>.svg`, or `image` in the item definition. Without a picture, a **line icon** drawn for RLX, each in its own soft colour: `icon` in the item definition (`RLX.RegisterItem("donut", { label = "Donut", icon = "bread" })`), otherwise one chosen from the item's name or its weapon kind, otherwise a box. Icons: `bread`, `bottle`, `coffee`, `bandage`, `medkit`, `pill`, `phone`, `radio`, `idcard`, `document`, `key`, `lockpick`, `wrench`, `jerrycan`, `cash`, `coin`, `bag`, `car`, `clock`, `shield`, `cuffs`, `pistol`, `knife`, `grenade`, `ammo`, `card`, `box`.
+- **Pictures**: `image` in the item definition, otherwise `rlx_inventory/web/img/<item>` in `.png`, `.webp`, `.jpg` or `.svg`, looked for in that order (square, 256 × 256 is enough; transparent background for `.png`, `.webp` and `.svg`): drop a file named after the item, nothing else to declare. Without a picture, a **line icon** drawn for RLX, each in its own soft colour: `icon` in the item definition (`RLX.RegisterItem("donut", { label = "Donut", icon = "bread" })`), otherwise one chosen from the item's name or its weapon kind, otherwise a box. Icons: `bread`, `bottle`, `coffee`, `bandage`, `medkit`, `pill`, `phone`, `radio`, `idcard`, `document`, `key`, `lockpick`, `wrench`, `jerrycan`, `cash`, `coin`, `bag`, `car`, `clock`, `shield`, `cuffs`, `pistol`, `knife`, `grenade`, `ammo`, `card`, `box`.
 - **A copy that names itself**: `metadata.label` and `metadata.description` replace the item's own for that copy (a key: "Car key · 12ABC345"), and `metadata.info = { { "Holder", "John Doe" }, ... }` lists lines in the details. Without them, the details list the metadata as they are (fields starting with `_` are hidden).
 - **Objects of real life are items**: the money carried (`cash`, `dirty_money`: see below), `car_key` ([vehicle keys](#vehicle-keys-and-locks)), `house_key` ([homes](#homes)), `bank_card` ([bank cards](#account-numbers-and-bank-cards)), the [papers](#papers) (`id_card`, `license_card`, `vehicle_papers`, `badge`), `handcuffs` (needed to cuff, `rlx_police`), `armor_vest` (used: full armor), `phone`, `radio` (needed to talk on the radio, `rlx_voice`).
 - **Money carried is items**: an account with `item` in `Config.Accounts` (cash: `cash`, dirty money: `dirty_money`) is the banknotes the player holds, 1 item = 1 $, without weight. They are given, dropped, stored and stolen like any item; `xPlayer.getMoney()`, `addMoney`, `removeMoney` and every payment read and change them, and `rlx:moneyChanged` follows them whatever moved them (reason `inventory`). A balance kept in the account (an older RLX, the starting money, an offline payment) becomes banknotes when the character comes in. Remove `item` to keep a plain account.
@@ -1588,12 +1678,51 @@ For boss menus and administration. In game, these functions go through the `xPla
 ## Logs (files and Discord)
 
 - One file per day in the `rlx` data folder (`Config.Logs.file`).
-- Discord: one webhook per category in `server/config.lua` (`webhooks.default`, `joins`, `money`, `items`, `admin`, `deaths`, or any category of yours). Messages are grouped (10 per send, every 2 s).
+- Discord: one webhook per category in `server/config.lua` (`webhooks.default`, `joins`, `money`, `items`, `admin`, `deaths`, `reports`, or any category of yours). Messages are grouped (10 per send, every 2 s).
 - Automatic: characters loaded, left, created, deleted, money movements above `Config.Logs.moneyThreshold`, item gifts, deaths, **every restricted command**.
 
 ```lua
 RLX.Log("garage", "Vehicle seized", "12ABC345 by officer Smith", "warning", { { name = "Garage", value = "Impound" } })
 ```
+
+---
+
+## Reports and tickets
+
+A player calls the staff with `/report <message>`. A resource can open a ticket by itself: an anticheat that saw something, a refund request, a "report a bug" button in your phone. The staff claims the ticket, answers, closes it with a note. The player is told at each step, in the chat and on screen; one who left reads the answers they missed when they come back. Tickets are kept in the database (table `rlx_reports`) and survive a restart. `rlx_admin` shows them in its **Reports** tab; your own resource can show them its way (a Discord bot, a phone app, a tablet for the staff) with the same functions.
+
+```lua
+-- A resource opens a ticket about a player (no author: source nil)
+RLX.CreateReport(nil, { message = "Speed: 410 km/h on foot", category = "anticheat", target = source, name = "Anticheat", data = { speed = 410 } })
+
+-- Your own categories, seen only by the staff that has the permission
+RLX.RegisterReportCategory("refund", { label = { en = "Refund", fr = "Remboursement" }, permission = "myserver.refunds" })
+
+-- Sort them: everything about money goes to "refund"
+RLX.AddHook("createReport", function(d)
+  if d.message:lower():find("money") then d.category = "refund"; return d end
+end)
+
+-- Send them where you want
+lsmp.on("rlx:reportCreated", function(report) print("ticket #" .. report.id .. ": " .. report.message) end)
+```
+
+| Function | |
+| --- | --- |
+| `RLX.CreateReport(source, opts)` | Opens a ticket. `source`: the player who writes it, or `nil` for your resource. `opts`: `message` (required), `category` (`"general"` by default), `target` (a source or a citizenid: the player it is about), `data` (your own table, kept), `name` (the author shown when `source` is nil). Returns its id. A player waits `Config.Reports.cooldown` seconds between two tickets and has `maxOpen` open at most. Waits for the database. |
+| `RLX.GetReport(id)` | The ticket: `{ id, category, categoryLabel, status, message, author, target, coords, staff, messages, data, note, created, updated, closed }`. `status`: `"open"`, `"claimed"` or `"closed"`. `author` and `target`: `{ name, citizenid, source }` (`source` when they are online). `messages`: `{ from = "player" or "staff", name, text, at }`. |
+| `RLX.GetReports(filter)` | The tickets, newest first. `filter`: `status` (`"active"`: open and claimed, by default; `"open"`, `"claimed"`, `"closed"`), `category`, `source` (only what this staff member may handle), `limit` (100). Closed tickets are read from the database (waits). |
+| `RLX.GetPlayerReports(source, limit)` | The tickets a player wrote, open and closed, newest first (10). Waits. |
+| `RLX.ClaimReport(id, staff)` | A staff member takes it (`staff`: their source, or `nil` for your resource). The author is told. |
+| `RLX.ReplyReport(id, source, text)` | A message in the ticket, from its author, a staff member or your resource (`nil`). The other side is told. A staff member who answers an open ticket takes it. |
+| `RLX.CloseReport(id, source, note)` | Closes it; `note` goes to the author. Its author can close it too. |
+| `RLX.RegisterReportCategory(name, def)` | `def`: `label` (text or `{ en, fr }`), `permission` (the staff who see it; `Config.Reports.permission` otherwise). `nil` removes it. |
+
+Players: `/report <message>` opens a ticket, `/report` alone lists theirs, `/reportreply <message>` answers in their last open ticket.
+
+`Config.Reports`: `permission` (`rlx.admin.reports`: the staff that sees tickets), `cooldown` (60 s), `maxOpen` (3), `maxLength` (500), `keepDays` (30: closed tickets older than that are deleted at start), `command` (`false`: no `/report`, for your own commands), `categories`. Each new ticket goes to the `reports` log (and its Discord webhook).
+
+Error codes: `report_empty`, `report_wait`, `report_too_many`, `report_category`, `report_gone` (closed or unknown), `report_denied` (not staff for this category), `report_bad_player`.
 
 ---
 
@@ -1643,7 +1772,7 @@ LS:MP's developer commands (`/reload`, `/lua`, `/slua`, `/profiler`…) live in 
 | Movement | `/tp <x> <y> <z>`, `/tpm`, `/goto`, `/bring`, `/coords`, `/freeze <player>` |
 | Vehicles | `/car <model>`, `/dv [radius]` (no radius: the vehicle you are in or the closest one; with one: every empty vehicle around; a deleted owned vehicle is recovered at the impound), `/fix`, `/givecar <player> <model>` |
 | Points | `/movepoint [id]`: move an interaction point (and its blip) to where you stand, go to it, or put it back (kept) |
-| Server | `/noclip` (its own camera, glued to you: no lag when you turn back), `/weather <type|auto> [minutes]`, `/time <hour|freeze|play|speed|auto> [minutes|ms]` (game time for everyone, LS:MP 0.6.9: kept across restarts; `speed 60000` = real time), `/announce <text>`, `/society <company> [amount]`, `/setmaxchars <player> <n>`, `/kick`, `/save`, `/rlxplayers` |
+| Server | `/noclip` (its own camera, glued to you: no lag when you turn back), `/weather <type|auto> [minutes]`, `/season <winter|spring|summer|autumn|none|auto> [seconds]`, `/snow <on|off|depth|clear> [seconds|cm]`, `/snowlayer [on|off]` (every player, for their own screen, when `Config.Seasons.playerChoice` allows it), `/time <hour|freeze|play|speed|auto> [minutes|ms]` (game time for everyone, LS:MP 0.6.9: kept across restarts; `speed 60000` = real time), `/announce <text>`, `/society <company> [amount]`, `/setmaxchars <player> <n>`, `/kick`, `/save`, `/rlxplayers` |
 | Everyone | `/help [search]` (`/commands`), `/logout`, `/duty`, `/job`, `/photo`, `/jobmenu` |
 
 `me` means yourself: `/giveitem me bread 5`.
@@ -1663,9 +1792,11 @@ lsmp.createThread(function()
 end)
 ```
 
+A query that takes more than 60 seconds fails instead of waiting forever (a database server that is stuck accepts the connection, then never answers), and the console says so when the database has not answered 15 seconds after the start. Both limits are in `rlx/server/config.lua`: `queryTimeoutMs` (60000) and `connectTimeoutMs` (10000).
+
 `RLX.DB.query` (rows or `{ affectedRows, insertId }`), `single` (first row), `scalar` (first value), `insert` (`insertId`), `update` (`affectedRows`). Always `?`. `NULL` arrives as `lsmp.null`.
 
-RLX tables: `rlx_users` (accounts, `max_chars`, `data` = player settings), `rlx_characters` (characters; `accounts`, `inventory`, `metadata`, `skin`, `position` as JSON; soft delete), `rlx_vehicles`, `rlx_societies`, `rlx_stashes`, `rlx_photos`, `rlx_weapon_registry`, `rlx_transactions` (statements), `rlx_bank_accounts` (account numbers, cards), `rlx_properties` (homes).
+RLX tables: `rlx_users` (accounts, `max_chars`, `data` = player settings), `rlx_characters` (characters; `accounts`, `inventory`, `metadata`, `skin`, `position` as JSON; soft delete), `rlx_vehicles`, `rlx_societies`, `rlx_stashes`, `rlx_photos`, `rlx_weapon_registry`, `rlx_transactions` (statements), `rlx_bank_accounts` (account numbers, cards), `rlx_properties` (homes), `rlx_reports` (tickets).
 
 ---
 
@@ -1682,6 +1813,8 @@ In a client script that has `lib/rlx.lua`:
 | `RLX.ShowNotification(text, kind, ms)` | |
 | `RLX.OpenMenu`, `RLX.Input`, `RLX.Confirm`, `RLX.ProgressBar`, `RLX.CancelProgressBar`, `RLX.ShowTextUI`, `RLX.HideTextUI` | [Interface](#interface-menus-inputs-progress) |
 | `RLX.OpenDialog`, `RLX.PlayCamera`, `RLX.StopCamera`, `RLX.ShowCountdown` | [Dialogs, camera paths](#dialogs-with-a-character-camera-paths) |
+| `RLX.SetCinemaMode(on)` · `RLX.IsCinemaMode()` | Hides GTA's HUD and every RLX page (HUD, chat, notifications) while a film plays. |
+| `RLX.KeepPage(page, url, { cinema })` | Keeps a page of your resource up: when its process crashes again and again, LS:MP leaves it down, and RLX loads it again (its `load` handler sends its state again). It also hides during the cinema mode (`cinema = false`: never). Returns the page: `local page = RLX.KeepPage(lsmp.createBrowser(url, opts), url)`. |
 | `RLX.AddPoint(def, fn)`, `RLX.RemovePoint(id)`, `RLX.AddBlip(def)`, `RLX.RemoveBlip(id)` | For this player. |
 | `RLX.GetClosestPlayer(maxDistance)` · `RLX.GetPlayersInRadius(radius)` · `RLX.GetClosestVehicle(maxDistance)` | `playerId, distance` / list / `netId`. |
 | `RLX.GetVehicleProperties(netId)` · `RLX.SetVehicleProperties(netId, props)` | |
@@ -1908,7 +2041,7 @@ Also: cloakroom (duty, uniform set by the server with `RLX.SetOutfit`, civilian 
 | Tab | What is in it |
 | --- | --- |
 | **Players** | List (id, character, account, job, on duty, unconscious, **AFK**, staff), search by id, name, account or citizen number, filters. The player sheet, in sub-tabs: **Overview** (identity, LS:MP account, job, gang, money, position, ping, **time played** in total and this session, objects held; go to, bring, revive, heal, feed, freeze, release from jail, **watch live** (a spectator camera that follows them), kill), **Inventory** (items to remove, weapons, licenses to give or remove), **Job** (job and gang with their grades), **Give** (item, money given or set, weapon, owned vehicle), **Sanctions** (private message, warning, jail, kick, ban, staff note), **History** (warnings, kicks, jails, bans, notes of the LS:MP account, kept). |
-| **Reports** | `/report <message>` from any player: take it (the player is told), go to, bring, open the sheet, close. |
+| **Reports** | The tickets of the core ([Reports and tickets](#reports-and-tickets)): `/report` from players and the ones your resources open, with their category, the player they are about and the conversation. Take it, **answer** (the player reads it in the chat), go to, bring, open the sheet, close with a note. A staff member only sees the categories they have the permission for. |
 | **Sanctions** | The bans made from the panel, to lift; lift a ban by LS:MP account number. |
 | **Me** | **Streamer mode** (account numbers and positions blurred until the mouse is over them), noclip, god mode, names and IDs over heads, **every player on the map**, GPS teleport, heal or revive myself, repair, delete a vehicle, spawn a vehicle, teleport to coordinates, my position (copied as `x, y, z`, `{ x, y, z, heading }` or `vector4`). |
 | **Server** | Players online, in game, on duty, unconscious, **AFK**, open reports, uptime; **everyone at once** (revive, heal, feed, kick — the staff stays); **staff online**; announcement, weather, time (freeze, resume), save everyone. |

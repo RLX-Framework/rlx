@@ -2,7 +2,7 @@
   "title": "RLX Voice",
   "description": "Proximity voice (whisper, normal, shout), radio by frequencies (radio item, frequencies reserved for jobs) and calls for a phone, on the LS:MP built-in voice.",
   "author": "RLX",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "dependencies": "rlx",
   "capabilities": {
     "voice.manage": "Proximity voice, radio frequencies and phone calls: voice channels, ranges and muting."

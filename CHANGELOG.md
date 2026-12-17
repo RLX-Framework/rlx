@@ -1,5 +1,49 @@
 # Changelog
 
+## RLX 0.32.0: languages, tickets and snow
+
+**For your resources:** nothing to change. Every resource written for 0.31 runs as it is.
+
+**Reports and tickets, in the core**
+- `/report <message>` opens a ticket, kept in the database: it survives a restart. The staff claims it, **answers** (the player reads it in the chat and answers back with `/reportreply`), closes it with a note. A player who left reads the answers they missed when they come back. `/report` alone lists your open tickets.
+- Your resources open tickets too: an anticheat, a refund request, a "report a bug" button... `RLX.CreateReport(nil, { message, category, target, data })`.
+- Categories, each one for the staff that has its permission: `RLX.RegisterReportCategory`, `Config.Reports.categories`.
+- For developers: `RLX.CreateReport`, `RLX.GetReport`, `RLX.GetReports`, `RLX.GetPlayerReports`, `RLX.ClaimReport`, `RLX.ReplyReport`, `RLX.CloseReport`, hooks `createReport`, `claimReport`, `replyReport`, `closeReport`, events `rlx:reportCreated` and `rlx:reportUpdated`, module `reports`, `Config.Reports`, log category `reports` (its own Discord webhook).
+- The staff panel (F9, Reports) shows the tickets of the core with their category and the whole conversation, and answers from there.
+
+**Versions and compatibility**
+- A resource says which RLX it needs: `RLX.Require("0.32.0")`. On an older RLX, the console says it at start, with the version to install.
+- `RLX.HasFunction("CreateReport")`: a resource can use a newer feature when it is there and do something else on an older server.
+- Old function names still work, and each resource that calls one is told once, with the new name.
+- `rlx compat` in the console: for each resource, the RLX it needs, its library, the old names it calls, the unknown functions. `rlx doctor` reports the problems.
+- Our promise, written in the README: nothing is removed or renamed without the old name still working.
+
+**Seasons and snow**
+- A real layer of snow on the ground, the roads and the roofs, the same for every player: feet and wheels leave tracks, it falls and melts slowly, and players who arrive later see it as it is. The game's own snow comes with it.
+- Seasons (winter, spring, summer, autumn): each one sets the snow and its own weathers. Manual (`/season winter`, kept across restarts) or calendar (`/season auto`: the real date picks the season).
+- The layer costs frames on modest graphics cards: a season can use the light snow for everyone (`layer = false`). By default every player sees the same snow and the same tracks; a server can let each player turn the layer off on their own screen (`Config.Seasons.playerChoice`, then `/snowlayer off`).
+- `/snow on|off [seconds]`, `/snow depth <cm>`, `/snow clear` (fresh snow), and a *Season and snow* block in the staff panel (F9, Server).
+- For developers: `RLX.SetSeason`, `RLX.GetSeason`, `RLX.GetSeasons`, `RLX.SetSnow`, `RLX.GetSnow`, `RLX.ClearSnowTracks`, events `rlx:seasonChanged` and `rlx:snowChanged`, module `seasons`, `Config.Seasons`.
+
+**Inventory**
+- Item pictures: drop a file named after the item in `rlx_inventory/web/img/`, in `.png`, `.webp`, `.jpg` or `.svg`. Nothing else to declare. The window remembers what it found, so it no longer asks for missing files each time it opens.
+
+**Languages**
+- RLX now speaks Spanish, Portuguese (Brazil) and German too: the framework and every bundled resource, texts and names (items, weapons, jobs, shops, emotes, interiors...). Set `Config.Locale` to `"es"`, `"pt"` or `"de"`.
+- Your own texts, for any resource, without editing it: `rlx/locales/custom.lua`. Updates never replace it.
+- `rlx locales` in the server console: what each resource still has to translate, per language. `rlx locales <code> template` writes the files to start a new language.
+- Plurals (`"{1} {1|item|items}"`) and numbers with the separators of each language, in the pages too (HUD, inventory, characters, staff panel).
+- For translators: the names written in configs are translated in `locales/<code>.lua` (`Labels.<code>`), by their English name. No config to edit.
+- `rlx_ipl` is in English by default, like the rest of RLX.
+
+**Interface**
+- A page that crashes again and again (HUD, inventory, chat, menus...) is loaded again by itself. LS:MP gives up on a page after repeated crashes, which left the interface gone until the player restarted the game. Your own pages get the same with `RLX.KeepPage(page, url)`.
+- Cinema mode: a camera path (`RLX.PlayCamera`) now hides the RLX HUD, the chat and the notifications too, not only GTA's HUD. For your own films: `RLX.SetCinemaMode(true)` and `RLX.IsCinemaMode()` (client).
+
+**Fixes**
+- A stuck database server (it accepts the connection, then never answers) no longer leaves RLX waiting in silence: a query fails after 60 seconds (`queryTimeoutMs`), and the console says when the database has not answered 15 seconds after the start.
+- Tested on LS:MP 0.7.6.
+
 ## RLX 0.31.0: built for developers
 
 **Types for your editor**

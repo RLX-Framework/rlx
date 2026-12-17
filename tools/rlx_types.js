@@ -52,7 +52,8 @@ const RETURNS = {
   GetPlayers: 'RLX.PlayerSummary[]', GetPlayersByJob: 'integer[]', GetPlayersByGang: 'integer[]', GetPlayerCount: 'integer',
   GetDutyCounts: 'table<string, integer>', GetPlayerCoords: 'RLX.Vec3|nil', GetVersion: 'RLX.Version', GetLocale: 'string',
   GetLastError: 'RLX.ErrorCode|nil, string|nil', GetIban: 'string|nil', GetTransactions: 'RLX.Transaction[]|nil',
-  GetSocietyTransactions: 'RLX.Transaction[]|nil', TransferMoney: 'boolean, RLX.TransferReceipt|string|nil', GetSocietyMoney: 'integer|nil',
+  GetSocietyTransactions: 'RLX.Transaction[]|nil', TransferMoney: 'boolean, RLX.TransferReceipt|string|nil',
+  SetSeason: 'boolean, string|nil', GetSeason: 'string, string|nil', GetSeasons: 'string[]', SetSnow: 'boolean, string|nil', GetSnow: 'RLX.Snow, boolean|nil', ClearSnowTracks: 'boolean', GetSocietyMoney: 'integer|nil',
   AddPoint: 'string', AddBlip: 'string|integer', AddTarget: 'string', AddProp: 'string', AddPed: 'string',
   AddCron: 'string', AddRecipe: 'string', CreateInstance: 'integer|nil', GetClosestPlayer: 'integer|nil, number|nil',
   GetClosestVehicle: 'integer|nil', Cooldown: 'boolean, integer|nil', AddVehicle: 'string|nil, string|nil',
@@ -88,6 +89,11 @@ function commentAbove(lines, i) {
   }
   return out.join(' ').replace(/\s+/g, ' ').trim();
 }
+
+// A parameter name both Lua and TypeScript accept (an example value like true or 3 is not one).
+const RESERVED = new Set(['and', 'break', 'do', 'else', 'elseif', 'end', 'false', 'for', 'function', 'goto', 'if', 'in', 'local', 'nil', 'not',
+  'or', 'repeat', 'return', 'then', 'true', 'until', 'while', 'default', 'delete', 'new', 'class', 'var', 'const', 'let', 'this', 'null', 'undefined']);
+const isParam = (p) => /^[A-Za-z_]\w*$/.test(p) && !RESERVED.has(p);
 
 function splitParams(s) {
   return s.split(',').map((p) => p.trim()).filter((p) => p && p !== '...');
@@ -307,7 +313,7 @@ for (const [name, d] of Object.entries(readme.fnDocs)) {
     const merged = [];
     for (let i = 0; i < n; i++) {
       const p = parts[i];
-      if (p && /^\w+$/.test(p)) merged.push(p);
+      if (p && isParam(p)) merged.push(p);
       else if (code[i]) merged.push(code[i]);
       else if (p && /^\{/.test(p)) merged.push('opts');
       else if (p && /^\w+\s*=/.test(p)) break;
@@ -407,6 +413,9 @@ function buildLua() {
   o.push('---@field framework string The version of RLX.');
   o.push('---@field lib string The version of the library.');
   o.push('');
+  o.push('---@class RLX.Snow The snow of every player (RLX.SetSnow).');
+  for (const f of ['enabled boolean', 'native boolean The game own snow too.', 'depth number In meters, 0.03 to 0.8.', 'coverage number 0 (bare ground) to 1 (full layer).', 'tracks boolean Feet and wheels mark it.']) o.push('---@field ' + f);
+  o.push('');
   o.push('---@class RLX.TransferReceipt What RLX.TransferMoney really moved (a hook can change it).');
   o.push('---@field amount integer');
   o.push('---@field fee integer');
@@ -448,7 +457,7 @@ function buildLua() {
     const code = methods[m];
     const rd = readme.methodDocs[m];
     if (!code && !rd) continue;
-    const params = code ? code.params : rd.params.split(',').map((p) => p.trim()).filter((p) => /^\w+$/.test(p));
+    const params = code ? code.params : rd.params.split(',').map((p) => p.trim()).filter(isParam);
     const sig = params.map((p, i) => p + (i === 0 ? '' : '?') + ': ' + luaType(typeOf(p))).join(', ');
     const ret = METHOD_RETURNS[m] || (/^(get|is|has|can)/.test(m) ? (/^(is|has|can)/.test(m) ? 'boolean' : 'any') : 'boolean, string?');
     const doc = METHOD_DOCS[m] || (rd && rd.doc) || (code && code.doc) || '';
@@ -523,6 +532,7 @@ function buildTs() {
   o.push('  interface Vec3 { x: number; y: number; z: number; heading?: number }');
   o.push('  interface Version { framework: string; lib: string }');
   o.push('  interface TransferReceipt { amount: number; fee: number }');
+  o.push('  interface Snow { enabled: boolean; native: boolean; depth: number; coverage: number; tracks: boolean }');
   o.push('  interface PlayerSummary { source: number; charId: number; citizenid: string; name: string; job: string; jobGrade: number; onDuty: boolean; gang: string }');
   o.push('  interface Transaction { id: number; account: string; amount: number; balance: number; reason: string; label: string; other?: string; otherName?: string; otherIban?: string; time: number }');
   o.push('  interface Property { id: string; label: string; interior: string; price: number; owner?: string; locked: boolean }');
@@ -546,7 +556,7 @@ function buildTs() {
     const code = methods[m];
     const rd = readme.methodDocs[m];
     if (!code && !rd) continue;
-    const params = code ? code.params : rd.params.split(',').map((p) => p.trim()).filter((p) => /^\w+$/.test(p));
+    const params = code ? code.params : rd.params.split(',').map((p) => p.trim()).filter(isParam);
     const sig = params.map((p, i) => tsName(p) + (i === 0 ? '' : '?') + ': ' + tsType(typeOf(p))).join(', ');
     const ret = METHOD_RETURNS[m] ? tsReturn(METHOD_RETURNS[m]) : /^(is|has|can)/.test(m) ? 'boolean' : /^get/.test(m) ? 'any' : 'boolean';
     const doc = METHOD_DOCS[m] || (rd && rd.doc) || (code && code.doc) || '';
