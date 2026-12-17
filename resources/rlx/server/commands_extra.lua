@@ -110,14 +110,39 @@ function Commands.registerExtraAdmin()
   }, function(ctx, a)
     local w = lsmp.weather
     if not w then return ctx.reply(L("weather_unavailable"), "error") end
-    if a.weather_type:lower() == "auto" then return done(ctx, w.resumeCycle({ transitionMs = 15000 })) end
+    if a.weather_type:lower() == "auto" then
+      if Modules.on("seasons") then Seasons.manualWeather(nil, true); Seasons.tick() end
+      return done(ctx, Seasons.ownsWeather or w.resumeCycle({ transitionMs = 15000 }))
+    end
     local wanted, known = a.weather_type:upper(), false
     for _, t in ipairs(w.getTypes() or {}) do if t == wanted then known = true end end
     if not known then return ctx.reply(L("weather_unknown", wanted, table.concat(w.getTypes() or {}, ", ")), "error") end
     local ok = w.set(wanted, { transitionMs = 15000, durationMs = a.minutes and math.floor(a.minutes * 60000) or nil })
     if not ok then return ctx.reply(L("refused_capability", tostring(lsmp.getLastError()), "world.weather"), "error") end
+    if Modules.on("seasons") then Seasons.manualWeather(a.minutes) end
     done(ctx, true)
   end)
+
+  -- Seasons and snow (Config.Seasons): /season winter, /season auto (the real date).
+  if M("seasons") then
+    Commands.register("season", {
+      help = L("help_season", table.concat(Seasons.names(), ", ")),
+      params = { { name = "season_name", type = "string" }, { name = "seconds", type = "number", optional = true } },
+    }, function(ctx, a) done(ctx, Seasons.set(a.season_name, a.seconds)) end)
+
+    -- /snow on [seconds], /snow off [seconds], /snow depth <cm>, /snow clear (fresh snow, no tracks).
+    Commands.register("snow", {
+      params = { { name = "snow_action", type = "string" }, { name = "snow_value", type = "number", optional = true } },
+    }, function(ctx, a)
+      local act = a.snow_action:lower()
+      if act == "on" then return done(ctx, Seasons.setSnow({ enabled = true }, a.snow_value))
+      elseif act == "off" then return done(ctx, Seasons.setSnow({ enabled = false }, a.snow_value))
+      elseif act == "depth" and a.snow_value then return done(ctx, Seasons.setSnow({ depth = a.snow_value / 100 }, 0))
+      elseif act == "clear" then return done(ctx, Seasons.clearTracks()) end
+      ctx.reply(L("snow_usage"), "error")
+    end)
+
+  end
 
   -- Game time for everyone (LS:MP 0.6.9+): /time 23 30, /time freeze,
   -- /time play, /time speed 60000 (real time), /time auto. Kept across restarts.

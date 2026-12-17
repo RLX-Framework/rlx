@@ -75,7 +75,40 @@ F.getConfig = function(_, key)
   return Util.deepCopy(Config[key])
 end
 F.isModuleEnabled = function(_, name) return Modules.on(name) end
-F.getLocale = function() return Config.Locale end
+F.getLocale = function() return Config.Locale or "en" end
+-- The version of RLX.
+F.getVersion = function() return { framework = Util.VERSION, lib = Util.VERSION } end
+-- Does RLX have this client function? RLX.HasFunction("SetCinemaMode").
+F.hasFunction = function(_, name)
+  if type(name) ~= "string" or name == "" then return false end
+  local n = name:sub(1, 1):lower() .. name:sub(2)
+  return F[n] ~= nil or ClientAPI.ALIASES[n] ~= nil
+end
+-- The calling resource needs this RLX version or a later one: true when it runs, and the version it runs.
+F.require = function(from, version)
+  local fine = not Util.versionOlder(Util.VERSION, tostring(version or ""))
+  if not fine then lsmp.warn(("[RLX] %s needs RLX %s or later; this server runs %s"):format(tostring(from), tostring(version), Util.VERSION)) end
+  return fine, Util.VERSION
+end
+-- The languages the framework has texts for: { { code = "en", name = "English" }, ... }.
+F.getLocales = function() return I18n.available() end
+-- The texts the server owner changed for a resource (rlx/locales/custom.lua): { texts = { <lang> = { key = text } }, labels = { <lang> = { English = name } } }.
+F.getCustomTexts = function(from, res)
+  local c = type(CustomTexts) == "table" and CustomTexts or {}
+  return { texts = Util.deepCopy(c[res or from] or {}), labels = Util.deepCopy(c.labels or {}) }
+end
+-- A number with the separators of the server's language: 1234.5 -> "1,234.5" (en), "1 234,5" (fr).
+F.formatNumber = function(_, n, decimals) return I18n.number(n, decimals) end
+-- The season set by the server ("winter", "none"...).
+F.getSeason = function()
+  local s = lsmp.getGlobalMeta("rlx:season")
+  return type(s) == "string" and s or "none"
+end
+-- The server's snow: { enabled, native, depth, coverage, tracks }, and whether this game can draw the layer.
+F.getSnow = function()
+  local s = lsmp.getGlobalMeta("rlx:snow")
+  return type(s) == "table" and s or { enabled = false }, Seasons ~= nil and Seasons.snowSupported()
+end
 -- The weapon in hand (items mode): { weapon, label, kind, ammo, clip, spare } or false.
 -- Changes arrive with the local event "rlx:weaponState".
 F.getWeaponState = function() return Client.getWeaponState and Client.getWeaponState() or false end
@@ -222,6 +255,9 @@ F.setWaypoint = function(_, coords) if type(coords) ~= "table" then return false
 -- 0.21: camera paths, dialogs with a character, GTA's countdown (client/cinema.lua).
 F.playCamera = function(_, def) return Cinema.play(def) end
 F.stopCamera = function() return Cinema.stop() end
+-- Cinema mode (for a film or a trailer): GTA's HUD and every RLX page hidden until false.
+F.setCinemaMode = function(_, on) return Cinema.setMode(on == true) end
+F.isCinemaMode = function() return Cinema.mode == true end
 F.openDialog = function(_, opts) return UIK.dialog(opts) end
 F.showCountdown = function(_, def) return Cinema.countdown(def) end
 -- Stops the progress bar shown to the local player.
@@ -482,12 +518,20 @@ end)
 -- Bridge
 ---------------------------------------------------------------------------
 
--- Names a function had before 0.28.0: still answered (README, "Renamed functions").
+-- Names a function had before 0.28.0: still answered, and reported once per resource.
 local ALIASES = { getPlayersInArea = "getPlayersInRadius" }
 ClientAPI.ALIASES = ALIASES
 
+local toldOld = {}
 local function invoke(from, fn, args)
-  fn = ALIASES[fn] or fn
+  if ALIASES[fn] then
+    local key = tostring(from) .. ":" .. fn
+    if not toldOld[key] then
+      toldOld[key] = true
+      lsmp.warn(("[RLX] %s calls %s, an old name: it still works, but use %s."):format(tostring(from), fn, ALIASES[fn]))
+    end
+    fn = ALIASES[fn]
+  end
   local f = F[fn]
   if not f then return { ok = false, err = "unknown RLX function: " .. tostring(fn), code = "unknown_function" } end
   -- Its module is off (Config.Modules): nothing done, nil and the reason.

@@ -12,6 +12,8 @@ ServerConfig = {
     password = "CHANGE_ME",
     database = "rlx",
     connectionLimit = 8,
+    -- Optional: connectTimeoutMs = 10000 (opening a connection), queryTimeoutMs = 60000
+    -- (a query that takes longer fails, instead of waiting forever on a stuck database).
   },
 
   -- Log to Discord (logs module): one webhook address per category.
@@ -24,6 +26,7 @@ ServerConfig = {
     items = "",   -- items given between players
     admin = "",   -- administration commands
     deaths = "",  -- deaths
+    reports = "", -- reports and tickets (/report, RLX.CreateReport)
   },
   -- Name shown by Discord for the log messages.
   webhookName = "RLX",

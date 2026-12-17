@@ -7,16 +7,17 @@ declare namespace RLX {
   interface Vec3 { x: number; y: number; z: number; heading?: number }
   interface Version { framework: string; lib: string }
   interface TransferReceipt { amount: number; fee: number }
+  interface Snow { enabled: boolean; native: boolean; depth: number; coverage: number; tracks: boolean }
   interface PlayerSummary { source: number; charId: number; citizenid: string; name: string; job: string; jobGrade: number; onDuty: boolean; gang: string }
   interface Transaction { id: number; account: string; amount: number; balance: number; reason: string; label: string; other?: string; otherName?: string; otherIban?: string; time: number }
   interface Property { id: string; label: string; interior: string; price: number; owner?: string; locked: boolean }
   interface Account { name: string; label: string; money: number; item?: string }
   interface JobInfo { name: string; label: string; grade: number; grade_name: string; grade_label: string; grade_salary: number; isBoss: boolean; onDuty: boolean }
   /** The stable code of a failure (RLX.GetLastError). */
-  type ErrorCode = '1_to_8_participants_expected' | 'account' | 'accounts_expected' | 'already_connected' | 'already_loaded' | 'already_placing' | 'already_spawned' | 'appearance_cannot_be_saved' | 'appearance_too_large' | 'at_least_one_point' | 'bench_with_an_id_expected' | 'blip_refused' | 'box' | 'changes_expected' | 'char_bad_dob' | 'char_bad_height' | 'char_bad_name' | 'char_bad_sex' | 'char_busy' | 'char_limit' | 'char_not_found' | 'char_refused' | 'citizenid_expected' | 'cmd_bad_account' | 'cmd_bad_gang' | 'cmd_bad_grade' | 'cmd_bad_item' | 'cmd_bad_job' | 'cmd_bad_number' | 'cmd_bad_player' | 'cmd_missing' | 'cmd_not_loaded' | 'coords_and_radius_expected' | 'coords_expected' | 'coords_or_entity_expected' | 'craft_missing' | 'craft_unknown' | 'data_expected' | 'db_unavailable' | 'decal_definition_expected' | 'decal_of_another_resource' | 'decals_go_on_vehicles_and_objects_only' | 'definition_expected' | 'dimension_1_65535' | 'disabled' | 'effect_name_expected' | 'entrance_x_y_z_heading_expected' | 'error' | 'exception' | 'guest_denied' | 'iban_invalid' | 'iban_unknown' | 'image_over_8_mib' | 'interior' | 'interior_spawn_expected' | 'invalid_action' | 'invalid_ammo' | 'invalid_amount' | 'invalid_appearance' | 'invalid_component' | 'invalid_coords' | 'invalid_id' | 'invalid_interior_name' | 'invalid_key' | 'invalid_method_name' | 'invalid_model' | 'invalid_move' | 'invalid_name' | 'invalid_option' | 'invalid_owner' | 'invalid_page' | 'invalid_parameters' | 'invalid_picture' | 'invalid_plate' | 'invalid_point' | 'invalid_position' | 'invalid_property_id' | 'invalid_reason_prefix' | 'invalid_setting' | 'invalid_shop_id' | 'invalid_shop_item' | 'invalid_speed' | 'invalid_stash' | 'invalid_stash_id' | 'invalid_status_range' | 'invalid_time' | 'invalid_type' | 'invalid_value' | 'invalid_weapon' | 'invalid_weight' | 'inventory_full' | 'item' | 'item_bank_card_missing' | 'item_not_usable' | 'items_expected' | 'job_action_denied' | 'job_expected' | 'key_expected' | 'key_unsupported' | 'keys_in_game' | 'label' | 'license' | 'licenses_module_disabled' | 'loadout_module_disabled' | 'logout_disabled' | 'ls' | 'metadata' | 'metadata_cannot_be_saved' | 'method_exists' | 'method_failed' | 'method_locked' | 'method_no_answer' | 'method_taken' | 'model_expected' | 'model_not_found' | 'module_disabled' | 'no_ammo' | 'no_coroutine' | 'no_duty_job' | 'no_free_account_number' | 'no_free_dimension' | 'no_license' | 'no_magazine' | 'no_original_method' | 'no_player' | 'no_position' | 'no_skin_resource' | 'no_vehicle' | 'nobody_near' | 'not_dead' | 'not_enough_items' | 'not_enough_money' | 'options_expected' | 'owner_expected' | 'page_or_url_expected' | 'participant' | 'participant_not_found' | 'ped_definition_expected' | 'ped_not_created' | 'ped_of_another_resource' | 'photo_err_busy' | 'photo_err_disabled' | 'photo_err_nochar' | 'photo_err_noscene' | 'plate_already_taken' | 'player_and_definition_expected' | 'player_and_points_expected' | 'player_citizenid_iban_or_society' | 'player_left' | 'player_not_connected' | 'player_not_loaded' | 'points_module_disabled' | 'poly' | 'position' | 'position_expected' | 'prop_definition_expected' | 'prop_not_created' | 'prop_of_another_resource' | 'properties_module_disabled' | 'property_locked' | 'property_max_owned' | 'property_not_for_sale' | 'property_not_owner' | 'property_too_many_keys' | 'property_unknown' | 'radius_box_or_poly_expected' | 'recipe_with_an_id_expected' | 'refused' | 'result' | 'rlx_unavailable' | 'send_failed' | 'serial_and_citizenid_expected' | 'session' | 'setting_too_large' | 'shop_denied' | 'shop_have_weapon' | 'shop_license' | 'shop_need_weapon' | 'shop_no_cash' | 'shop_no_item' | 'shop_payment' | 'shop_stock' | 'shop_too_far' | 'shop_too_heavy' | 'shop_unknown' | 'societies_module_disabled' | 'sound' | 'stack_not_found' | 'stash_denied' | 'stash_full' | 'stash_no_vehicle' | 'stash_too_far' | 'stash_unavailable' | 'stash_unknown' | 'stashes_module_disabled' | 'status' | 'status_module_disabled' | 'table_expected' | 'target' | 'target_not_in_game' | 'timeout' | 'too_early' | 'too_many_decals' | 'too_many_image_requests' | 'too_many_objects_held' | 'too_many_peds' | 'too_many_props' | 'too_many_requests_waiting' | 'too_much' | 'transfer_self' | 'two_different_players_expected' | 'unknown_account' | 'unknown_action' | 'unknown_company' | 'unknown_decal' | 'unknown_direction' | 'unknown_entity' | 'unknown_function' | 'unknown_hook' | 'unknown_image' | 'unknown_ingredient' | 'unknown_instance' | 'unknown_interior' | 'unknown_kind' | 'unknown_license' | 'unknown_method' | 'unknown_ped' | 'unknown_point' | 'unknown_prop' | 'unknown_stash' | 'unknown_status' | 'unknown_vehicle' | 'url_must_be_https' | 'value_cannot_be_saved' | 'value_out_of_range' | 'vehicle_not_found' | 'vehicles_module_disabled' | 'weapon_broken' | 'weapon_full' | 'weapon_need_in_hand' | 'weapon_no_ammo' | 'weapon_not_driving' | 'weapon_not_found' | 'zone' | 'zone_with_an_id_expected';
+  type ErrorCode = '1_to_8_participants_expected' | 'account' | 'accounts_expected' | 'already_connected' | 'already_loaded' | 'already_placing' | 'already_spawned' | 'appearance_cannot_be_saved' | 'appearance_too_large' | 'at_least_one_point' | 'bench_with_an_id_expected' | 'blip_refused' | 'box' | 'changes_expected' | 'char_bad_dob' | 'char_bad_height' | 'char_bad_name' | 'char_bad_sex' | 'char_busy' | 'char_limit' | 'char_not_found' | 'char_refused' | 'citizenid_expected' | 'cmd_bad_account' | 'cmd_bad_gang' | 'cmd_bad_grade' | 'cmd_bad_item' | 'cmd_bad_job' | 'cmd_bad_number' | 'cmd_bad_player' | 'cmd_missing' | 'cmd_not_loaded' | 'coords_and_radius_expected' | 'coords_expected' | 'coords_or_entity_expected' | 'craft_missing' | 'craft_unknown' | 'data' | 'data_expected' | 'db_unavailable' | 'decal_definition_expected' | 'decal_of_another_resource' | 'decals_go_on_vehicles_and_objects_only' | 'definition_expected' | 'dimension_1_65535' | 'disabled' | 'effect_name_expected' | 'entrance_x_y_z_heading_expected' | 'error' | 'exception' | 'guest_denied' | 'iban_invalid' | 'iban_unknown' | 'image_over_8_mib' | 'interior' | 'interior_spawn_expected' | 'invalid_action' | 'invalid_ammo' | 'invalid_amount' | 'invalid_appearance' | 'invalid_category_name' | 'invalid_component' | 'invalid_coords' | 'invalid_id' | 'invalid_interior_name' | 'invalid_key' | 'invalid_method_name' | 'invalid_model' | 'invalid_move' | 'invalid_name' | 'invalid_option' | 'invalid_owner' | 'invalid_page' | 'invalid_parameters' | 'invalid_picture' | 'invalid_plate' | 'invalid_point' | 'invalid_position' | 'invalid_property_id' | 'invalid_reason_prefix' | 'invalid_setting' | 'invalid_shop_id' | 'invalid_shop_item' | 'invalid_speed' | 'invalid_stash' | 'invalid_stash_id' | 'invalid_status_range' | 'invalid_time' | 'invalid_type' | 'invalid_value' | 'invalid_weapon' | 'invalid_weight' | 'inventory_full' | 'item' | 'item_bank_card_missing' | 'item_not_usable' | 'items_expected' | 'job_action_denied' | 'job_expected' | 'key_expected' | 'key_unsupported' | 'keys_in_game' | 'label' | 'license' | 'licenses_module_disabled' | 'loadout_module_disabled' | 'logout_disabled' | 'ls' | 'metadata' | 'metadata_cannot_be_saved' | 'method_exists' | 'method_failed' | 'method_locked' | 'method_no_answer' | 'method_taken' | 'model_expected' | 'model_not_found' | 'module_disabled' | 'no_ammo' | 'no_coroutine' | 'no_duty_job' | 'no_free_account_number' | 'no_free_dimension' | 'no_license' | 'no_magazine' | 'no_original_method' | 'no_player' | 'no_position' | 'no_skin_resource' | 'no_vehicle' | 'nobody_near' | 'not_dead' | 'not_enough_items' | 'not_enough_money' | 'options_expected' | 'owner_expected' | 'page_or_url_expected' | 'participant' | 'participant_not_found' | 'ped_definition_expected' | 'ped_not_created' | 'ped_of_another_resource' | 'permission' | 'photo_err_busy' | 'photo_err_disabled' | 'photo_err_nochar' | 'photo_err_noscene' | 'plate_already_taken' | 'player_and_definition_expected' | 'player_and_points_expected' | 'player_citizenid_iban_or_society' | 'player_left' | 'player_not_connected' | 'player_not_loaded' | 'points_module_disabled' | 'poly' | 'position' | 'position_expected' | 'prop_definition_expected' | 'prop_not_created' | 'prop_of_another_resource' | 'properties_module_disabled' | 'property_locked' | 'property_max_owned' | 'property_not_for_sale' | 'property_not_owner' | 'property_too_many_keys' | 'property_unknown' | 'radius_box_or_poly_expected' | 'recipe_with_an_id_expected' | 'refused' | 'report_bad_player' | 'report_category' | 'report_denied' | 'report_empty' | 'report_gone' | 'report_too_many' | 'report_wait' | 'result' | 'rlx_unavailable' | 'season_name_expected' | 'send_failed' | 'serial_and_citizenid_expected' | 'session' | 'setting_too_large' | 'shop_denied' | 'shop_have_weapon' | 'shop_license' | 'shop_need_weapon' | 'shop_no_cash' | 'shop_no_item' | 'shop_payment' | 'shop_stock' | 'shop_too_far' | 'shop_too_heavy' | 'shop_unknown' | 'snow_options_expected' | 'societies_module_disabled' | 'sound' | 'stack_not_found' | 'stash_denied' | 'stash_full' | 'stash_no_vehicle' | 'stash_too_far' | 'stash_unavailable' | 'stash_unknown' | 'stashes_module_disabled' | 'status' | 'status_module_disabled' | 'table_expected' | 'target' | 'target_not_in_game' | 'timeout' | 'too_early' | 'too_many_decals' | 'too_many_image_requests' | 'too_many_objects_held' | 'too_many_peds' | 'too_many_props' | 'too_many_requests_waiting' | 'too_much' | 'transfer_self' | 'two_different_players_expected' | 'unknown_account' | 'unknown_action' | 'unknown_company' | 'unknown_decal' | 'unknown_direction' | 'unknown_entity' | 'unknown_function' | 'unknown_hook' | 'unknown_image' | 'unknown_ingredient' | 'unknown_instance' | 'unknown_interior' | 'unknown_kind' | 'unknown_license' | 'unknown_method' | 'unknown_ped' | 'unknown_point' | 'unknown_prop' | 'unknown_season' | 'unknown_stash' | 'unknown_status' | 'unknown_vehicle' | 'url_must_be_https' | 'value_cannot_be_saved' | 'value_out_of_range' | 'vehicle_not_found' | 'vehicles_module_disabled' | 'weapon_broken' | 'weapon_full' | 'weapon_need_in_hand' | 'weapon_no_ammo' | 'weapon_not_driving' | 'weapon_not_found' | 'zone' | 'zone_with_an_id_expected';
   interface LastError { code: ErrorCode | string; message: string }
   interface CallResult<T = any> { ok: boolean; value: T | null; second: any; error: string | null; code: ErrorCode | string | null }
-  type EventName = 'adminVehicle' | 'alive' | 'applySkin' | 'bankCardIssued' | 'characterCreated' | 'characterDeleted' | 'characterSelected' | 'characterSelection' | 'commands' | 'crafted' | 'dead' | 'dutyChanged' | 'gangChanged' | 'inventory:close' | 'inventory:open' | 'inventory:openStash' | 'inventoryChanged' | 'inventoryCleared' | 'itemAdded' | 'itemGiven' | 'itemRemoved' | 'itemUsed' | 'jobActionUsed' | 'jobChanged' | 'keysChanged' | 'licenseAdded' | 'licenseRemoved' | 'metaChanged' | 'moneyChanged' | 'moneyTransferred' | 'nameChanged' | 'notify' | 'offlineJobChanged' | 'offlineMoneyChanged' | 'outfitChanged' | 'pedAdded' | 'pedRemoved' | 'photoChanged' | 'playerAfk' | 'playerDied' | 'playerLoaded' | 'playerLogout' | 'playerMethodRegistered' | 'playerRespawned' | 'playerResumed' | 'playerResurrected' | 'playerRevived' | 'playerSaved' | 'playerSpawned' | 'playerUnloading' | 'playerVarChanged' | 'pointMoved' | 'propertyBought' | 'propertyChanged' | 'propertyEntered' | 'propertyExited' | 'propertyKeysChanged' | 'propertyLocksChanged' | 'propertyOwnerChanged' | 'propertyRemoved' | 'propertySold' | 'providerRegistered' | 'registryChanged' | 'routeEnded' | 'setAccountMoney' | 'setGang' | 'setJob' | 'setMeta' | 'settingChanged' | 'sharedChanged' | 'shopBought' | 'shopSold' | 'skinChanged' | 'societyMoneyChanged' | 'stashChanged' | 'stashClosed' | 'stashDeposit' | 'stashOpened' | 'stashTake' | 'statusTick' | 'targetUsed' | 'ui:keyhints' | 'ui:textui' | 'vehicleAdded' | 'vehicleKeysChanged' | 'vehicleLockChanged' | 'vehicleOwnerChanged' | 'vehicleRemoved' | 'vehicleSpawned' | 'vehicleStored' | 'weaponAdded' | 'weaponRemoved' | 'weaponsCleared';
+  type EventName = 'adminVehicle' | 'alive' | 'applySkin' | 'bankCardIssued' | 'characterCreated' | 'characterDeleted' | 'characterSelected' | 'characterSelection' | 'commands' | 'crafted' | 'dead' | 'dutyChanged' | 'gangChanged' | 'inventory:close' | 'inventory:open' | 'inventory:openStash' | 'inventoryChanged' | 'inventoryCleared' | 'itemAdded' | 'itemGiven' | 'itemRemoved' | 'itemUsed' | 'jobActionUsed' | 'jobChanged' | 'keysChanged' | 'licenseAdded' | 'licenseRemoved' | 'metaChanged' | 'moneyChanged' | 'moneyTransferred' | 'nameChanged' | 'notify' | 'offlineJobChanged' | 'offlineMoneyChanged' | 'outfitChanged' | 'pedAdded' | 'pedRemoved' | 'photoChanged' | 'playerAfk' | 'playerDied' | 'playerLoaded' | 'playerLogout' | 'playerMethodRegistered' | 'playerRespawned' | 'playerResumed' | 'playerResurrected' | 'playerRevived' | 'playerSaved' | 'playerSpawned' | 'playerUnloading' | 'playerVarChanged' | 'pointMoved' | 'propertyBought' | 'propertyChanged' | 'propertyEntered' | 'propertyExited' | 'propertyKeysChanged' | 'propertyLocksChanged' | 'propertyOwnerChanged' | 'propertyRemoved' | 'propertySold' | 'providerRegistered' | 'registryChanged' | 'reportCreated' | 'reportUpdated' | 'routeEnded' | 'seasonChanged' | 'setAccountMoney' | 'setGang' | 'setJob' | 'setMeta' | 'settingChanged' | 'sharedChanged' | 'shopBought' | 'shopSold' | 'skinChanged' | 'snowChanged' | 'societyMoneyChanged' | 'stashChanged' | 'stashClosed' | 'stashDeposit' | 'stashOpened' | 'stashTake' | 'statusTick' | 'targetUsed' | 'ui:keyhints' | 'ui:textui' | 'vehicleAdded' | 'vehicleKeysChanged' | 'vehicleLockChanged' | 'vehicleOwnerChanged' | 'vehicleRemoved' | 'vehicleSpawned' | 'vehicleStored' | 'weaponAdded' | 'weaponRemoved' | 'weaponsCleared';
   type PlayerField = 'job' | 'gang' | 'accounts' | 'inventory' | 'metadata' | 'name' | 'coords' | 'group' | 'maxWeight' | 'loadout' | 'licenses' | 'statuses' | 'vars' | 'firstname' | 'lastname' | 'dob' | 'sex' | 'height';
   /** The player in game (RLX.GetPlayer). Every method returns a Promise. */
   interface xPlayer {
@@ -231,10 +232,16 @@ interface RLXLib {
   CapturePlayerView(src: number, opts?: Record<string, any>): Promise<any>;
   /** [server] every key made before opens nothing; the owner (in game) gets the new key */
   ChangePropertyLocks(id: any): Promise<any>;
+  /** [server] A staff member takes it (staff: their source, or nil for your resource). The author is told. A staff member takes the ticket (staff: a source, or nil for your resource). */
+  ClaimReport(id: any, staff?: any): Promise<any>;
+  /** [server] Fresh snow: the tracks of every player are erased. Fresh snow: erases the tracks of feet and wheels for every player. */
+  ClearSnowTracks(): Promise<boolean>;
   /** [server] Empties a stash. */
   ClearStash(id: any): Promise<any>;
   /** [client] Closes the inventory window of the local player. */
   CloseInventory(): Promise<any>;
+  /** [server] Closes it; note goes to the author. Its author can close it too. Closes the ticket, with an optional note for its author. */
+  CloseReport(id: any, source?: number, note?: any): Promise<any>;
   /** [server and client] Stashes. */
   CloseStash(src: number): Promise<any>;
   CloseStash(): Promise<any>;
@@ -248,6 +255,10 @@ interface RLXLib {
   CreateCharacter(data?: Record<string, any>): Promise<any>;
   /** [server] local id = RLX.CreateInstance({ name = "apartment_12", population = false, temporary = true }). opts = { name, population (false: no traffic nor pedestrians), temporary (deleted once empty), dimension (a fixed one) }. Returns the instance id. */
   CreateInstance(opts?: Record<string, any>): Promise<number | null>;
+  /** [server] Opens a ticket. source: the player who writes it, or nil for your resource. opts: message (required), category ("general" by default), target (a source or a citizenid: the player it is about), data (your own table, kept), name (the author shown when source is nil). Returns its id. A player waits Config.Reports.cooldown seconds between two tickets and has maxOpen open at most. Waits for the database. Opens a ticket for the staff. source: the player who writes it, or nil (your resource). opts: { message, category, target (a source or a citizenid), data, name }. Returns its id. Waits for the database. */
+  CreateReport(source: number, opts?: Record<string, any>): Promise<any>;
+  /** [server] Sent by lib/rlx.lua when a resource starts: the version of its library. */
+  DeclareResource(info?: Record<string, any>): Promise<any>;
   /** [client] For your character screen. */
   DeleteCharacter(id: any): Promise<any>;
   /** [server] RLX.GetPlayerInstance(source), RLX.GetInstancePlayers(id), RLX.GetInstance(id) returns { id, name, players, ... }, RLX.GetInstances(), RLX.DeleteInstance(id) sends everyone back. */
@@ -269,6 +280,8 @@ interface RLXLib {
   ExitProperty(src: number): Promise<any>;
   /** [server] the same number, written in groups of 4; nil if not valid */
   FormatIban(iban?: string): Promise<any>;
+  /** [server and client] A number with the separators of the server's language: 1234.5 -> "1,234.5" (en), "1 234,5" (fr). A number with the separators of the server's language ("1,234" in English, "1 234" in French). */
+  FormatNumber(n?: number, decimals?: any): Promise<any>;
   /** [server] No more control (cuffed, cutscene); invincible. Freeze a player (no more movement, aiming or vehicle). */
   FreezePlayer(source: number, yes?: boolean): Promise<any>;
   /** [server] A free plate for a new vehicle. */
@@ -305,6 +318,8 @@ interface RLXLib {
   GetCurrentProperty(): Promise<RLX.Property | null>;
   /** [client] The vehicle you sit in (netId), without the LS:MP trap ("Good to know"). The vehicle the player sits in: netId (nil on foot). */
   GetCurrentVehicle(): Promise<any>;
+  /** [server and client] The texts the server owner changed for a resource (rlx/locales/custom.lua): { texts = { <lang> = { key = text } }, labels = { <lang> = { English = name } } }. */
+  GetCustomTexts(res?: any): Promise<any>;
   /** [server] { dead, since, respawnIn, killer } (seconds), or { dead = false }. { dead, since (s), respawnIn (s), killer } or nil (not loaded). */
   GetDeathInfo(source: number): Promise<Record<string, any>>;
   /** [server] A resource's decals go when it stops; a vehicle's decals go with the vehicle. RLX.GetDecal(id), RLX.GetDecals(resource). */
@@ -373,6 +388,8 @@ interface RLXLib {
   GetLoadout(): Promise<any>;
   /** [server and client] For facade resources. The server's language (Config.Locale): "en", "fr"... */
   GetLocale(): Promise<string>;
+  /** [server and client] The languages the framework has texts for: { { code = "en", name = "English" }, ... }. */
+  GetLocales(): Promise<any>;
   /** [client] A saved value of the local player's character (statuses, licenses...). */
   GetMeta(key: string): Promise<any>;
   /** [server and client] Drop: the items go into a bag on the ground at the player's feet (a temporary stash drop:<n>, merged with a bag within 1.5 m): anyone standing next to it opens the inventory and finds it on the right side (no "[E]" point; Config.Drops.pickupPoint = true adds one). Empty: gone; after Config.Drops.min */
@@ -410,6 +427,8 @@ interface RLXLib {
   GetPlayerPlaytime(source: number): Promise<any>;
   /** [server] the id of the home they are in, or nil */
   GetPlayerProperty(src: number): Promise<any>;
+  /** [server] The tickets a player wrote, open and closed, newest first (10). Waits. The tickets a player wrote, newest first (open and closed). Waits for the database. */
+  GetPlayerReports(source: number, limit?: number): Promise<any>;
   /** [server] A player's settings (server/settings.lua): RLX.GetPlayerSetting(source, "hud.ids"). Settings (any value, kept with the account): RLX.GetSetting(key), RLX.SetSetting(key, value) on the client; RLX.GetPlayerSetting(source, key), RLX.SetPlayerSetting(source, key, value) on the server; local event rlx:settingChanged. */
   GetPlayerSetting(source: number, key?: string): Promise<any>;
   /** [server] The vehicle a player is in: netId and seat (0 = driver), or nil on foot. The vehicle a player is in: netId, seat (0 = driver); nil on foot. */
@@ -449,10 +468,18 @@ interface RLXLib {
   GetProviders(): Promise<any>;
   /** [server] The crafting recipes, all or those of a workbench. */
   GetRecipes(benchId?: number): Promise<any>;
+  /** [server] The ticket: { id, category, categoryLabel, status, message, author, target, coords, staff, messages, data, note, created, updated, closed }. status: "open", "claimed" or "closed". author and target: { name, citizenid, source } (source when they are online). messages: { from = "player" or "staff", name, text, at }. One ticket: { id, category, status ("open", "claimed", "closed"), message, author, target, coords, staff, messages, data, note, created, updated, closed }. */
+  GetReport(id: any): Promise<any>;
+  /** [server] The tickets, newest first. filter: status ("active": open and claimed, by default; "open", "claimed", "closed"), category, source (only what this staff member may handle), limit (100). Closed tickets are read from the database (waits). Tickets. filter: { status = "active" | "open" | "claimed" | "closed", category, source (what this staff member may handle), limit }. */
+  GetReports(filter?: Record<string, any>): Promise<any>;
   /** [server] { id, index, total, lap, laps, time } or nil */
   GetRoute(src: number): Promise<any>;
   /** [server] The screens placed in the world (RLX.AddScreen). */
   GetScreens(owner?: any): Promise<any>;
+  /** [server and client] The season ("winter"...); on the server, also the mode ("manual" or "calendar"). The season and the mode: "winter", "manual" (or "calendar"). */
+  GetSeason(): Promise<string>;
+  /** [server] The names of Config.Seasons.list. The seasons of Config.Seasons.list. */
+  GetSeasons(): Promise<string[]>;
   /** [client] For your character screen. Character screen (rlx_identity or yours): these three functions wait for the server, call them from a thread. */
   GetSession(): Promise<any>;
   /** [client] Keys and settings. Player settings, kept with their account: RLX.SetSetting("hud.street", false). */
@@ -467,6 +494,8 @@ interface RLXLib {
   GetSleeper(citizenid: string): Promise<any>;
   /** [server] Characters asleep (server/sleepers.lua). It is an RLX NPC (id sleeper:<citizenid>, data.sleeper = citizenid). To act on sleepers (search a sleeping player, carry them...): an option on the RLX NPCs, RLX.AddTarget({ id = "search_sleeper", type = "ped", meta = { key = "rlx:ped" }, label = "Search" }, fn), whose function checks that RLX.GetPe */
   GetSleepers(): Promise<any>;
+  /** [server and client] { enabled, native, depth, coverage, tracks }; on the client, also whether this game can draw the layer. The snow: { enabled, native, depth, coverage, tracks, seconds }. */
+  GetSnow(): Promise<RLX.Snow>;
   /** [server] Every company with its balance. */
   GetSocieties(): Promise<any>;
   /** [server] A company: { name, label, money }. */
@@ -508,7 +537,7 @@ interface RLXLib {
   GetVehiclesByOwner(citizenid: string): Promise<any>;
   /** [server] { { source, distance } } · netIds, closest first. The vehicles around a position (netIds), closest first. */
   GetVehiclesInRadius(coords: RLX.Vec3, radius?: number, dimension?: number): Promise<any>;
-  /** [server] The version of RLX. */
+  /** [server and client] { framework, lib }. The version of RLX. */
   GetVersion(): Promise<RLX.Version>;
   /** [server] xPlayer.getWeapons() ({ name, item, slot, kind, serial, ammo, clip, durability, components, tint, equipped }), getEquippedWeapon(), equipWeapon(slot), unequipWeapon(), setWeaponDurability(slot, v), repairWeapon(slot), addWeaponComponent(slot, "COMPONENT_..."), removeWeaponComponent, setWeaponTint(sl */
   GetWeaponList(): Promise<any>;
@@ -524,6 +553,8 @@ interface RLXLib {
   GivePropertyKey(id: any, source?: number): Promise<any>;
   /** [server] a key (item) in their inventory */
   GiveVehicleKeys(src: number, plate?: string, opts?: Record<string, any>): Promise<any>;
+  /** [server and client] true when RLX has this function on this side ("CreateReport" or "createReport"). Versions and compatibility. */
+  HasFunction(name: string): Promise<boolean>;
   /** [client] Does the local player have this license? */
   HasLicense(name: string): Promise<boolean>;
   /** [server] LS:MP permission. */
@@ -544,6 +575,8 @@ interface RLXLib {
   HideTimer(id?: any): Promise<any>;
   /** [server and client] Asks a player to fill a form: (source, { title, fields }). Waits: the values, or nil. Asks the local player to fill a form. Waits: the values, or nil. */
   Input(opts?: Record<string, any>): Promise<any>;
+  /** [client] Hides GTA's HUD and every RLX page (HUD, chat, notifications) while a film plays. With hideHud (the default), a camera path hides GTA's HUD and radar, and every RLX page too: the HUD, the chat, the notifications. For a film of your own, RLX.SetCinemaMode(true) (client) hides all of it until RLX.SetCinemaMode(false); RLX.IsCinemaMode() tells whether it is on. The pages come back a */
+  IsCinemaMode(): Promise<boolean>;
   /** [client] Is the local player dead (waiting for help or the respawn)? */
   IsDead(): Promise<boolean>;
   /** [client] The vehicle you sit in (netId), without the LS:MP trap ("Good to know"). */
@@ -600,7 +633,7 @@ interface RLXLib {
   OnKey(action?: string, onPress?: (...args: any[]) => any, onRelease?: (...args: any[]) => any): Promise<any>;
   /** [server] the menu (from a target, an item, a key...): pick, how many, bar, skill check */
   OpenCrafting(src: number, benchId?: number): Promise<any>;
-  /** [server and client] On the client: RLX.OpenDialog({ entity = handle, ... }), RLX.PlayCamera(def), RLX.StopCamera(), RLX.ShowCountdown(def). The example resource rlx_basics has all of it in one NPC: /guidedemo (server/guide.lua). */
+  /** [server and client] On the client: RLX.OpenDialog({ entity = handle, ... }), RLX.PlayCamera(def), RLX.StopCamera(), RLX.ShowCountdown(def). */
   OpenDialog(src: number, opts?: Record<string, any>): Promise<any>;
   OpenDialog(opts?: Record<string, any>): Promise<any>;
   /** [server and client] Opens the appearance editor / the inventory for the player. Opens the inventory / appearance editor of the resource in charge. */
@@ -657,7 +690,7 @@ interface RLXLib {
   RegisterCommand(name?: string, opts?: Record<string, any>, fn?: (...args: any[]) => any): Promise<any>;
   /** [server] A new gang: (name, { label, grades }). */
   RegisterGang(name: string, def?: Record<string, any>): Promise<any>;
-  /** [server] Pictures: rlx_inventory/web/img/<item>.png (256 × 256, transparent), then <item>.svg, or image in the item definition. Without a picture, a line icon drawn for RLX, each in its own soft colour: icon in the item definition (RLX.RegisterItem("donut", { label = "Donut", icon = "bread" })), otherwise on */
+  /** [server] Pictures: image in the item definition, otherwise rlx_inventory/web/img/<item> in .png, .webp, .jpg or .svg, looked for in that order (square, 256 × 256 is enough; transparent background for .png, .webp and .svg): drop a file named after the item, nothing else to declare. Without a picture, a line i */
   RegisterItem(name: string, def?: Record<string, any>): Promise<any>;
   /** [server] A new job: (name, { label, grades, defaultDuty, society }). */
   RegisterJob(name: string, def?: Record<string, any>): Promise<any>;
@@ -671,6 +704,8 @@ interface RLXLib {
   RegisterMoneyReason(prefix?: string, label?: string): Promise<any>;
   /** [client] For facade resources. Each screen is a resource that announces itself to the core with RLX.RegisterProvider(kind) (on the client) and uses only the public API. To make yours: disable RLX's in resources.json, then follow the same contract. */
   RegisterProvider(kind?: string): Promise<any>;
+  /** [server] def: label (text or { en, fr }), permission (the staff who see it; Config.Reports.permission otherwise). nil removes it. A category of tickets: RLX.RegisterReportCategory("refund", { label = { en = "Refund" }, permission = "my.refunds" }). */
+  RegisterReportCategory(name: string, def?: Record<string, any>): Promise<any>;
   /** [server] Server callback: on the client, RLX.TriggerServerCallback(name, function(result) end, ...). */
   RegisterServerCallback(name: string, fn?: (...args: any[]) => any): Promise<any>;
   /** [server] A shop that sells or buys: (id, { label, items, mode, accounts, society, job, license, coords }). */
@@ -727,10 +762,16 @@ interface RLXLib {
   RemoveVehicleKeys(src: number, plate?: string): Promise<any>;
   /** [server] Stops watching a zone. */
   RemoveZoneTrigger(id: any): Promise<any>;
+  /** [server] A message in the ticket, from its author, a staff member or your resource (nil). The other side is told. A staff member who answers an open ticket takes it. A message in the ticket, from its author, a staff member or your resource (source nil). The other side is told. */
+  ReplyReport(id: any, source?: number, text?: string): Promise<any>;
+  /** [server] Each resource's lib says what its translations miss (rlx locales). */
+  ReportLocales(report?: any): Promise<any>;
   /** [client] Loads a game model on the local player's game (waits). */
   RequestModel(model: string, timeoutMs?: any): Promise<any>;
   /** [server] Asking a player (server/requests.lua): true, false, or nil (no answer). Waits. */
   RequestPlayer(target?: number, def?: Record<string, any>): Promise<any>;
+  /** [server and client] true when this server runs that version or a later one, and the version it runs (false, "0.31.0"). Versions and compatibility. */
+  Require(version?: any): Promise<any>;
   /** [server] Anti-spam: true, or false and the remaining time (source nil: for the whole server). */
   ResetCooldown(source: number, key?: string): Promise<any>;
   /** [server] the character's own clothes again */
@@ -759,6 +800,8 @@ interface RLXLib {
   SetAudioVolume(id: any, v?: any): Promise<any>;
   /** [server] Changes the icon of a blip. */
   SetBlipSprite(id: any, sprite?: any): Promise<any>;
+  /** [client] Hides GTA's HUD and every RLX page (HUD, chat, notifications) while a film plays. Cinema mode (for a film or a trailer): GTA's HUD and every RLX page hidden until false. */
+  SetCinemaMode(on?: any): Promise<any>;
   /** [server] Game time for everyone (like /time, kept across restarts). RLX.SetClock({ hours = 22, minutes = 0, paused = true, msPerGameMinute = 60000 }) ; RLX.SetClock(nil): the normal clock. Kept across restarts, like /time. */
   SetClock(opts?: Record<string, any>): Promise<any>;
   /** [server] Changes the gang of a character who is not in game. */
@@ -785,8 +828,12 @@ interface RLXLib {
   SetPropertyOwner(id: any, cid?: string): Promise<any>;
   /** [server] Seconds before respawning at the hospital: for every next death (nil: back to Config.Death.respawnSeconds), or for this player's current death. The death screen counts again. rlx_ambulance uses it while a medic is on duty. Delay before respawning at the hospital: RLX.SetRespawnDelay(300) for every next death (nil: back to Config.Death.respawnSeconds), or RLX.SetRespawnDelay(300, source) for this player's current death. */
   SetRespawnDelay(seconds?: number, source?: number): Promise<any>;
+  /** [server] The season for everyone: "winter", "spring", "summer", "autumn", "none" (the world as GTA draws it) or "auto" (calendar). seconds: time for the snow to fall or melt (Config.Seasons.transitionSeconds, 120). The season for everyone: "winter", "spring", "summer", "autumn", "none", or "auto" (the real date). seconds: time for the snow to fall or melt. */
+  SetSeason(name: string, seconds?: number): Promise<boolean>;
   /** [client] Keys and settings. Settings (any value, kept with the account): RLX.GetSetting(key), RLX.SetSetting(key, value) on the client; RLX.GetPlayerSetting(source, key), RLX.SetPlayerSetting(source, key, value) on the server; local event rlx:settingChanged. */
   SetSetting(key: string, value?: number): Promise<any>;
+  /** [server] The snow, whatever the season: true, false, or { enabled, native, layer, depth, coverage, tracks } (native: the game's own snow too; layer: false for the game's own snow only; coverage: 0 bare ground to 1 full layer; tracks: feet and wheels mark it). Only what you give changes. A real layer of snow for everyone: true, false or { enabled, native, depth (m), coverage (0-1), tracks }; seconds to fall or melt. */
+  SetSnow(snow?: any, seconds?: number): Promise<boolean>;
   /** [server] Sets the balance of a company account. */
   SetSocietyMoney(name: string, amount?: number, reason?: string): Promise<any>;
   /** [client] Shows why targeting options appear or not (debugging). */
@@ -811,7 +858,7 @@ interface RLXLib {
   /** [server and client] Targeting, cards, portrait (TakePhoto returns false, reason). On-screen card for a player (ID card, badge, license…), without focus: { title, subtitle, photo (data:image/...), fields = { { label, value } }, duration }. */
   ShowCard(source: number, card?: any): Promise<any>;
   ShowCard(card?: any): Promise<any>;
-  /** [server and client] On the client: RLX.OpenDialog({ entity = handle, ... }), RLX.PlayCamera(def), RLX.StopCamera(), RLX.ShowCountdown(def). The example resource rlx_basics has all of it in one NPC: /guidedemo (server/guide.lua). */
+  /** [server and client] On the client: RLX.OpenDialog({ entity = handle, ... }), RLX.PlayCamera(def), RLX.StopCamera(), RLX.ShowCountdown(def). */
   ShowCountdown(def: Record<string, any>): Promise<any>;
   ShowCountdown(def?: Record<string, any>): Promise<any>;
   /** [client] Game texts: the help box top left (~INPUT_CONTEXT~ tokens become GTA's key icons; {lock}: the key the player uses for an RLX action), the subtitle at the bottom. RLX.ShowHelp("~INPUT_CONTEXT~ Open the trunk", 3000). An RLX key: "{lock}" is replaced by the key the player uses for the action. */
@@ -846,7 +893,7 @@ interface RLXLib {
   StopAnim(): Promise<any>;
   /** [server] Stops a sound played with RLX.PlayAudio. */
   StopAudio(id: any): Promise<any>;
-  /** [client] On the client: RLX.OpenDialog({ entity = handle, ... }), RLX.PlayCamera(def), RLX.StopCamera(), RLX.ShowCountdown(def). The example resource rlx_basics has all of it in one NPC: /guidedemo (server/guide.lua). */
+  /** [client] On the client: RLX.OpenDialog({ entity = handle, ... }), RLX.PlayCamera(def), RLX.StopCamera(), RLX.ShowCountdown(def). */
   StopCamera(): Promise<any>;
   /** [server] Animation decided by the server (handcuffs, frisk). */
   StopPlayerAnim(source: number): Promise<any>;

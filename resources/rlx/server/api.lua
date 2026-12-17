@@ -388,8 +388,26 @@ F.setWeather = function(_, kind, minutes)
   if not w or type(kind) ~= "string" then return false end
   if kind:lower() == "auto" then return w.resumeCycle({ transitionMs = 15000 }) == true end
   local ok, done = pcall(w.set, kind:upper(), { transitionMs = 15000, durationMs = Util.toNumber(minutes) and math.floor(minutes * 60000) or nil })
+  if ok and done == true and Modules.on("seasons") then Seasons.manualWeather(minutes) end
   return ok and done == true
 end
+
+---------------------------------------------------------------------------
+-- Seasons and snow (server/seasons.lua)
+---------------------------------------------------------------------------
+
+-- The season for everyone: "winter", "spring", "summer", "autumn", "none", or "auto" (the real date). seconds: time for the snow to fall or melt.
+F.setSeason = function(_, name, seconds) return Seasons.set(name, seconds) end
+-- The season and the mode: "winter", "manual" (or "calendar").
+F.getSeason = function() return Seasons.get() end
+-- The seasons of Config.Seasons.list.
+F.getSeasons = function() return Seasons.names() end
+-- A real layer of snow for everyone: true, false or { enabled, native, depth (m), coverage (0-1), tracks }; seconds to fall or melt.
+F.setSnow = function(_, opts, seconds) return Seasons.setSnow(opts, seconds) end
+-- The snow: { enabled, native, depth, coverage, tracks, seconds }.
+F.getSnow = function() return Seasons.getSnow() end
+-- Fresh snow: erases the tracks of feet and wheels for every player.
+F.clearSnowTracks = function() return Seasons.clearTracks() end
 
 ---------------------------------------------------------------------------
 -- Instances (dimensions) and protected states (server/world.lua)
@@ -546,8 +564,30 @@ end
 F.isModuleEnabled = function(_, name) return Modules.on(name) end
 -- The version of RLX.
 F.getVersion = function() return { framework = Core.version, lib = Core.LIB_VERSION } end
+-- The calling resource needs this RLX version or a later one ("0.32.0"). Returns
+-- true when this server runs it, and the version it runs. Said in the console otherwise.
+F.require = function(from, version) return Compat.declare(from, { needs = version }) end
+-- Sent by lib/rlx.lua when a resource starts: the version of its library.
+F.declareResource = function(from, info) return Compat.declare(from, info) end
+-- Does RLX have this function? RLX.HasFunction("CreateReport"): for a feature of a newer RLX.
+F.hasFunction = function(_, name) return Compat.has(F, name) end
 -- The server's language (Config.Locale): "en", "fr"...
 F.getLocale = function() return Config.Locale or "en" end
+-- The languages the framework has texts for: { { code = "en", name = "English" }, ... }.
+F.getLocales = function() return I18n.available() end
+-- The texts the server owner changed for a resource (rlx/locales/custom.lua): { texts = { <lang> = { key = text } }, labels = { <lang> = { English = name } } }.
+F.getCustomTexts = function(from, res)
+  local c = type(CustomTexts) == "table" and CustomTexts or {}
+  return { texts = Util.deepCopy(c[res or from] or {}), labels = Util.deepCopy(c.labels or {}) }
+end
+-- A number with the separators of the server's language: 1234.5 -> "1,234.5" (en), "1 234,5" (fr).
+F.formatNumber = function(_, n, decimals) return I18n.number(n, decimals) end
+-- Each resource's lib says what its translations miss (rlx locales).
+F.reportLocales = function(from, report)
+  if type(report) ~= "table" then return false end
+  DevTools.locales[from] = report
+  return true
+end
 
 -- A command of another resource, so players can type it
 -- in the F8 console and the chat (see server/commands.lua).
@@ -559,6 +599,28 @@ F.registerCommand = function(from, name, info) return Commands.announce(name, in
 
 -- Writes in the logs (file and Discord): (category, title, message, kind, fields).
 F.log = function(_, category, title, message, kind, fields) return Logs.write(category, title, message, kind, fields) end
+
+---------------------------------------------------------------------------
+-- Reports and tickets (server/reports.lua)
+---------------------------------------------------------------------------
+
+-- Opens a ticket for the staff. source: the player who writes it, or nil (your resource).
+-- opts: { message, category, target (a source or a citizenid), data, name }. Returns its id. Waits for the database.
+F.createReport = function(_, src, opts) return Reports.create(src, opts) end
+-- One ticket: { id, category, status ("open", "claimed", "closed"), message, author, target, coords, staff, messages, data, note, created, updated, closed }.
+F.getReport = function(_, id) return Reports.get(id) end
+-- Tickets. filter: { status = "active" | "open" | "claimed" | "closed", category, source (what this staff member may handle), limit }.
+F.getReports = function(_, filter) return Reports.list(filter) end
+-- The tickets a player wrote, newest first (open and closed). Waits for the database.
+F.getPlayerReports = function(_, src, limit) return Reports.forPlayer(src, limit) end
+-- A staff member takes the ticket (staff: a source, or nil for your resource).
+F.claimReport = function(_, id, staff) return Reports.claim(id, staff) end
+-- A message in the ticket, from its author, a staff member or your resource (source nil). The other side is told.
+F.replyReport = function(_, id, src, text) return Reports.reply(id, src, text) end
+-- Closes the ticket, with an optional note for its author.
+F.closeReport = function(_, id, src, note) return Reports.close(id, src, note) end
+-- A category of tickets: RLX.RegisterReportCategory("refund", { label = { en = "Refund" }, permission = "my.refunds" }).
+F.registerReportCategory = function(_, name, def) return Reports.registerCategory(name, def) end
 
 ---------------------------------------------------------------------------
 -- Interaction points and blips (server/points.lua)
@@ -1133,14 +1195,9 @@ F.addAccountMoneyOffline = function(_, citizenid, account, amount, reason) retur
 -- Lua bridge (local event) and call (JavaScript, others)
 ---------------------------------------------------------------------------
 
--- Names a function had before 0.28.0: still answered (README, "Renamed functions").
-API.ALIASES = {
-  setCoords = "setPlayerCoords", setInvincible = "setPlayerInvincible", pedPlayAnim = "playPedAnim",
-  screenEmit = "emitScreen", isAfk = "isPlayerAfk", getPlaytime = "getPlayerPlaytime",
-}
-
+-- Old names of functions: still answered, and reported (server/compat.lua).
 local function call(from, fn, args)
-  fn = API.ALIASES[fn] or fn
+  if Compat.RENAMED[fn] then fn = Compat.usedOld(from, fn) end
   local f = F[fn]
   if not f then
     DevTools.unknown(from, fn)

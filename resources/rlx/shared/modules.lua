@@ -37,6 +37,7 @@ Modules.FUNCTIONS = {
     "getPlayerProperty", "getPropertyInteriors", "getCurrentProperty", "buyProperty", "sellProperty", "addPropertyInterior", "changePropertyLocks" },
   banking = { "getIban", "getIbanOwner", "formatIban", "issueBankCard", "getBankCard" },
   documents = { "issueIdCard", "issueLicenseCard", "issueVehiclePapers", "getDocumentCard", "issueBadge" },
+  seasons = { "setSeason", "getSeason", "getSeasons", "setSnow", "getSnow", "clearSnowTracks" },
   points = { "addPoint", "removePoint", "addBlip", "removeBlip", "setBlipSprite", "getPointCoords", "movePoint", "getPointsInRadius" },
   targets = { "addTarget", "removeTarget", "getTargetOptions", "getTargetDebug", "setTargetDebug", "runTarget" },
   jobMenu = { "registerJobAction", "unregisterJobAction", "getJobActions" },
@@ -51,11 +52,12 @@ Modules.FUNCTIONS = {
   routes = { "startRoute", "stopRoute", "getRoute" },
   effects = { "attachObject", "detachObject", "detachAllObjects", "getAttachedObjects", "playEffect", "playSoundAt", "playSoundFor",
     "playAudio", "stopAudio", "setAudioVolume" },
-  cinema = { "playCamera", "stopCamera", "openDialog", "showCountdown" },
+  cinema = { "playCamera", "stopCamera", "setCinemaMode", "isCinemaMode", "openDialog", "showCountdown" },
   cron = { "addCron", "removeCron" },
   photos = { "takePhoto", "getCharacterPhoto" },
   spectate = { "spectatePlayer", "stopSpectating", "getSpectating", "capturePlayerView" },
   logs = { "log" },
+  reports = { "createReport", "getReport", "getReports", "getPlayerReports", "claimReport", "replyReport", "closeReport", "registerReportCategory" },
 }
 
 -- function name -> module

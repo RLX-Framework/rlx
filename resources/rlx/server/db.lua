@@ -97,10 +97,20 @@ end
 
 function DB.init()
   local cfg = ServerConfig.database
-  local pool, err = lsmp.mysql.createPool({
+  local opts = {
     host = cfg.host, port = cfg.port, user = cfg.user, password = cfg.password,
     database = cfg.database, connectionLimit = cfg.connectionLimit or 8,
-  })
+    -- A stuck database server (it accepts the connection, then never answers)
+    -- makes a query fail instead of waiting forever.
+    connectTimeoutMs = cfg.connectTimeoutMs or 10000,
+    queryTimeoutMs = cfg.queryTimeoutMs or 60000,
+  }
+  local okPool, pool, err = pcall(lsmp.mysql.createPool, opts)
+  if not okPool then
+    -- An LS:MP without these two options: the pool without them.
+    opts.connectTimeoutMs, opts.queryTimeoutMs = nil, nil
+    pool, err = lsmp.mysql.createPool(opts)
+  end
   if not pool then
     DB.failed = "createPool : " .. tostring(err or lsmp.getLastError())
     if err == "permission" or lsmp.getLastError() == "permission" then
@@ -110,6 +120,14 @@ function DB.init()
     return false
   end
   DB.pool = pool
+  -- Still nothing after 15 seconds: say so, instead of a silent wait.
+  lsmp.createThread(function()
+    lsmp.wait(15000)
+    if not DB.ready and not DB.failed then
+      lsmp.warn(("[RLX] the database at %s:%s has not answered for 15 seconds: is MySQL/MariaDB running, or stuck? (restart it)")
+        :format(tostring(cfg.host), tostring(cfg.port or 3306)))
+    end
+  end)
   for _, sql in ipairs(DB.SCHEMA) do
     local res, e = DB.query(sql)
     if res == nil then

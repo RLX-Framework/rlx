@@ -4,19 +4,28 @@ IS_SERVER = lsmp.onClient ~= nil
 
 Util = {}
 
+-- The version of RLX (server/main.lua: Core.version, lib/rlx.lua: RLX.LIB_VERSION).
+Util.VERSION = "0.32.0"
+
 -- Translated text: L("paycheck", 120) -> "Paycheck received: 120 $."
+-- The server owner's text (locales/custom.lua) first, then the language, then
+-- English. "{1|item|items}": singular or plural after the number (shared/i18n.lua).
+local function text(key, lang)
+  local custom = I18n.custom("rlx", lang)
+  if custom and custom[key] ~= nil then return custom[key] end
+  local set = Locales[lang]
+  if set and set[key] ~= nil then return set[key] end
+  custom = I18n.custom("rlx", "en")
+  if custom and custom[key] ~= nil then return custom[key] end
+  return Locales.en[key]
+end
+
 -- True if a translation exists for this key.
-function Lhas(key) return (Locales[Config.Locale] or Locales.en)[key] ~= nil or Locales.en[key] ~= nil end
+function Lhas(key) return text(key, I18n.lang()) ~= nil end
 
 function L(key, ...)
-  local lang = Locales[Config.Locale] or Locales.en
-  local text = lang[key] or Locales.en[key] or key
-  local args = table.pack(...)
-  return (text:gsub("{(%d+)}", function(i)
-    local v = args[tonumber(i)]
-    if v == nil then return "" end
-    return tostring(v)
-  end))
+  local lang = I18n.lang()
+  return I18n.format(text(key, lang) or key, table.pack(...), lang)
 end
 
 -- Errors: every failure has a stable code (RLX.GetLastError in the lib).
@@ -130,14 +139,8 @@ function Util.isEmpty(t)
   return t == nil or next(t) == nil
 end
 
--- 12345678 -> "12 345 678"
-function Util.formatMoney(n)
-  local s = tostring(math.tointeger(n) or n)
-  local neg = s:sub(1, 1) == "-"
-  if neg then s = s:sub(2) end
-  local out = s:reverse():gsub("(%d%d%d)", "%1 "):reverse():gsub("^ ", "")
-  return (neg and "-" or "") .. out
-end
+-- 12345678 -> "12,345,678" (en), "12 345 678" (fr), "12.345.678" (es, pt, de).
+function Util.formatMoney(n) return I18n.number(n) end
 
 -- Arguments of a call between resources, packed in a table with text
 -- keys (the only safe shape when there are nils in the middle).
@@ -290,10 +293,11 @@ function Util.isLocalized(v)
   return true
 end
 
--- The text for the server's language (Config.Locale), else English.
+-- The text for the server's language (Config.Locale): the server owner's
+-- name, the table's own, the language's labels (Labels.<code>), else English.
 function Util.tr(v, lang)
   if not Util.isLocalized(v) then return v end
-  return v[lang or Config.Locale or "en"] or v.en
+  return I18n.label(v, lang)
 end
 
 -- Every { en, fr... } label of a table, in place.

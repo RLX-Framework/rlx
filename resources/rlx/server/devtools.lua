@@ -4,12 +4,14 @@
 --   rlx trace <resource>     prints every call this resource makes to RLX
 --   rlx trace all | off      every resource / stop tracing
 --   rlx stats                calls, failures and slow hooks per resource
+--   rlx locales              what each resource's translations miss, by language
+--   rlx locales <code> template   a file to translate per resource (data folder)
 --
 -- Typed in the server console, or in the chat by a player with the
 -- permission rlx.command.rlx. Slow hooks are reported on their own
 -- (Config.Dev.slowHookMs): a hook runs during the action it watches.
 
-DevTools = { stats = {}, tracing = {}, traceAll = false, slow = {}, warned = {} }
+DevTools = { stats = {}, tracing = {}, traceAll = false, slow = {}, warned = {}, locales = {} }
 
 local function cfg() return Config.Dev or {} end
 
@@ -171,8 +173,18 @@ function DevTools.doctor(out)
 
   -- Calls to functions RLX does not have
   for res, s in pairs(DevTools.stats) do
-    for fn, n in pairs(s.unknown) do warn(("%s called an unknown function %s (%d time(s)): a typo, or a newer RLX"):format(res, fn, n)) end
+    local e = Compat.resources[res]
+    local newer = e and e.needs and Util.versionOlder(Core.version, e.needs)
+    for fn, n in pairs(s.unknown) do
+      warn(("%s called an unknown function %s (%d time(s)): %s"):format(res, fn, n,
+        newer and ("it needs RLX " .. e.needs) or "a typo, or a newer RLX"))
+    end
   end
+
+  -- Versions: resources that need a newer RLX, old names still in use (rlx compat)
+  local compat = Compat.problems()
+  if #compat == 0 then ok("compatibility: every resource runs on this RLX") end
+  for _, line in ipairs(compat) do warn(line) end
 
   out(problems == 0 and "Everything looks fine." or (problems .. " point(s) to look at."))
   return problems
@@ -192,18 +204,149 @@ function DevTools.statsLines(out)
   end
 end
 
+---------------------------------------------------------------------------
+-- rlx locales: the translations of every resource (each lib reports its own)
+---------------------------------------------------------------------------
+
+-- The framework's own report, like the libs send theirs.
+local function coreReport()
+  local report = { texts = 0, languages = {}, labels = { total = 0, missing = {} }, english = {}, translations = {} }
+  for k, v in pairs(Locales.en or {}) do report.texts = report.texts + 1; report.english[k] = v end
+  for _, l in ipairs(I18n.available()) do
+    if l.code ~= "en" then
+      local c = I18n.compare(Locales, l.code)
+      report.languages[l.code] = { missing = c.missing, values = c.values }
+      report.translations[l.code] = Util.deepCopy(Locales[l.code] or {})
+      local miss = {}
+      for en, v in pairs(I18n.seen) do
+        local dict = type(Labels) == "table" and Labels[l.code]
+        if type(v[l.code]) ~= "string" and not (type(dict) == "table" and dict[en]) then miss[#miss + 1] = en end
+      end
+      table.sort(miss)
+      report.labels.missing[l.code] = miss
+    end
+  end
+  report.labels.names, report.labels.translations = {}, {}
+  for en, v in pairs(I18n.seen) do
+    report.labels.total = report.labels.total + 1
+    report.labels.names[#report.labels.names + 1] = en
+    for code, text in pairs(v) do
+      if code ~= "en" and type(text) == "string" then
+        report.labels.translations[code] = report.labels.translations[code] or {}
+        report.labels.translations[code][en] = text
+      end
+    end
+  end
+  for code, dict in pairs(type(Labels) == "table" and Labels or {}) do
+    report.labels.translations[code] = report.labels.translations[code] or {}
+    for en, text in pairs(dict) do if I18n.seen[en] then report.labels.translations[code][en] = text end end
+  end
+  table.sort(report.labels.names)
+  return report
+end
+
+function DevTools.localeReports()
+  local all = { rlx = coreReport() }
+  for res, r in pairs(DevTools.locales) do all[res] = r end
+  local names = {}
+  for res in pairs(all) do names[#names + 1] = res end
+  table.sort(names)
+  return all, names
+end
+
+function DevTools.localeLines(out, only)
+  local all, names = DevTools.localeReports()
+  local langs = {}
+  for _, l in ipairs(I18n.available()) do if l.code ~= "en" then langs[#langs + 1] = l.code end end
+  if only then langs = { only } end
+  out(("RLX translations (%s): texts missing / names missing, per language"):format(table.concat(langs, ", ")))
+  local total = {}
+  for _, res in ipairs(names) do
+    local r, cells = all[res], {}
+    for _, code in ipairs(langs) do
+      local l = r.languages[code] or { missing = {}, values = {} }
+      local ml = r.labels.missing[code] or {}
+      total[code] = (total[code] or 0) + #l.missing + #ml
+      local cell = (#l.missing == 0 and #ml == 0) and "ok" or (#l.missing .. "/" .. #ml)
+      if #l.values > 0 then cell = cell .. (" (%d with other values)"):format(#l.values) end
+      cells[#cells + 1] = code .. " " .. cell
+    end
+    out(("  %-16s %4d texts  %s"):format(res, r.texts, table.concat(cells, "  ")))
+  end
+  local sums = {}
+  for _, code in ipairs(langs) do sums[#sums + 1] = code .. " " .. (total[code] == 0 and "complete" or (total[code] .. " to translate")) end
+  out("  " .. table.concat(sums, " | "))
+  if only and total[only] and total[only] > 0 then out("  rlx locales " .. only .. " template: a file to translate per resource") end
+end
+
+-- One file per resource, ready to translate: what exists, and the English texts
+-- still to translate (marked). In the data folder of rlx: locales/<code>/<resource>.lua.
+function DevTools.localeTemplate(code, out)
+  if type(code) ~= "string" or not code:match("^%l%l$") then return out("rlx locales <code> template: a two-letter language code (es, de, it...)", "error") end
+  local all, names = DevTools.localeReports()
+  local dir = lsmp.getDataPath() .. "/locales/" .. code
+  pcall(lsmp.fs.mkdir, lsmp.getDataPath() .. "/locales")
+  pcall(lsmp.fs.mkdir, dir)
+  local written = 0
+  for _, res in ipairs(names) do
+    local r = all[res]
+    local tr = r.translations and r.translations[code] or {}
+    local keys = {}
+    for k in pairs(r.english or {}) do keys[#keys + 1] = k end
+    table.sort(keys)
+    local lines = {
+      ("-- %s: texts in %s. Translate the lines marked TODO, then copy this file as"):format(res, I18n.names[code] or code),
+      ("-- resources/%s/locales/%s.lua. Keep the keys and the {1}, {2}... values."):format(res, code),
+      "", "Locales = Locales or {}", "", ("Locales.%s = {"):format(code),
+    }
+    local todo = 0
+    for _, k in ipairs(keys) do
+      local v = tr[k]
+      if v == nil then todo = todo + 1 end
+      lines[#lines + 1] = ("  [%q] = %q,%s"):format(k, tostring(v or r.english[k]), v == nil and " -- TODO" or "")
+    end
+    lines[#lines + 1] = "}"
+    local names = r.labels.names or {}
+    if #names > 0 then
+      local have = (r.labels.translations or {})[code] or {}
+      lines[#lines + 1] = ""
+      lines[#lines + 1] = "-- The names of the configs, by their English name."
+      lines[#lines + 1] = "Labels = Labels or {}"
+      lines[#lines + 1] = ("Labels.%s = {"):format(code)
+      for _, en in ipairs(names) do
+        local v = have[en]
+        if v == nil then todo = todo + 1 end
+        lines[#lines + 1] = ("  [%q] = %q,%s"):format(en, v or en, v == nil and " -- TODO" or "")
+      end
+      lines[#lines + 1] = "}"
+    end
+    if todo > 0 or next(tr) == nil then
+      local ok = lsmp.fs.writeFile(dir .. "/" .. res .. ".lua", table.concat(lines, "\n") .. "\n")
+      if ok then written = written + 1 end
+    end
+  end
+  out(("RLX: %d file(s) to translate in %s"):format(written, dir))
+end
+
 function DevTools.registerCommand()
   Commands.register("rlx", {
     params = {
       { name = "action", type = "string" },
       { name = "target", type = "string", optional = true },
+      { name = "more", type = "string", optional = true },
     },
   }, function(ctx, args)
     local action = tostring(args.action):lower()
     if action == "doctor" then
       DevTools.doctor(ctx.reply)
+    elseif action == "compat" then
+      Compat.lines(ctx.reply)
     elseif action == "stats" then
       DevTools.statsLines(ctx.reply)
+    elseif action == "locales" then
+      local code = args.target and tostring(args.target):lower() or nil
+      if args.more and tostring(args.more):lower() == "template" then DevTools.localeTemplate(code, ctx.reply)
+      else DevTools.localeLines(ctx.reply, code) end
     elseif action == "trace" then
       local target = args.target
       if target == nil or target == "off" then
@@ -217,7 +360,7 @@ function DevTools.registerCommand()
         ctx.reply("RLX trace " .. target .. ": " .. (DevTools.tracing[target] and "on (rlx trace off to stop)" or "off"))
       end
     else
-      ctx.reply("rlx doctor | rlx stats | rlx trace <resource|all|off>", "error")
+      ctx.reply("rlx doctor | rlx compat | rlx stats | rlx trace <resource|all|off> | rlx locales [code] [template]", "error")
     end
   end)
 end

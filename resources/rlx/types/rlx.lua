@@ -16,6 +16,13 @@
 ---@field framework string The version of RLX.
 ---@field lib string The version of the library.
 
+---@class RLX.Snow The snow of every player (RLX.SetSnow).
+---@field enabled boolean
+---@field native boolean The game own snow too.
+---@field depth number In meters, 0.03 to 0.8.
+---@field coverage number 0 (bare ground) to 1 (full layer).
+---@field tracks boolean Feet and wheels mark it.
+
 ---@class RLX.TransferReceipt What RLX.TransferMoney really moved (a hook can change it).
 ---@field amount integer
 ---@field fee integer
@@ -67,10 +74,10 @@
 ---@field onDuty boolean
 
 -- The stable code of a failure: RLX.GetLastError() after a call that returned nil or false.
----@alias RLX.ErrorCode "1_to_8_participants_expected"|"account"|"accounts_expected"|"already_connected"|"already_loaded"|"already_placing"|"already_spawned"|"appearance_cannot_be_saved"|"appearance_too_large"|"at_least_one_point"|"bench_with_an_id_expected"|"blip_refused"|"box"|"changes_expected"|"char_bad_dob"|"char_bad_height"|"char_bad_name"|"char_bad_sex"|"char_busy"|"char_limit"|"char_not_found"|"char_refused"|"citizenid_expected"|"cmd_bad_account"|"cmd_bad_gang"|"cmd_bad_grade"|"cmd_bad_item"|"cmd_bad_job"|"cmd_bad_number"|"cmd_bad_player"|"cmd_missing"|"cmd_not_loaded"|"coords_and_radius_expected"|"coords_expected"|"coords_or_entity_expected"|"craft_missing"|"craft_unknown"|"data_expected"|"db_unavailable"|"decal_definition_expected"|"decal_of_another_resource"|"decals_go_on_vehicles_and_objects_only"|"definition_expected"|"dimension_1_65535"|"disabled"|"effect_name_expected"|"entrance_x_y_z_heading_expected"|"error"|"exception"|"guest_denied"|"iban_invalid"|"iban_unknown"|"image_over_8_mib"|"interior"|"interior_spawn_expected"|"invalid_action"|"invalid_ammo"|"invalid_amount"|"invalid_appearance"|"invalid_component"|"invalid_coords"|"invalid_id"|"invalid_interior_name"|"invalid_key"|"invalid_method_name"|"invalid_model"|"invalid_move"|"invalid_name"|"invalid_option"|"invalid_owner"|"invalid_page"|"invalid_parameters"|"invalid_picture"|"invalid_plate"|"invalid_point"|"invalid_position"|"invalid_property_id"|"invalid_reason_prefix"|"invalid_setting"|"invalid_shop_id"|"invalid_shop_item"|"invalid_speed"|"invalid_stash"|"invalid_stash_id"|"invalid_status_range"|"invalid_time"|"invalid_type"|"invalid_value"|"invalid_weapon"|"invalid_weight"|"inventory_full"|"item"|"item_bank_card_missing"|"item_not_usable"|"items_expected"|"job_action_denied"|"job_expected"|"key_expected"|"key_unsupported"|"keys_in_game"|"label"|"license"|"licenses_module_disabled"|"loadout_module_disabled"|"logout_disabled"|"ls"|"metadata"|"metadata_cannot_be_saved"|"method_exists"|"method_failed"|"method_locked"|"method_no_answer"|"method_taken"|"model_expected"|"model_not_found"|"module_disabled"|"no_ammo"|"no_coroutine"|"no_duty_job"|"no_free_account_number"|"no_free_dimension"|"no_license"|"no_magazine"|"no_original_method"|"no_player"|"no_position"|"no_skin_resource"|"no_vehicle"|"nobody_near"|"not_dead"|"not_enough_items"|"not_enough_money"|"options_expected"|"owner_expected"|"page_or_url_expected"|"participant"|"participant_not_found"|"ped_definition_expected"|"ped_not_created"|"ped_of_another_resource"|"photo_err_busy"|"photo_err_disabled"|"photo_err_nochar"|"photo_err_noscene"|"plate_already_taken"|"player_and_definition_expected"|"player_and_points_expected"|"player_citizenid_iban_or_society"|"player_left"|"player_not_connected"|"player_not_loaded"|"points_module_disabled"|"poly"|"position"|"position_expected"|"prop_definition_expected"|"prop_not_created"|"prop_of_another_resource"|"properties_module_disabled"|"property_locked"|"property_max_owned"|"property_not_for_sale"|"property_not_owner"|"property_too_many_keys"|"property_unknown"|"radius_box_or_poly_expected"|"recipe_with_an_id_expected"|"refused"|"result"|"rlx_unavailable"|"send_failed"|"serial_and_citizenid_expected"|"session"|"setting_too_large"|"shop_denied"|"shop_have_weapon"|"shop_license"|"shop_need_weapon"|"shop_no_cash"|"shop_no_item"|"shop_payment"|"shop_stock"|"shop_too_far"|"shop_too_heavy"|"shop_unknown"|"societies_module_disabled"|"sound"|"stack_not_found"|"stash_denied"|"stash_full"|"stash_no_vehicle"|"stash_too_far"|"stash_unavailable"|"stash_unknown"|"stashes_module_disabled"|"status"|"status_module_disabled"|"table_expected"|"target"|"target_not_in_game"|"timeout"|"too_early"|"too_many_decals"|"too_many_image_requests"|"too_many_objects_held"|"too_many_peds"|"too_many_props"|"too_many_requests_waiting"|"too_much"|"transfer_self"|"two_different_players_expected"|"unknown_account"|"unknown_action"|"unknown_company"|"unknown_decal"|"unknown_direction"|"unknown_entity"|"unknown_function"|"unknown_hook"|"unknown_image"|"unknown_ingredient"|"unknown_instance"|"unknown_interior"|"unknown_kind"|"unknown_license"|"unknown_method"|"unknown_ped"|"unknown_point"|"unknown_prop"|"unknown_stash"|"unknown_status"|"unknown_vehicle"|"url_must_be_https"|"value_cannot_be_saved"|"value_out_of_range"|"vehicle_not_found"|"vehicles_module_disabled"|"weapon_broken"|"weapon_full"|"weapon_need_in_hand"|"weapon_no_ammo"|"weapon_not_driving"|"weapon_not_found"|"zone"|"zone_with_an_id_expected"
+---@alias RLX.ErrorCode "1_to_8_participants_expected"|"account"|"accounts_expected"|"already_connected"|"already_loaded"|"already_placing"|"already_spawned"|"appearance_cannot_be_saved"|"appearance_too_large"|"at_least_one_point"|"bench_with_an_id_expected"|"blip_refused"|"box"|"changes_expected"|"char_bad_dob"|"char_bad_height"|"char_bad_name"|"char_bad_sex"|"char_busy"|"char_limit"|"char_not_found"|"char_refused"|"citizenid_expected"|"cmd_bad_account"|"cmd_bad_gang"|"cmd_bad_grade"|"cmd_bad_item"|"cmd_bad_job"|"cmd_bad_number"|"cmd_bad_player"|"cmd_missing"|"cmd_not_loaded"|"coords_and_radius_expected"|"coords_expected"|"coords_or_entity_expected"|"craft_missing"|"craft_unknown"|"data"|"data_expected"|"db_unavailable"|"decal_definition_expected"|"decal_of_another_resource"|"decals_go_on_vehicles_and_objects_only"|"definition_expected"|"dimension_1_65535"|"disabled"|"effect_name_expected"|"entrance_x_y_z_heading_expected"|"error"|"exception"|"guest_denied"|"iban_invalid"|"iban_unknown"|"image_over_8_mib"|"interior"|"interior_spawn_expected"|"invalid_action"|"invalid_ammo"|"invalid_amount"|"invalid_appearance"|"invalid_category_name"|"invalid_component"|"invalid_coords"|"invalid_id"|"invalid_interior_name"|"invalid_key"|"invalid_method_name"|"invalid_model"|"invalid_move"|"invalid_name"|"invalid_option"|"invalid_owner"|"invalid_page"|"invalid_parameters"|"invalid_picture"|"invalid_plate"|"invalid_point"|"invalid_position"|"invalid_property_id"|"invalid_reason_prefix"|"invalid_setting"|"invalid_shop_id"|"invalid_shop_item"|"invalid_speed"|"invalid_stash"|"invalid_stash_id"|"invalid_status_range"|"invalid_time"|"invalid_type"|"invalid_value"|"invalid_weapon"|"invalid_weight"|"inventory_full"|"item"|"item_bank_card_missing"|"item_not_usable"|"items_expected"|"job_action_denied"|"job_expected"|"key_expected"|"key_unsupported"|"keys_in_game"|"label"|"license"|"licenses_module_disabled"|"loadout_module_disabled"|"logout_disabled"|"ls"|"metadata"|"metadata_cannot_be_saved"|"method_exists"|"method_failed"|"method_locked"|"method_no_answer"|"method_taken"|"model_expected"|"model_not_found"|"module_disabled"|"no_ammo"|"no_coroutine"|"no_duty_job"|"no_free_account_number"|"no_free_dimension"|"no_license"|"no_magazine"|"no_original_method"|"no_player"|"no_position"|"no_skin_resource"|"no_vehicle"|"nobody_near"|"not_dead"|"not_enough_items"|"not_enough_money"|"options_expected"|"owner_expected"|"page_or_url_expected"|"participant"|"participant_not_found"|"ped_definition_expected"|"ped_not_created"|"ped_of_another_resource"|"permission"|"photo_err_busy"|"photo_err_disabled"|"photo_err_nochar"|"photo_err_noscene"|"plate_already_taken"|"player_and_definition_expected"|"player_and_points_expected"|"player_citizenid_iban_or_society"|"player_left"|"player_not_connected"|"player_not_loaded"|"points_module_disabled"|"poly"|"position"|"position_expected"|"prop_definition_expected"|"prop_not_created"|"prop_of_another_resource"|"properties_module_disabled"|"property_locked"|"property_max_owned"|"property_not_for_sale"|"property_not_owner"|"property_too_many_keys"|"property_unknown"|"radius_box_or_poly_expected"|"recipe_with_an_id_expected"|"refused"|"report_bad_player"|"report_category"|"report_denied"|"report_empty"|"report_gone"|"report_too_many"|"report_wait"|"result"|"rlx_unavailable"|"season_name_expected"|"send_failed"|"serial_and_citizenid_expected"|"session"|"setting_too_large"|"shop_denied"|"shop_have_weapon"|"shop_license"|"shop_need_weapon"|"shop_no_cash"|"shop_no_item"|"shop_payment"|"shop_stock"|"shop_too_far"|"shop_too_heavy"|"shop_unknown"|"snow_options_expected"|"societies_module_disabled"|"sound"|"stack_not_found"|"stash_denied"|"stash_full"|"stash_no_vehicle"|"stash_too_far"|"stash_unavailable"|"stash_unknown"|"stashes_module_disabled"|"status"|"status_module_disabled"|"table_expected"|"target"|"target_not_in_game"|"timeout"|"too_early"|"too_many_decals"|"too_many_image_requests"|"too_many_objects_held"|"too_many_peds"|"too_many_props"|"too_many_requests_waiting"|"too_much"|"transfer_self"|"two_different_players_expected"|"unknown_account"|"unknown_action"|"unknown_company"|"unknown_decal"|"unknown_direction"|"unknown_entity"|"unknown_function"|"unknown_hook"|"unknown_image"|"unknown_ingredient"|"unknown_instance"|"unknown_interior"|"unknown_kind"|"unknown_license"|"unknown_method"|"unknown_ped"|"unknown_point"|"unknown_prop"|"unknown_season"|"unknown_stash"|"unknown_status"|"unknown_vehicle"|"url_must_be_https"|"value_cannot_be_saved"|"value_out_of_range"|"vehicle_not_found"|"vehicles_module_disabled"|"weapon_broken"|"weapon_full"|"weapon_need_in_hand"|"weapon_no_ammo"|"weapon_not_driving"|"weapon_not_found"|"zone"|"zone_with_an_id_expected"
 
 -- Events: RLX.On("playerLoaded", fn) listens to "rlx:playerLoaded".
----@alias RLX.EventName "adminVehicle"|"alive"|"applySkin"|"bankCardIssued"|"characterCreated"|"characterDeleted"|"characterSelected"|"characterSelection"|"commands"|"crafted"|"dead"|"dutyChanged"|"gangChanged"|"inventory:close"|"inventory:open"|"inventory:openStash"|"inventoryChanged"|"inventoryCleared"|"itemAdded"|"itemGiven"|"itemRemoved"|"itemUsed"|"jobActionUsed"|"jobChanged"|"keysChanged"|"licenseAdded"|"licenseRemoved"|"metaChanged"|"moneyChanged"|"moneyTransferred"|"nameChanged"|"notify"|"offlineJobChanged"|"offlineMoneyChanged"|"outfitChanged"|"pedAdded"|"pedRemoved"|"photoChanged"|"playerAfk"|"playerDied"|"playerLoaded"|"playerLogout"|"playerMethodRegistered"|"playerRespawned"|"playerResumed"|"playerResurrected"|"playerRevived"|"playerSaved"|"playerSpawned"|"playerUnloading"|"playerVarChanged"|"pointMoved"|"propertyBought"|"propertyChanged"|"propertyEntered"|"propertyExited"|"propertyKeysChanged"|"propertyLocksChanged"|"propertyOwnerChanged"|"propertyRemoved"|"propertySold"|"providerRegistered"|"registryChanged"|"routeEnded"|"setAccountMoney"|"setGang"|"setJob"|"setMeta"|"settingChanged"|"sharedChanged"|"shopBought"|"shopSold"|"skinChanged"|"societyMoneyChanged"|"stashChanged"|"stashClosed"|"stashDeposit"|"stashOpened"|"stashTake"|"statusTick"|"targetUsed"|"ui:keyhints"|"ui:textui"|"vehicleAdded"|"vehicleKeysChanged"|"vehicleLockChanged"|"vehicleOwnerChanged"|"vehicleRemoved"|"vehicleSpawned"|"vehicleStored"|"weaponAdded"|"weaponRemoved"|"weaponsCleared"
+---@alias RLX.EventName "adminVehicle"|"alive"|"applySkin"|"bankCardIssued"|"characterCreated"|"characterDeleted"|"characterSelected"|"characterSelection"|"commands"|"crafted"|"dead"|"dutyChanged"|"gangChanged"|"inventory:close"|"inventory:open"|"inventory:openStash"|"inventoryChanged"|"inventoryCleared"|"itemAdded"|"itemGiven"|"itemRemoved"|"itemUsed"|"jobActionUsed"|"jobChanged"|"keysChanged"|"licenseAdded"|"licenseRemoved"|"metaChanged"|"moneyChanged"|"moneyTransferred"|"nameChanged"|"notify"|"offlineJobChanged"|"offlineMoneyChanged"|"outfitChanged"|"pedAdded"|"pedRemoved"|"photoChanged"|"playerAfk"|"playerDied"|"playerLoaded"|"playerLogout"|"playerMethodRegistered"|"playerRespawned"|"playerResumed"|"playerResurrected"|"playerRevived"|"playerSaved"|"playerSpawned"|"playerUnloading"|"playerVarChanged"|"pointMoved"|"propertyBought"|"propertyChanged"|"propertyEntered"|"propertyExited"|"propertyKeysChanged"|"propertyLocksChanged"|"propertyOwnerChanged"|"propertyRemoved"|"propertySold"|"providerRegistered"|"registryChanged"|"reportCreated"|"reportUpdated"|"routeEnded"|"seasonChanged"|"setAccountMoney"|"setGang"|"setJob"|"setMeta"|"settingChanged"|"sharedChanged"|"shopBought"|"shopSold"|"skinChanged"|"snowChanged"|"societyMoneyChanged"|"stashChanged"|"stashClosed"|"stashDeposit"|"stashOpened"|"stashTake"|"statusTick"|"targetUsed"|"ui:keyhints"|"ui:textui"|"vehicleAdded"|"vehicleKeysChanged"|"vehicleLockChanged"|"vehicleOwnerChanged"|"vehicleRemoved"|"vehicleSpawned"|"vehicleStored"|"weaponAdded"|"weaponRemoved"|"weaponsCleared"
 
 -- The player in game (RLX.GetPlayer). Methods work with . and with :
 ---@class RLX.xPlayer
@@ -467,8 +474,28 @@
 ---@field source any
 ---@field command string
 ---@field line string
+---@class RLX.HookData.createReport
+---@field source any
+---@field category any
+---@field message string
+---@field target any
+---@field data table
+---@class RLX.HookData.claimReport
+---@field source any
+---@field id any
+---@field category any
+---@class RLX.HookData.replyReport
+---@field source any
+---@field id any
+---@field text string
+---@field fromStaff any
+---@class RLX.HookData.closeReport
+---@field source any
+---@field id any
+---@field note any
+---@field byAuthor any
 
----@alias RLX.HookName "addMoney"|"removeMoney"|"setMoney"|"setJob"|"setGang"|"setDuty"|"addItem"|"removeItem"|"useItem"|"giveItem"|"giveMoney"|"createCharacter"|"selectCharacter"|"deleteCharacter"|"paycheck"|"respawn"|"playerConnecting"|"spawn"|"addLicense"|"removeLicense"|"addWeapon"|"removeWeapon"|"addVehicle"|"spawnVehicle"|"addSocietyMoney"|"removeSocietyMoney"|"setSocietyMoney"|"openStash"|"stashDeposit"|"stashTake"|"jobAction"|"target"|"craft"|"equipWeapon"|"sleeper"|"vehicleRestore"|"dropItem"|"lockVehicle"|"buyItem"|"sellItem"|"enterProperty"|"buyProperty"|"sellProperty"|"givePropertyKey"|"removePropertyKey"|"changePropertyLocks"|"lockProperty"|"transferMoney"|"giveVehicleKeys"|"removeVehicleKeys"|"storeVehicle"|"setVehicleOwner"|"removeVehicle"|"issueDocument"|"issueBankCard"|"revive"|"logout"|"teleport"|"setInstance"|"setSkin"|"setOutfit"|"setName"|"setStatus"|"runCommand"|string
+---@alias RLX.HookName "addMoney"|"removeMoney"|"setMoney"|"setJob"|"setGang"|"setDuty"|"addItem"|"removeItem"|"useItem"|"giveItem"|"giveMoney"|"createCharacter"|"selectCharacter"|"deleteCharacter"|"paycheck"|"respawn"|"playerConnecting"|"spawn"|"addLicense"|"removeLicense"|"addWeapon"|"removeWeapon"|"addVehicle"|"spawnVehicle"|"addSocietyMoney"|"removeSocietyMoney"|"setSocietyMoney"|"openStash"|"stashDeposit"|"stashTake"|"jobAction"|"target"|"craft"|"equipWeapon"|"sleeper"|"vehicleRestore"|"dropItem"|"lockVehicle"|"buyItem"|"sellItem"|"enterProperty"|"buyProperty"|"sellProperty"|"givePropertyKey"|"removePropertyKey"|"changePropertyLocks"|"lockProperty"|"transferMoney"|"giveVehicleKeys"|"removeVehicleKeys"|"storeVehicle"|"setVehicleOwner"|"removeVehicle"|"issueDocument"|"issueBankCard"|"revive"|"logout"|"teleport"|"setInstance"|"setSkin"|"setOutfit"|"setName"|"setStatus"|"runCommand"|"createReport"|"claimReport"|"replyReport"|"closeReport"|string
 
 ---@class RLXLib
 ---@field LIB_VERSION string The version of RLX.
@@ -586,6 +613,10 @@ function RLX.AddDecal(def) end
 ---@overload fun(name: "setName", fn: fun(data: RLX.HookData.setName): (boolean|table|nil), string?)
 ---@overload fun(name: "setStatus", fn: fun(data: RLX.HookData.setStatus): (boolean|table|nil), string?)
 ---@overload fun(name: "runCommand", fn: fun(data: RLX.HookData.runCommand): (boolean|table|nil), string?)
+---@overload fun(name: "createReport", fn: fun(data: RLX.HookData.createReport): (boolean|table|nil), string?)
+---@overload fun(name: "claimReport", fn: fun(data: RLX.HookData.claimReport): (boolean|table|nil), string?)
+---@overload fun(name: "replyReport", fn: fun(data: RLX.HookData.replyReport): (boolean|table|nil), string?)
+---@overload fun(name: "closeReport", fn: fun(data: RLX.HookData.closeReport): (boolean|table|nil), string?)
 ---@return any result, string? err
 function RLX.AddHook(name, fn) end
 
@@ -731,9 +762,19 @@ function RLX.CapturePlayerView(src, opts) end
 ---@return any result, string? err
 function RLX.ChangePropertyLocks(id) end
 
+--- [server] A staff member takes it (staff: their source, or nil for your resource). The author is told. A staff member takes the ticket (staff: a source, or nil for your resource).
+---@param id any
+---@param staff? any
+---@return any result, string? err
+function RLX.ClaimReport(id, staff) end
+
 --- [client] Removes every outline drawn by this resource.
 ---@return any result, string? err
 function RLX.ClearHighlights() end
+
+--- [server] Fresh snow: the tracks of every player are erased. Fresh snow: erases the tracks of feet and wheels for every player.
+---@return boolean, string? err
+function RLX.ClearSnowTracks() end
 
 --- [server] Empties a stash.
 ---@param id any
@@ -743,6 +784,13 @@ function RLX.ClearStash(id) end
 --- [client] Closes the inventory window of the local player.
 ---@return any result, string? err
 function RLX.CloseInventory() end
+
+--- [server] Closes it; note goes to the author. Its author can close it too. Closes the ticket, with an optional note for its author.
+---@param id any
+---@param source? integer
+---@param note? any
+---@return any result, string? err
+function RLX.CloseReport(id, source, note) end
 
 --- [server and client] Stashes.
 ---@overload fun(): any, string? On the client.
@@ -778,6 +826,17 @@ function RLX.CreateCharacter(data) end
 ---@param opts? table
 ---@return integer|nil, string? err
 function RLX.CreateInstance(opts) end
+
+--- [server] Opens a ticket. source: the player who writes it, or nil for your resource. opts: message (required), category ("general" by default), target (a source or a citizenid: the player it is about), data (your own table, kept), name (the author shown when source is nil). Returns its id. A player waits Config.Reports.cooldown seconds between two tickets and has maxOpen open at most. Waits for the database. Opens a ticket for the staff. source: the player who writes it, or nil (your resource). opts: { message, category, target (a source or a citizenid), data, name }. Returns its id. Waits for the database.
+---@param source integer
+---@param opts? table
+---@return any result, string? err
+function RLX.CreateReport(source, opts) end
+
+--- [server] Sent by lib/rlx.lua when a resource starts: the version of its library.
+---@param info? table
+---@return any result, string? err
+function RLX.DeclareResource(info) end
 
 --- [client] For your character screen.
 ---@param id any
@@ -834,6 +893,12 @@ function RLX.ExitProperty(src) end
 ---@param iban? string
 ---@return any result, string? err
 function RLX.FormatIban(iban) end
+
+--- [server and client] A number with the separators of the server's language: 1234.5 -> "1,234.5" (en), "1 234,5" (fr). A number with the separators of the server's language ("1,234" in English, "1 234" in French).
+---@param n? integer
+---@param decimals? any
+---@return any result, string? err
+function RLX.FormatNumber(n, decimals) end
 
 --- [server] No more control (cuffed, cutscene); invincible. Freeze a player (no more movement, aiming or vehicle).
 ---@param source integer
@@ -920,6 +985,11 @@ function RLX.GetCurrentProperty() end
 --- [client] The vehicle you sit in (netId), without the LS:MP trap ("Good to know"). The vehicle the player sits in: netId (nil on foot).
 ---@return any result, string? err
 function RLX.GetCurrentVehicle() end
+
+--- [server and client] The texts the server owner changed for a resource (rlx/locales/custom.lua): { texts = { <lang> = { key = text } }, labels = { <lang> = { English = name } } }.
+---@param res? any
+---@return any result, string? err
+function RLX.GetCustomTexts(res) end
 
 --- [server] { dead, since, respawnIn, killer } (seconds), or { dead = false }. { dead, since (s), respawnIn (s), killer } or nil (not loaded).
 ---@param source integer
@@ -1097,6 +1167,10 @@ function RLX.GetLoadout() end
 ---@return string, string? err
 function RLX.GetLocale() end
 
+--- [server and client] The languages the framework has texts for: { { code = "en", name = "English" }, ... }.
+---@return any result, string? err
+function RLX.GetLocales() end
+
 --- [client] A saved value of the local player's character (statuses, licenses...).
 ---@param key string
 ---@return any result, string? err
@@ -1184,6 +1258,12 @@ function RLX.GetPlayerPlaytime(source) end
 ---@param src integer
 ---@return any result, string? err
 function RLX.GetPlayerProperty(src) end
+
+--- [server] The tickets a player wrote, open and closed, newest first (10). Waits. The tickets a player wrote, newest first (open and closed). Waits for the database.
+---@param source integer
+---@param limit? integer
+---@return any result, string? err
+function RLX.GetPlayerReports(source, limit) end
 
 --- [server] A player's settings (server/settings.lua): RLX.GetPlayerSetting(source, "hud.ids"). Settings (any value, kept with the account): RLX.GetSetting(key), RLX.SetSetting(key, value) on the client; RLX.GetPlayerSetting(source, key), RLX.SetPlayerSetting(source, key, value) on the server; local event rlx:settingChanged.
 ---@param source integer
@@ -1292,6 +1372,16 @@ function RLX.GetProviders() end
 ---@return any result, string? err
 function RLX.GetRecipes(benchId) end
 
+--- [server] The ticket: { id, category, categoryLabel, status, message, author, target, coords, staff, messages, data, note, created, updated, closed }. status: "open", "claimed" or "closed". author and target: { name, citizenid, source } (source when they are online). messages: { from = "player" or "staff", name, text, at }. One ticket: { id, category, status ("open", "claimed", "closed"), message, author, target, coords, staff, messages, data, note, created, updated, closed }.
+---@param id any
+---@return any result, string? err
+function RLX.GetReport(id) end
+
+--- [server] The tickets, newest first. filter: status ("active": open and claimed, by default; "open", "claimed", "closed"), category, source (only what this staff member may handle), limit (100). Closed tickets are read from the database (waits). Tickets. filter: { status = "active" | "open" | "claimed" | "closed", category, source (what this staff member may handle), limit }.
+---@param filter? table
+---@return any result, string? err
+function RLX.GetReports(filter) end
+
 --- [server] { id, index, total, lap, laps, time } or nil
 ---@param src integer
 ---@return any result, string? err
@@ -1301,6 +1391,14 @@ function RLX.GetRoute(src) end
 ---@param owner? any
 ---@return any result, string? err
 function RLX.GetScreens(owner) end
+
+--- [server and client] The season ("winter"...); on the server, also the mode ("manual" or "calendar"). The season and the mode: "winter", "manual" (or "calendar").
+---@return string, string|nil
+function RLX.GetSeason() end
+
+--- [server] The names of Config.Seasons.list. The seasons of Config.Seasons.list.
+---@return string[], string? err
+function RLX.GetSeasons() end
 
 --- [client] For your character screen. Character screen (rlx_identity or yours): these three functions wait for the server, call them from a thread.
 ---@return any result, string? err
@@ -1333,6 +1431,10 @@ function RLX.GetSleeper(citizenid) end
 --- [server] Characters asleep (server/sleepers.lua). It is an RLX NPC (id sleeper:<citizenid>, data.sleeper = citizenid). To act on sleepers (search a sleeping player, carry them...): an option on the RLX NPCs, RLX.AddTarget({ id = "search_sleeper", type = "ped", meta = { key = "rlx:ped" }, label = "Search" }, fn), whose function checks that RLX.GetPe
 ---@return any result, string? err
 function RLX.GetSleepers() end
+
+--- [server and client] { enabled, native, depth, coverage, tracks }; on the client, also whether this game can draw the layer. The snow: { enabled, native, depth, coverage, tracks, seconds }.
+---@return RLX.Snow, boolean|nil
+function RLX.GetSnow() end
 
 --- [server] Every company with its balance.
 ---@return any result, string? err
@@ -1436,7 +1538,7 @@ function RLX.GetVehiclesByOwner(citizenid) end
 ---@return any result, string? err
 function RLX.GetVehiclesInRadius(coords, radius, dimension) end
 
---- [server] The version of RLX.
+--- [server and client] { framework, lib }. The version of RLX.
 ---@return RLX.Version, string? err
 function RLX.GetVersion() end
 
@@ -1483,6 +1585,11 @@ function RLX.GivePropertyKey(id, source) end
 ---@param opts? table
 ---@return any result, string? err
 function RLX.GiveVehicleKeys(src, plate, opts) end
+
+--- [server and client] true when RLX has this function on this side ("CreateReport" or "createReport"). Versions and compatibility.
+---@param name string
+---@return boolean, string? err
+function RLX.HasFunction(name) end
 
 --- [client] Does the local player carry this item (and this many)?
 ---@param name string
@@ -1544,6 +1651,10 @@ function RLX.Highlight(entity, opts) end
 ---@param opts? table
 ---@return any result, string? err
 function RLX.Input(opts) end
+
+--- [client] Hides GTA's HUD and every RLX page (HUD, chat, notifications) while a film plays. With hideHud (the default), a camera path hides GTA's HUD and radar, and every RLX page too: the HUD, the chat, the notifications. For a film of your own, RLX.SetCinemaMode(true) (client) hides all of it until RLX.SetCinemaMode(false); RLX.IsCinemaMode() tells whether it is on. The pages come back a
+---@return boolean, string? err
+function RLX.IsCinemaMode() end
 
 --- [client] Is the local player dead (waiting for help or the respawn)?
 ---@return boolean, string? err
@@ -1639,13 +1750,20 @@ function RLX.IssueLicenseCard(src, license) end
 ---@return any result, string? err
 function RLX.IssueVehiclePapers(src, plate) end
 
+--- [client] Keeps a page of your resource up: when its process crashes again and again, LS:MP leaves it down, and RLX loads it again (its load handler sends its state again). It also hides during the cinema mode (cinema = false: never). Returns the page: local page = RLX.KeepPage(lsmp.createBrowser(url, opts), url).
+---@param page? any
+---@param url? string
+---@param opts? table
+---@return any result, string? err
+function RLX.KeepPage(page, url, opts) end
+
 --- [server] back to the normal world (0)
 ---@param src integer
 ---@param withVehicle? boolean
 ---@return any result, string? err
 function RLX.LeaveInstance(src, withVehicle) end
 
---- [server and client] Languages (server too). The core resolves its own data; in your resource, call RLX.Localize(MyConfig) at the end of your config.
+--- [server and client] Languages (server too). Labels in several languages: { en = "Bread", fr = "Pain" } becomes the text of the server's language, in place (a language missing from the table is looked for in Labels.<code> of your locales, by the English name). Call it at the end of your config: RLX.Localize(MyConfig). Returns the table.
 ---@param MyConfig? any
 ---@param lang? string
 ---@return any result, string? err
@@ -1730,7 +1848,7 @@ function RLX.OnStateChange(scope, key, fn) end
 ---@return any result, string? err
 function RLX.OpenCrafting(src, benchId) end
 
---- [server and client] On the client: RLX.OpenDialog({ entity = handle, ... }), RLX.PlayCamera(def), RLX.StopCamera(), RLX.ShowCountdown(def). The example resource rlx_basics has all of it in one NPC: /guidedemo (server/guide.lua).
+--- [server and client] On the client: RLX.OpenDialog({ entity = handle, ... }), RLX.PlayCamera(def), RLX.StopCamera(), RLX.ShowCountdown(def).
 ---@overload fun(opts?: table): any, string? On the client.
 ---@param src integer
 ---@param opts? table
@@ -1892,7 +2010,7 @@ function RLX.RegisterCommand(name, opts, handler) end
 ---@return any result, string? err
 function RLX.RegisterGang(name, def) end
 
---- [server] Pictures: rlx_inventory/web/img/<item>.png (256 × 256, transparent), then <item>.svg, or image in the item definition. Without a picture, a line icon drawn for RLX, each in its own soft colour: icon in the item definition (RLX.RegisterItem("donut", { label = "Donut", icon = "bread" })), otherwise on
+--- [server] Pictures: image in the item definition, otherwise rlx_inventory/web/img/<item> in .png, .webp, .jpg or .svg, looked for in that order (square, 256 × 256 is enough; transparent background for .png, .webp and .svg): drop a file named after the item, nothing else to declare. Without a picture, a line i
 ---@param name string
 ---@param def? table
 ---@return any result, string? err
@@ -1940,6 +2058,12 @@ function RLX.RegisterNetEvent(name, opts, fn) end
 ---@param kind? string
 ---@return any result, string? err
 function RLX.RegisterProvider(kind) end
+
+--- [server] def: label (text or { en, fr }), permission (the staff who see it; Config.Reports.permission otherwise). nil removes it. A category of tickets: RLX.RegisterReportCategory("refund", { label = { en = "Refund" }, permission = "my.refunds" }).
+---@param name string
+---@param def? table
+---@return any result, string? err
+function RLX.RegisterReportCategory(name, def) end
 
 --- [server] Server callback: on the client, RLX.TriggerServerCallback(name, function(result) end, ...).
 ---@param name string
@@ -2103,6 +2227,18 @@ function RLX.RemoveZone(id) end
 ---@return any result, string? err
 function RLX.RemoveZoneTrigger(id) end
 
+--- [server] A message in the ticket, from its author, a staff member or your resource (nil). The other side is told. A staff member who answers an open ticket takes it. A message in the ticket, from its author, a staff member or your resource (source nil). The other side is told.
+---@param id any
+---@param source? integer
+---@param text? string
+---@return any result, string? err
+function RLX.ReplyReport(id, source, text) end
+
+--- [server] Each resource's lib says what its translations miss (rlx locales).
+---@param report? any
+---@return any result, string? err
+function RLX.ReportLocales(report) end
+
 --- [client] Loads a game model on the local player's game (waits).
 ---@param model string
 ---@param timeoutMs? any
@@ -2114,6 +2250,11 @@ function RLX.RequestModel(model, timeoutMs) end
 ---@param def? table
 ---@return any result, string? err
 function RLX.RequestPlayer(target, def) end
+
+--- [server and client] true when this server runs that version or a later one, and the version it runs (false, "0.31.0"). Versions and compatibility.
+---@param version? any
+---@return any result, string? err
+function RLX.Require(version) end
 
 --- [server] Anti-spam: true, or false and the remaining time (source nil: for the whole server).
 ---@param source integer
@@ -2196,6 +2337,11 @@ function RLX.SetAudioVolume(id, v) end
 ---@param sprite? any
 ---@return any result, string? err
 function RLX.SetBlipSprite(id, sprite) end
+
+--- [client] Hides GTA's HUD and every RLX page (HUD, chat, notifications) while a film plays. Cinema mode (for a film or a trailer): GTA's HUD and every RLX page hidden until false.
+---@param on? any
+---@return any result, string? err
+function RLX.SetCinemaMode(on) end
 
 --- [server] Game time for everyone (like /time, kept across restarts). RLX.SetClock({ hours = 22, minutes = 0, paused = true, msPerGameMinute = 60000 }) ; RLX.SetClock(nil): the normal clock. Kept across restarts, like /time.
 ---@param opts? table
@@ -2300,11 +2446,23 @@ function RLX.SetPropertyOwner(id, cid) end
 ---@return any result, string? err
 function RLX.SetRespawnDelay(seconds, source) end
 
+--- [server] The season for everyone: "winter", "spring", "summer", "autumn", "none" (the world as GTA draws it) or "auto" (calendar). seconds: time for the snow to fall or melt (Config.Seasons.transitionSeconds, 120). The season for everyone: "winter", "spring", "summer", "autumn", "none", or "auto" (the real date). seconds: time for the snow to fall or melt.
+---@param name string
+---@param seconds? integer
+---@return boolean, string|nil
+function RLX.SetSeason(name, seconds) end
+
 --- [client] Keys and settings. Settings (any value, kept with the account): RLX.GetSetting(key), RLX.SetSetting(key, value) on the client; RLX.GetPlayerSetting(source, key), RLX.SetPlayerSetting(source, key, value) on the server; local event rlx:settingChanged.
 ---@param key string
 ---@param value? number
 ---@return any result, string? err
 function RLX.SetSetting(key, value) end
+
+--- [server] The snow, whatever the season: true, false, or { enabled, native, layer, depth, coverage, tracks } (native: the game's own snow too; layer: false for the game's own snow only; coverage: 0 bare ground to 1 full layer; tracks: feet and wheels mark it). Only what you give changes. A real layer of snow for everyone: true, false or { enabled, native, depth (m), coverage (0-1), tracks }; seconds to fall or melt.
+---@param snow? any
+---@param seconds? integer
+---@return boolean, string|nil
+function RLX.SetSnow(snow, seconds) end
 
 --- [server] Sets the balance of a company account.
 ---@param name string
@@ -2372,7 +2530,7 @@ function RLX.ShowBigMessage(who, def) end
 ---@return any result, string? err
 function RLX.ShowCard(source, card) end
 
---- [server and client] On the client: RLX.OpenDialog({ entity = handle, ... }), RLX.PlayCamera(def), RLX.StopCamera(), RLX.ShowCountdown(def). The example resource rlx_basics has all of it in one NPC: /guidedemo (server/guide.lua).
+--- [server and client] On the client: RLX.OpenDialog({ entity = handle, ... }), RLX.PlayCamera(def), RLX.StopCamera(), RLX.ShowCountdown(def).
 ---@overload fun(def?: table): any, string? On the client.
 ---@param def table
 ---@return any result, string? err
@@ -2478,7 +2636,7 @@ function RLX.StopAnim() end
 ---@return any result, string? err
 function RLX.StopAudio(id) end
 
---- [client] On the client: RLX.OpenDialog({ entity = handle, ... }), RLX.PlayCamera(def), RLX.StopCamera(), RLX.ShowCountdown(def). The example resource rlx_basics has all of it in one NPC: /guidedemo (server/guide.lua).
+--- [client] On the client: RLX.OpenDialog({ entity = handle, ... }), RLX.PlayCamera(def), RLX.StopCamera(), RLX.ShowCountdown(def).
 ---@return any result, string? err
 function RLX.StopCamera() end
 
@@ -2530,7 +2688,7 @@ function RLX.Teleport(x, y, z, heading, findGround) end
 ---@return boolean, RLX.TransferReceipt|string|nil
 function RLX.TransferMoney(from, to, amount, opts) end
 
---- [server and client] Languages (server too). A translation function for your resource's texts, in the server's language: Texts = { en = { hello = "Hello {1}" }, fr = { hello = "Bonjour {1}" } } local T = RLX.Translator(Texts) T("hello", name) -- {1}, {2}... are replaced by the arguments; English if missing.
+--- [server and client] Languages (server too).
 ---@param Locales? any
 ---@return any result, string? err
 function RLX.Translator(Locales) end

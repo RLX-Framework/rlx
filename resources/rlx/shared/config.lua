@@ -8,7 +8,10 @@
 
 Config = {}
 
--- Language of the framework messages: "en" or "fr" (locales/).
+-- Language of the server: "en" (English), "fr" (Français), "es" (Español),
+-- "pt" (Português, Brasil) or "de" (Deutsch). Every bundled resource follows it.
+-- Your own texts for any resource: rlx/locales/custom.lua. Missing translations:
+-- rlx locales in the server console.
 Config.Locale = "en"
 
 ---------------------------------------------------------------------------
@@ -53,6 +56,7 @@ Config.Modules = {
   instances = true,      -- private dimensions (RLX.CreateInstance)
   props = true,          -- objects placed by resources (RLX.AddProp)
   peds = true,           -- NPCs placed by resources (RLX.AddPed)
+  seasons = true,        -- seasons and a real layer of snow for everyone (Config.Seasons)
   decals = true,         -- images projected on the world and vehicles
   screens = true,        -- live pages on walls and vehicles
   zones = true,          -- zones watched by the server (RLX.AddZoneTrigger)
@@ -66,6 +70,7 @@ Config.Modules = {
   spectate = true,       -- watching a player, seeing their game (staff)
   -- Staff
   logs = true,           -- log: files and Discord webhooks (server/config.lua)
+  reports = true,        -- reports and tickets: /report, the staff answers (table rlx_reports; rlx_admin shows them)
   adminCommands = true,  -- /setjob, /giveitem, /car...
   playerCommands = true, -- /logout, /duty
 }
@@ -296,6 +301,40 @@ Config.World = {
   idleCamera = false,        -- the camera that starts turning after a while without moving
 }
 
+---------------------------------------------------------------------------
+-- Seasons and snow (server/seasons.lua, client/seasons.lua; module "seasons")
+---------------------------------------------------------------------------
+-- A real layer of snow on the ground, roads and roofs (LS:MP), the same for
+-- every player: feet and wheels leave tracks, it falls and melts slowly.
+-- /season winter, /snow on|off, the staff panel (F9) or RLX.SetSeason / RLX.SetSnow.
+Config.Seasons = {
+  -- "manual": the season set with /season (kept across restarts);
+  -- "calendar": the real date picks it (Config.Seasons.calendar).
+  mode = "manual",
+  -- The season of a first start in manual mode. "none": the world as GTA draws it.
+  season = "none",
+  -- Seconds for the snow to fall or melt when the season or /snow changes it.
+  transitionSeconds = 120,
+  -- A season's weathers (game names) take turns, one every weatherMinutes,
+  -- instead of the LS:MP cycle. Without a list: the LS:MP cycle.
+  weatherMinutes = 20,
+  -- false (RP servers): every player sees the same snow, with or without its layer
+  -- (the season decides). true: each player may turn the layer off on their own
+  -- screen (/snowlayer off), for frames, but tracks are then not seen by all.
+  playerChoice = false,
+  -- Each season: snow (true/false), depth (m), layer = false for the game's own snow
+  -- only (no layer: lighter on graphics cards), weathers (they take turns).
+  list = {
+    winter = { snow = true, depth = 0.22, weathers = { "XMAS", "SNOWLIGHT", "CLOUDS", "CLEAR", "XMAS" } },
+    spring = { snow = false },
+    summer = { snow = false },
+    autumn = { snow = false },
+    none = { snow = false },
+  },
+  -- Calendar mode: the months of each season (northern hemisphere).
+  calendar = { winter = { 12, 1, 2 }, spring = { 3, 4, 5 }, summer = { 6, 7, 8 }, autumn = { 9, 10, 11 } },
+}
+
 -- Characters asleep: when a player disconnects, their character stays in the
 -- world, asleep, where they left it (with their clothes), until they come
 -- back. Kept across restarts of the server.
@@ -355,6 +394,22 @@ Config.Transactions = {
 -- Account numbers and cards (banking module). Every character and company has
 -- an IBAN ("SA42 0001 2345 6789 0123": country, two check digits, the bank code,
 -- then random digits). A bank card (item bank_card) is needed at the ATMs of rlx_bank.
+-- Reports and tickets (reports module). A player calls the staff with /report;
+-- a resource opens a ticket with RLX.CreateReport. Kept in the database.
+Config.Reports = {
+  permission = "rlx.admin.reports", -- the staff who see and handle tickets
+  cooldown = 60,        -- seconds between two reports of a player
+  maxOpen = 3,          -- open reports per player at most (0: no limit)
+  maxLength = 500,      -- characters of a message
+  keepDays = 30,        -- closed tickets older than that are deleted at start (0: kept forever)
+  command = true,       -- /report and /reportreply (false: your own commands)
+  -- Categories offered ("general" always exists). permission: only that staff sees them.
+  categories = {
+    -- bug = { label = { en = "Bug", fr = "Bug" } },
+    -- refund = { label = { en = "Refund", fr = "Remboursement" }, permission = "rlx.reports.refund" },
+  },
+}
+
 Config.Banking = {
   country = "SA",       -- two letters (San Andreas)
   bankCode = "0001",    -- the first digits of every number

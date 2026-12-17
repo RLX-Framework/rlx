@@ -87,7 +87,7 @@
   }
 
   const base = {
-    LIB_VERSION: '0.31.0',
+    LIB_VERSION: '0.32.0',
     Request: request,
     Call: call,
     GetLastError: () => lastError,
@@ -203,6 +203,17 @@
   // The server's language, for RLX.Localize.
   let cachedLang = null;
   (SERVER ? request('getConfig', 'Locale') : request('getLocale')).then((l) => { if (typeof l === 'string') cachedLang = l; }, () => {});
+
+  // The version of this library, told to rlx (`rlx compat`); again when rlx restarts.
+  // The RLX a resource needs: await RLX.Require('0.32.0').
+  if (SERVER && RES !== 'rlx') {
+    const declare = () => request('declareResource', { name: RES, lib: base.LIB_VERSION });
+    declare();
+    lsmp.on('resourceStart', (name) => {
+      if (name !== 'rlx') return;
+      if (typeof setTimeout === 'function') setTimeout(declare, 2000); else declare();
+    });
+  }
 
   globalThis.RLX = RLX;
   if (typeof module !== 'undefined' && module.exports) module.exports = RLX;

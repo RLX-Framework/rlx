@@ -127,6 +127,25 @@ end)
 
 local playing = nil -- { cams, skip }
 
+-- Cinema mode: GTA's HUD and radar, and every RLX page kept by RLX.KeepPage
+-- (HUD, chat, notifications...), hidden while a film plays.
+Cinema.mode = false
+local function pagesHidden() return Cinema.mode or (playing ~= nil and playing.hideHud) end
+local lastHidden = false
+local function syncPages()
+  local h = pagesHidden() and true or false
+  if h == lastHidden then return end
+  lastHidden = h
+  -- Sent by the next frame (below): sent from inside a call of another
+  -- resource (the bridge), the event did not always reach the pages.
+  Cinema.pendingPages = h
+end
+function Cinema.setMode(on)
+  Cinema.mode = on == true
+  syncPages()
+  return true
+end
+
 local function camAt(p)
   local c = Util.vec(p.coords) or Util.vec(p)
   if not c then return nil end
@@ -152,6 +171,7 @@ function Cinema.play(def)
   if playing then playing.skip = true; lsmp.wait(50) end
   local run = { cams = {}, skip = false, hideHud = def.hideHud ~= false, canSkip = def.skip ~= false }
   playing = run
+  syncPages()
   local blend = math.max(0, math.min(5000, math.floor(tonumber(def.blend) or 800)))
   local ease = def.ease ~= false
   local first, at = camAt(def.points[1])
@@ -183,12 +203,19 @@ function Cinema.play(def)
   end
   release(run.cams, run.skip and 0 or blend)
   if playing == run then playing = nil end
+  syncPages()
   return finished and true or "skipped"
 end
 
 function Cinema.stop() if playing then playing.skip = true; return true end return false end
 
 lsmp.onTick(function()
+  if Cinema.pendingPages ~= nil then
+    local h = Cinema.pendingPages
+    Cinema.pendingPages = nil
+    lsmp.emit("rlx:cinema", h)
+  end
+  if Cinema.mode then nat("hideHudAndRadarThisFrame") end
   local run = playing
   if not run then return end
   if run.hideHud then nat("hideHudAndRadarThisFrame") end
@@ -250,6 +277,7 @@ function Cinema.reset()
   if playing then release(playing.cams, 0); playing = nil end
   nat("renderScriptCams", false, false, 0, true, true)
   nat("clearFocus")
+  syncPages()
 end
 
 lsmp.on("rlx:playerLogout", function() Cinema.reset() end)
@@ -257,5 +285,9 @@ lsmp.on("rlx:dead", function() if next(focused) or playing then Cinema.reset() e
 lsmp.on("resourceStop", function(name)
   if name ~= "rlx" then return end
   if route then clearRoute() end
+  Cinema.mode = false
   Cinema.reset()
+  -- No next frame for rlx: the pages are shown again now.
+  Cinema.pendingPages = nil
+  lsmp.emit("rlx:cinema", false)
 end)

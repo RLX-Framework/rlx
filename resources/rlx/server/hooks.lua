@@ -79,6 +79,10 @@ Hooks.NAMES = {
   setName = true,         -- { source, firstname, lastname, oldFirstname, oldLastname }  (changeable: firstname, lastname)
   setStatus = true,       -- { source, status, value, old }  (changeable: value; not called by the decay over time)
   runCommand = true,      -- { source, command, line }  a command typed by a player in the chat
+  createReport = true,    -- { source, category, message, target, data }  changeable: category, message, data
+  claimReport = true,     -- { source, id, category }
+  replyReport = true,     -- { source, id, text, fromStaff }  changeable: text
+  closeReport = true,     -- { source, id, note, byAuthor }  changeable: note
 }
 
 -- Resources can create their own hooks: a name with ":"

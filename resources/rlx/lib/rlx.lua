@@ -21,7 +21,7 @@
 
 RLX = RLX or {}
 -- The version of RLX this copy comes from (numbers 1 to 12 before 0.14.0).
-RLX.LIB_VERSION = "0.31.0"
+RLX.LIB_VERSION = "0.32.0"
 
 local RES = lsmp.getResourceName()
 local SERVER = lsmp.onClient ~= nil
@@ -101,7 +101,7 @@ local REPLAY = {
   registerStash = true, registerJob = true, registerGang = true, registerItem = true, registerAccount = true,
   registerStatus = true, registerLicense = true, registerSociety = true, registerProvider = true, registerKeyAction = true,
   addDecal = true, addProp = true, addCron = true, addScreen = true, addPed = true, addZoneTrigger = true, addRecipe = true, addCraftingBench = true,
-  registerShop = true, registerMoneyReason = true, addPropertyInterior = true,
+  registerShop = true, registerMoneyReason = true, addPropertyInterior = true, declareResource = true, registerReportCategory = true, require = true,
 }
 local UNDO = { removePoint = "addPoint", removeBlip = "addBlip", removeTarget = "addTarget", unregisterJobAction = "registerJobAction", removeDecal = "addDecal", removeProp = "addProp", removeCron = "addCron", removeScreen = "addScreen", removePed = "addPed", removeZoneTrigger = "addZoneTrigger", removeRecipe = "addRecipe", removeCraftingBench = "addCraftingBench", removeShop = "registerShop" }
 local replayList, replayIndex = {}, {}
@@ -130,12 +130,38 @@ function RLX.GetLastError() return lastCode, lastMessage end
 
 -- Calls a function of the rlx resource (same side). Returns its two
 -- results, or nil and the error.
+-- A name of several languages sent to rlx ({ en = "Scrap metal", fr = "Ferraille" }
+-- in an item, a job, a point...) gets the translations of this resource's own
+-- Labels.<code>: rlx picks the server's language among them.
+local function isLabelTable(v)
+  if type(v.en) ~= "string" then return false end
+  for k, x in pairs(v) do
+    if type(k) ~= "string" or not k:match("^%l%l$") or type(x) ~= "string" then return false end
+  end
+  return true
+end
+local function addLabels(v, depth)
+  if depth > 6 or type(v) ~= "table" then return end
+  if isLabelTable(v) then
+    for code, dict in pairs(Labels) do
+      if type(code) == "string" and code:match("^%l%l$") and type(dict) == "table" and v[code] == nil and type(dict[v.en]) == "string" then
+        v[code] = dict[v.en]
+      end
+    end
+    return
+  end
+  for _, x in pairs(v) do if type(x) == "table" then addLabels(x, depth + 1) end end
+end
+
 local function request(fn, ...)
   remember(fn, ...)
   lastCode, lastMessage = nil, nil
   nextId = nextId + 1
   local id = nextId
   local args = pack(...)
+  if type(Labels) == "table" and next(Labels) ~= nil then
+    for k, v in pairs(args) do if k ~= "n" and type(v) == "table" then addLabels(v, 0) end end
+  end
   if PORTABLE[fn] then for k, v in pairs(args) do if k ~= "n" then args[k] = portable(v, 0) end end end
   local ok, err = pcall(lsmp.emit, "rlx:req", RES, id, fn, args)
   if not ok then
@@ -198,9 +224,43 @@ lsmp.on("resourceStart", function(name)
   end)
 end)
 
--- Labels in several languages: { en = "Bread", fr = "Pain" } becomes the text
--- of the server's language (Config.Locale of rlx), in place. Call it at the end
--- of your config: RLX.Localize(MyConfig). Returns the table.
+-------------------------------------------------------------------------
+-- Languages: the server's language (Config.Locale of rlx), your texts
+-- (locales/<code>.lua: Locales.<code>), the names of your config
+-- ({ en = "Bread", fr = "Pain" }, or translated in Labels.<code> by their
+-- English text) and the server owner's own texts (rlx/locales/custom.lua).
+-------------------------------------------------------------------------
+local cachedLang, customCache = nil, nil
+local function currentLang()
+  if not cachedLang then
+    cachedLang = (SERVER and request("getConfig", "Locale") or request("getLocale")) or "en"
+  end
+  return cachedLang
+end
+-- The texts the server owner changed for this resource (asked once).
+local function custom()
+  if customCache == nil then
+    local c = request("getCustomTexts", RES)
+    customCache = type(c) == "table" and c or false
+  end
+  return customCache or {}
+end
+
+-- Singular for these numbers, plural otherwise ("{1|item|items}").
+local ONE = { fr = function(n) return math.abs(n) < 2 end, pt = function(n) return math.abs(n) < 2 end }
+local function format(s, args, lang)
+  s = tostring(s)
+  s = s:gsub("{(%d+)|([^|{}]*)|([^|{}]*)}", function(i, one, other)
+    local n = tonumber(args[tonumber(i)]) or 0
+    local f = ONE[lang]
+    return (f and f(n) or (not f and n == 1)) and one or other
+  end)
+  return (s:gsub("{(%d+)}", function(i)
+    local v = args[tonumber(i)]
+    return v == nil and "" or tostring(v)
+  end))
+end
+
 local function isLocalized(v)
   if type(v) ~= "table" or type(v.en) ~= "string" then return false end
   for k, x in pairs(v) do
@@ -208,18 +268,31 @@ local function isLocalized(v)
   end
   return true
 end
-local cachedLang = nil
+
+-- Every name met by RLX.Localize (for rlx locales: which ones a language misses).
+local seenLabels = {}
+local function label(v, lang)
+  seenLabels[v.en] = v
+  local cl = custom().labels
+  cl = type(cl) == "table" and cl[lang]
+  if type(cl) == "table" and type(cl[v.en]) == "string" then return cl[v.en] end
+  if type(v[lang]) == "string" then return v[lang] end
+  local dict = type(Labels) == "table" and Labels[lang]
+  if type(dict) == "table" and type(dict[v.en]) == "string" then return dict[v.en] end
+  return v.en
+end
+
+-- Labels in several languages: { en = "Bread", fr = "Pain" } becomes the text
+-- of the server's language, in place (a language missing from the table is
+-- looked for in Labels.<code> of your locales, by the English name). Call it at
+-- the end of your config: RLX.Localize(MyConfig). Returns the table.
 function RLX.Localize(t, lang)
-  lang = lang or cachedLang
-  if not lang then
-    lang = (SERVER and request("getConfig", "Locale") or request("getLocale")) or "en"
-    cachedLang = lang
-  end
-  if isLocalized(t) then return t[lang] or t.en end
+  lang = lang or currentLang()
+  if isLocalized(t) then return label(t, lang) end
   local function walk(x, depth)
     if depth > 12 then return end
     for k, v in pairs(x) do
-      if isLocalized(v) then x[k] = v[lang] or v.en
+      if isLocalized(v) then x[k] = label(v, lang)
       elseif type(v) == "table" then walk(v, depth + 1) end
     end
   end
@@ -228,24 +301,115 @@ function RLX.Localize(t, lang)
 end
 
 -- A translation function for your resource's texts, in the server's language:
---   Texts = { en = { hello = "Hello {1}" }, fr = { hello = "Bonjour {1}" } }
---   local T = RLX.Translator(Texts)
+--   Locales = { en = { hello = "Hello {1}", items = "{1} {1|item|items}" }, fr = { ... } }
+--   local T = RLX.Translator(Locales)
 --   T("hello", name)  -- {1}, {2}... are replaced by the arguments; English if missing.
+-- The server owner's texts (rlx/locales/custom.lua) come first.
+local translated = {}
 function RLX.Translator(texts)
+  translated[#translated + 1] = texts
   return function(key, ...)
-    local lang = cachedLang
-    if not lang then
-      lang = (SERVER and request("getConfig", "Locale") or request("getLocale")) or "en"
-      cachedLang = lang
-    end
-    local set = texts[lang] or texts.en or {}
-    local s = set[key] or (texts.en and texts.en[key]) or key
-    local args = table.pack(...)
-    return (tostring(s):gsub("{(%d+)}", function(i)
-      local v = args[tonumber(i)]
-      return v == nil and "" or tostring(v)
-    end))
+    local lang = currentLang()
+    local own = custom().texts or {}
+    local s = (own[lang] and own[lang][key])
+      or (texts[lang] and texts[lang][key])
+      or (own.en and own.en[key])
+      or (texts.en and texts.en[key])
+      or key
+    return format(s, table.pack(...), lang)
   end
+end
+
+-- A number with the separators of the server's language ("1,234" in English, "1 234" in French).
+function RLX.FormatNumber(n, decimals) return request("formatNumber", n, decimals) end
+
+-- rlx restarted: its language and the owner's texts may have changed.
+lsmp.on("resourceStart", function(name) if name == "rlx" and RES ~= "rlx" then cachedLang, customCache = nil, nil end end)
+
+-- What this resource's translations miss, for rlx locales (server side, after its
+-- start, and again when rlx restarts).
+if SERVER then
+  local function sendReport()
+    local sets = {}
+    for _, t in ipairs(translated) do sets[t] = true end
+    if type(Locales) == "table" then sets[Locales] = true end
+    local langs = {}
+    for _, l in ipairs(request("getLocales") or {}) do langs[l.code] = true end
+    local report = { texts = 0, languages = {}, labels = { total = 0, missing = {} } }
+    local function marks(s)
+      local seen, m = {}, {}
+      for i in tostring(s):gmatch("{(%d+)") do if not seen[i] then seen[i] = true; m[#m + 1] = i end end
+      table.sort(m)
+      return table.concat(m, ",")
+    end
+    for set in pairs(sets) do
+      if type(set.en) == "table" then
+        for code in pairs(set) do if type(code) == "string" and code:match("^%l%l$") then langs[code] = true end end
+        for key, en in pairs(set.en) do
+          report.texts = report.texts + 1
+          for code in pairs(langs) do
+            if code ~= "en" then
+              local l = report.languages[code] or { missing = {}, values = {} }
+              report.languages[code] = l
+              local v = type(set[code]) == "table" and set[code][key]
+              if v == nil then l.missing[#l.missing + 1] = key
+              elseif marks(v) ~= marks(en) then l.values[#l.values + 1] = key end
+            end
+          end
+        end
+      end
+    end
+    for code in pairs(langs) do
+      if code ~= "en" then
+        report.languages[code] = report.languages[code] or { missing = {}, values = {} }
+        local miss = {}
+        for en, v in pairs(seenLabels) do
+          local dict = type(Labels) == "table" and Labels[code]
+          if type(v[code]) ~= "string" and not (type(dict) == "table" and dict[en]) then miss[#miss + 1] = en end
+        end
+        table.sort(miss)
+        report.labels.missing[code] = miss
+      end
+    end
+    -- Every name met, and what each language already calls it (for a template).
+    report.labels.names, report.labels.translations = {}, {}
+    for en, v in pairs(seenLabels) do
+      report.labels.total = report.labels.total + 1
+      report.labels.names[#report.labels.names + 1] = en
+      for code, text in pairs(v) do
+        if code ~= "en" and type(text) == "string" then
+          report.labels.translations[code] = report.labels.translations[code] or {}
+          report.labels.translations[code][en] = text
+        end
+      end
+    end
+    for code, dict in pairs(type(Labels) == "table" and Labels or {}) do
+      if type(dict) == "table" then
+        report.labels.translations[code] = report.labels.translations[code] or {}
+        for en, text in pairs(dict) do if seenLabels[en] then report.labels.translations[code][en] = text end end
+      end
+    end
+    table.sort(report.labels.names)
+    -- The English texts, so a template can be written for a new language.
+    local en = {}
+    for set in pairs(sets) do if type(set.en) == "table" then for k, v in pairs(set.en) do en[k] = v end end end
+    report.english = en
+    local translations = {}
+    for set in pairs(sets) do
+      for code, t in pairs(set) do
+        if type(t) == "table" and code ~= "en" then
+          translations[code] = translations[code] or {}
+          for k, v in pairs(t) do translations[code][k] = v end
+        end
+      end
+    end
+    report.translations = translations
+    request("reportLocales", report)
+  end
+  lsmp.createThread(function() lsmp.wait(3000); sendReport() end)
+  lsmp.on("resourceStart", function(name)
+    if name == "rlx" and RES ~= "rlx" then lsmp.createThread(function() lsmp.wait(3000); sendReport() end) end
+  end)
 end
 
 -- Listen to a framework event: RLX.On("playerLoaded", function(source) end)
@@ -527,6 +691,10 @@ if SERVER then
   end
   RLX.CheckCapabilities = checkCapabilities
   checkCapabilities()
+
+  -- The version of this library, told to rlx (`rlx compat`); again when rlx restarts.
+  -- The RLX a resource needs: RLX.Require("0.32.0").
+  if RES ~= "rlx" then request("declareResource", { name = RES, lib = RLX.LIB_VERSION }) end
 
   -------------------------------------------------------------------------
   -- Server: players
@@ -1284,6 +1452,38 @@ else
     local ok, n = pcall(function() return lsmp.outline.clear() end)
     return ok and n or 0
   end
+
+  -- RLX.KeepPage(page, url, { cinema = true }): a page of this resource kept up.
+  -- When its process crashes again and again, LS:MP leaves it down: it is
+  -- loaded again here (its "load" handler sends its state again). With
+  -- cinema (default), it hides while a film plays (RLX.PlayCamera with
+  -- hideHud, RLX.SetCinemaMode(true)). Returns the page.
+  local keptPages, cinemaOn = {}, false
+  function RLX.KeepPage(page, url, opts)
+    if not page then return page end
+    local entry = { page = page, url = url, cinema = not (type(opts) == "table" and opts.cinema == false), loadedAt = 0 }
+    keptPages[#keptPages + 1] = entry
+    page:on("load", function() entry.loadedAt = lsmp.getTickCount() end)
+    page:on("crash", function(reason)
+      local at = lsmp.getTickCount()
+      lsmp.warn(("[RLX] %s: its page crashed (%s)"):format(RES, tostring(reason)))
+      lsmp.createThread(function()
+        lsmp.wait(4000)
+        if page:isValid() and entry.loadedAt < at and type(url) == "string" then
+          lsmp.warn(("[RLX] %s: page still down, loaded again"):format(RES))
+          pcall(function() page:setUrl(url) end)
+        end
+      end)
+    end)
+    if cinemaOn and entry.cinema then pcall(function() page:setVisible(false) end) end
+    return page
+  end
+  lsmp.on("rlx:cinema", function(on)
+    cinemaOn = on == true
+    for _, e in ipairs(keptPages) do
+      if e.cinema and e.page:isValid() then pcall(function() e.page:setVisible(not cinemaOn) end) end
+    end
+  end)
 end
 
 -- Any function this copy does not know yet (added in a

@@ -1,7 +1,7 @@
 -- RLX: server life cycle (arrivals, departures, saves, paychecks, death,
 -- module start).
 
-Core = { version = "0.31.0" }
+Core = { version = Util.VERSION }
 
 -- Version of lib/rlx.lua: the same as the framework. Resources load the one
 -- rlx exports ("@rlx/lib/rlx.lua"); an older copy kept inside a resource
@@ -192,6 +192,8 @@ end
 
 Registry.load()
 Commands.registerBuiltins()
+Reports.registerCommands()
+if Modules.on("seasons") then Seasons.registerCommands() end
 DevTools.registerCommand()
 lsmp.perms.declare("rlx.command", L("perm_command"))
 pcall(lsmp.perms.declare, "rlx.afk.bypass", L("perm_afk_bypass"))
@@ -263,6 +265,7 @@ lsmp.on("resourceStop", function(name)
     Screens.unregisterResource(name)
     ZoneWatch.unregisterResource(name)
     Crafting.unregisterResource(name)
+    Compat.unregisterResource(name)
     return
   end
   -- Reload (development mode): players stay connected, their
@@ -323,6 +326,7 @@ lsmp.createThread(function()
     Transactions.init()
     Banking.init()
     Properties.init()
+    Reports.init()
     -- Starting while players are there: hot reload. The other
     -- resources get time to send their items, jobs... again.
     if #lsmp.getPlayers() > 0 then
@@ -333,5 +337,6 @@ lsmp.createThread(function()
 end)
 Logs.init()
 Core.restoreClock()
+if Modules.on("seasons") then Seasons.init() end
 
 lsmp.log("[RLX] framework " .. Core.version .. " loaded")

@@ -110,7 +110,7 @@ local function pushState()
   if h and counted(h) then
     local def = WeaponList and WeaponList[(h.weapon or ""):lower()]
     local label = def and def.label
-    if type(label) == "table" then label = label[Config.Locale or "en"] or label.en end
+    if type(label) == "table" then label = I18n.label(label) end
     state = { weapon = h.weapon, label = label or h.weapon, kind = h.kind, ammo = math.max(0, h.ammo), clip = h.clip, spare = h.kind == "gun" and (h.spare or 0) or nil }
   end
   local key = state and (state.weapon .. ":" .. state.ammo .. ":" .. tostring(state.spare)) or "none"
