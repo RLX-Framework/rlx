@@ -472,6 +472,45 @@ F.getClothingDrawable = function(_, kind, slot, entry) return ClientAPI.clothing
 -- and it survives clothing packs added to the server later.
 F.stampClothes = function(_, set) return ClientAPI.stampClothes(set) end
 
+---------------------------------------------------------------------------
+-- Living objects (server/objects.lua): their entity carries the object id,
+-- its kind and its state. Read here; changed only by the server.
+---------------------------------------------------------------------------
+
+local function entityMeta(netId, key)
+  local ok, v = pcall(lsmp.getEntityMeta, netId, key)
+  if not ok or v == lsmp.null then return nil end
+  return v
+end
+
+-- { id, type, state, netId } of the object an entity is, or nil.
+F.getObjectFromEntity = function(_, netId)
+  netId = Util.toInt(netId)
+  local id = netId and entityMeta(netId, "rlx:obj")
+  if not id then return nil end
+  return { id = id, type = entityMeta(netId, "rlx:objType"), state = entityMeta(netId, "rlx:objState") or {}, netId = netId }
+end
+
+-- The server asks which of these objects this game did not build (a model
+-- that cannot be created by the server): the answer goes back.
+lsmp.onServer("rlx:objCheck", function(list)
+  if type(list) ~= "table" then return end
+  local missing = {}
+  for i, netId in ipairs(list) do
+    if i > 30 then break end
+    local ok, h = pcall(lsmp.getEntityFromNetId, netId)
+    if not ok or not h or h == 0 then missing[#missing + 1] = netId end
+  end
+  if #missing > 0 then lsmp.emitServer("rlx:objMissing", missing) end
+end)
+
+-- The state of an object near the player changed: local event
+-- rlx:objectChanged (netId, id, type, state) for this client's scripts and pages.
+lsmp.on("metaChange", function(_, netId, _, value)
+  local id = entityMeta(netId, "rlx:obj")
+  if id then lsmp.emit("rlx:objectChanged", netId, id, entityMeta(netId, "rlx:objType"), type(value) == "table" and value or {}) end
+end, { scope = "entity", key = "rlx:objState" })
+
 -- RLX.SetOutfit when the server could not dress the ped itself: lists of
 -- { slot, d, t, c, l } (drawable -1 on a prop: no prop).
 lsmp.onServer("rlx:outfit", function(o)

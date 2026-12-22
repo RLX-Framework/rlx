@@ -86,8 +86,47 @@
     return request(fnName, def);
   }
 
+  // Living objects: one handler per event (replaced when a kind is defined again),
+  // and objects whose state writes go to rlx: obj.state.growth = 10.
+  const objectHandlers = {};
+  function onObject(event, fn) {
+    if (!objectHandlers[event]) {
+      lsmp.on(event, (...a) => {
+        const f = objectHandlers[event];
+        if (f) Promise.resolve().then(() => f(...a)).catch((e) => lsmp.warn('[RLX] ' + RES + ': ' + event + ': ' + e));
+      });
+    }
+    objectHandlers[event] = fn;
+  }
+  function objectOf(snap) {
+    if (!snap || isNull(snap) || snap.id === undefined) return null;
+    const st = (snap.state && typeof snap.state === 'object') ? snap.state : {};
+    const o = {
+      id: snap.id, type: snap.type, owner: snap.owner, coords: snap.coords, heading: snap.heading, rotation: snap.rotation,
+      dimension: snap.dimension, data: snap.data, netId: snap.netId, created: snap.created, updated: snap.updated,
+    };
+    o.state = new Proxy(st, {
+      set(t, k, v) { t[k] = v; request('setObjectState', o.id, k, v); return true; },
+    });
+    o.set = (k, v) => {
+      if (k && typeof k === 'object') Object.assign(st, k); else st[k] = v;
+      return request('setObjectState', o.id, k, v);
+    };
+    o.remove = (by) => request('removeObject', o.id, by);
+    o.move = (coords, heading, dimension) => request('moveObject', o.id, coords, heading, dimension);
+    o.refresh = async () => {
+      const s = await request('getObject', o.id);
+      if (!s) return false;
+      for (const k of Object.keys(st)) delete st[k];
+      Object.assign(st, s.state || {});
+      o.netId = s.netId; o.coords = s.coords; o.heading = s.heading; o.dimension = s.dimension; o.owner = s.owner;
+      return true;
+    };
+    return o;
+  }
+
   const base = {
-    LIB_VERSION: '0.32.1',
+    LIB_VERSION: '0.33.0',
     Request: request,
     Call: call,
     GetLastError: () => lastError,
@@ -155,6 +194,36 @@
         request('registerCommand', name, { help: opts.help, usage, permission: typeof permission === 'string' ? permission : undefined });
         return off;
       },
+      // Living objects (rlx/server/objects.lua): the functions stay here, rlx sends events.
+      DefineObject(name, def) {
+        def = def || {};
+        const plainDef = {};
+        for (const k of Object.keys(def)) if (typeof def[k] !== 'function' && k !== 'interactions' && k !== 'every') plainDef[k] = def[k];
+        plainDef.interactions = (def.interactions || []).map((it, i) => {
+          const a = {};
+          for (const k of Object.keys(it || {})) if (typeof it[k] !== 'function') a[k] = it[k];
+          a.id = a.id !== undefined && a.id !== null ? String(a.id) : 'a' + (i + 1);
+          if (it && typeof it.run === 'function') {
+            onObject('rlx:objAction:' + RES + ':' + name + ':' + a.id, async (source, snap) => it.run(objectOf(snap), await base.GetPlayer(source), source));
+          }
+          return a;
+        });
+        if (def.every) {
+          plainDef.every = { seconds: def.every.seconds, minutes: def.every.minutes };
+          if (typeof def.every.run === 'function') {
+            onObject('rlx:objTick:' + RES + ':' + name, async (list) => {
+              for (const snap of list || []) {
+                try { await def.every.run(objectOf(snap)); } catch (e) { lsmp.warn('[RLX] ' + RES + ': object ' + name + ' every: ' + e); }
+              }
+            });
+          }
+        }
+        if (typeof def.onRemove === 'function') onObject('rlx:objRemove:' + RES + ':' + name, (snap) => def.onRemove(snap));
+        return request('defineObject', name, plainDef);
+      },
+      async GetObject(id) { return objectOf(await request('getObject', id)); },
+      async GetObjectFromEntity(netId) { return objectOf(await request('getObjectFromEntity', netId)); },
+      async GetObjects(filter) { return ((await request('getObjects', filter)) || []).map(objectOf); },
       DB: {
         async query(sql, params) {
           const r = await lsmp.call({ name: 'rlx:db', timeoutMs: 30000 }, sql, params || []);

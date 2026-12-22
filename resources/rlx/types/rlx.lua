@@ -74,10 +74,10 @@
 ---@field onDuty boolean
 
 -- The stable code of a failure: RLX.GetLastError() after a call that returned nil or false.
----@alias RLX.ErrorCode "1_to_8_participants_expected"|"account"|"accounts_expected"|"already_connected"|"already_loaded"|"already_placing"|"already_spawned"|"appearance_cannot_be_saved"|"appearance_too_large"|"at_least_one_point"|"bench_with_an_id_expected"|"blip_refused"|"box"|"changes_expected"|"char_bad_dob"|"char_bad_height"|"char_bad_name"|"char_bad_sex"|"char_busy"|"char_limit"|"char_not_found"|"char_refused"|"citizenid_expected"|"cmd_bad_account"|"cmd_bad_gang"|"cmd_bad_grade"|"cmd_bad_item"|"cmd_bad_job"|"cmd_bad_number"|"cmd_bad_player"|"cmd_missing"|"cmd_not_loaded"|"coords_and_radius_expected"|"coords_expected"|"coords_or_entity_expected"|"craft_missing"|"craft_unknown"|"data"|"data_expected"|"db_unavailable"|"decal_definition_expected"|"decal_of_another_resource"|"decals_go_on_vehicles_and_objects_only"|"definition_expected"|"dimension_1_65535"|"disabled"|"effect_name_expected"|"entrance_x_y_z_heading_expected"|"error"|"exception"|"guest_denied"|"iban_invalid"|"iban_unknown"|"image_over_8_mib"|"interior"|"interior_spawn_expected"|"invalid_action"|"invalid_ammo"|"invalid_amount"|"invalid_appearance"|"invalid_category_name"|"invalid_component"|"invalid_coords"|"invalid_id"|"invalid_interior_name"|"invalid_key"|"invalid_method_name"|"invalid_model"|"invalid_move"|"invalid_name"|"invalid_option"|"invalid_owner"|"invalid_page"|"invalid_parameters"|"invalid_picture"|"invalid_plate"|"invalid_point"|"invalid_position"|"invalid_property_id"|"invalid_reason_prefix"|"invalid_setting"|"invalid_shop_id"|"invalid_shop_item"|"invalid_speed"|"invalid_stash"|"invalid_stash_id"|"invalid_status_range"|"invalid_time"|"invalid_type"|"invalid_value"|"invalid_weapon"|"invalid_weight"|"inventory_full"|"item"|"item_bank_card_missing"|"item_not_usable"|"items_expected"|"job_action_denied"|"job_expected"|"key_expected"|"key_unsupported"|"keys_in_game"|"label"|"license"|"licenses_module_disabled"|"loadout_module_disabled"|"logout_disabled"|"ls"|"metadata"|"metadata_cannot_be_saved"|"method_exists"|"method_failed"|"method_locked"|"method_no_answer"|"method_taken"|"model_expected"|"model_not_found"|"module_disabled"|"no_ammo"|"no_coroutine"|"no_duty_job"|"no_free_account_number"|"no_free_dimension"|"no_license"|"no_magazine"|"no_original_method"|"no_player"|"no_position"|"no_skin_resource"|"no_vehicle"|"nobody_near"|"not_dead"|"not_enough_items"|"not_enough_money"|"options_expected"|"owner_expected"|"page_or_url_expected"|"participant"|"participant_not_found"|"ped_definition_expected"|"ped_not_created"|"ped_of_another_resource"|"permission"|"photo_err_busy"|"photo_err_disabled"|"photo_err_nochar"|"photo_err_noscene"|"plate_already_taken"|"player_and_definition_expected"|"player_and_points_expected"|"player_citizenid_iban_or_society"|"player_left"|"player_not_connected"|"player_not_loaded"|"points_module_disabled"|"poly"|"position"|"position_expected"|"prop_definition_expected"|"prop_not_created"|"prop_of_another_resource"|"properties_module_disabled"|"property_locked"|"property_max_owned"|"property_not_for_sale"|"property_not_owner"|"property_too_many_keys"|"property_unknown"|"radius_box_or_poly_expected"|"recipe_with_an_id_expected"|"refused"|"report_bad_player"|"report_category"|"report_denied"|"report_empty"|"report_gone"|"report_too_many"|"report_wait"|"result"|"rlx_unavailable"|"season_name_expected"|"send_failed"|"serial_and_citizenid_expected"|"session"|"setting_too_large"|"shop_denied"|"shop_have_weapon"|"shop_license"|"shop_need_weapon"|"shop_no_cash"|"shop_no_item"|"shop_payment"|"shop_stock"|"shop_too_far"|"shop_too_heavy"|"shop_unknown"|"snow_options_expected"|"societies_module_disabled"|"sound"|"stack_not_found"|"stash_denied"|"stash_full"|"stash_no_vehicle"|"stash_too_far"|"stash_unavailable"|"stash_unknown"|"stashes_module_disabled"|"status"|"status_module_disabled"|"table_expected"|"target"|"target_not_in_game"|"timeout"|"too_early"|"too_many_decals"|"too_many_image_requests"|"too_many_objects_held"|"too_many_peds"|"too_many_props"|"too_many_requests_waiting"|"too_much"|"transfer_self"|"two_different_players_expected"|"unknown_account"|"unknown_action"|"unknown_company"|"unknown_decal"|"unknown_direction"|"unknown_entity"|"unknown_function"|"unknown_hook"|"unknown_image"|"unknown_ingredient"|"unknown_instance"|"unknown_interior"|"unknown_kind"|"unknown_license"|"unknown_method"|"unknown_ped"|"unknown_point"|"unknown_prop"|"unknown_season"|"unknown_stash"|"unknown_status"|"unknown_vehicle"|"url_must_be_https"|"value_cannot_be_saved"|"value_out_of_range"|"vehicle_not_found"|"vehicles_module_disabled"|"weapon_broken"|"weapon_full"|"weapon_need_in_hand"|"weapon_no_ammo"|"weapon_not_driving"|"weapon_not_found"|"zone"|"zone_with_an_id_expected"
+---@alias RLX.ErrorCode "1_to_8_participants_expected"|"account"|"accounts_expected"|"already_connected"|"already_loaded"|"already_placing"|"already_spawned"|"appearance_cannot_be_saved"|"appearance_too_large"|"at_least_one_point"|"bench_with_an_id_expected"|"blip_refused"|"box"|"changes_expected"|"char_bad_dob"|"char_bad_height"|"char_bad_name"|"char_bad_sex"|"char_busy"|"char_limit"|"char_not_found"|"char_refused"|"citizenid_expected"|"cmd_bad_account"|"cmd_bad_gang"|"cmd_bad_grade"|"cmd_bad_item"|"cmd_bad_job"|"cmd_bad_number"|"cmd_bad_player"|"cmd_missing"|"cmd_not_loaded"|"coords_and_radius_expected"|"coords_expected"|"coords_or_entity_expected"|"craft_missing"|"craft_unknown"|"data"|"data_expected"|"db_unavailable"|"decal_definition_expected"|"decal_of_another_resource"|"decals_go_on_vehicles_and_objects_only"|"definition_expected"|"dimension_1_65535"|"disabled"|"effect_name_expected"|"entrance_x_y_z_heading_expected"|"error"|"exception"|"guest_denied"|"iban_invalid"|"iban_unknown"|"image_over_8_mib"|"interior"|"interior_spawn_expected"|"invalid_action"|"invalid_ammo"|"invalid_amount"|"invalid_appearance"|"invalid_category_name"|"invalid_component"|"invalid_coords"|"invalid_id"|"invalid_interaction_id"|"invalid_interior_name"|"invalid_key"|"invalid_method_name"|"invalid_model"|"invalid_move"|"invalid_name"|"invalid_object_id"|"invalid_object_type_name"|"invalid_option"|"invalid_owner"|"invalid_page"|"invalid_parameters"|"invalid_picture"|"invalid_plate"|"invalid_point"|"invalid_position"|"invalid_property_id"|"invalid_reason_prefix"|"invalid_setting"|"invalid_shop_id"|"invalid_shop_item"|"invalid_speed"|"invalid_stash"|"invalid_stash_id"|"invalid_status_range"|"invalid_time"|"invalid_type"|"invalid_value"|"invalid_weapon"|"invalid_weight"|"inventory_full"|"item"|"item_bank_card_missing"|"item_not_usable"|"items_expected"|"job_action_denied"|"job_expected"|"key_expected"|"key_unsupported"|"keys_in_game"|"label"|"license"|"licenses_module_disabled"|"loadout_module_disabled"|"logout_disabled"|"ls"|"metadata"|"metadata_cannot_be_saved"|"method_exists"|"method_failed"|"method_locked"|"method_no_answer"|"method_taken"|"model_expected"|"model_not_found"|"module_disabled"|"no_ammo"|"no_coroutine"|"no_duty_job"|"no_free_account_number"|"no_free_dimension"|"no_license"|"no_magazine"|"no_original_method"|"no_player"|"no_position"|"no_skin_resource"|"no_vehicle"|"nobody_near"|"not_dead"|"not_enough_items"|"not_enough_money"|"object_definition_expected"|"object_id_taken"|"object_too_many"|"object_type_of_another_resource"|"options_expected"|"owner_expected"|"page_or_url_expected"|"participant"|"participant_not_found"|"ped_definition_expected"|"ped_not_created"|"ped_of_another_resource"|"permission"|"photo_err_busy"|"photo_err_disabled"|"photo_err_nochar"|"photo_err_noscene"|"plate_already_taken"|"player_and_definition_expected"|"player_and_points_expected"|"player_citizenid_iban_or_society"|"player_left"|"player_not_connected"|"player_not_loaded"|"points_module_disabled"|"poly"|"position"|"position_expected"|"prop_definition_expected"|"prop_not_created"|"prop_of_another_resource"|"properties_module_disabled"|"property_locked"|"property_max_owned"|"property_not_for_sale"|"property_not_owner"|"property_too_many_keys"|"property_unknown"|"radius_box_or_poly_expected"|"recipe_with_an_id_expected"|"refused"|"report_bad_player"|"report_category"|"report_denied"|"report_empty"|"report_gone"|"report_too_many"|"report_wait"|"result"|"rlx_unavailable"|"season_name_expected"|"send_failed"|"serial_and_citizenid_expected"|"session"|"setting_too_large"|"shop_denied"|"shop_have_weapon"|"shop_license"|"shop_need_weapon"|"shop_no_cash"|"shop_no_item"|"shop_payment"|"shop_stock"|"shop_too_far"|"shop_too_heavy"|"shop_unknown"|"snow_options_expected"|"societies_module_disabled"|"sound"|"stack_not_found"|"stash_denied"|"stash_full"|"stash_no_vehicle"|"stash_too_far"|"stash_unavailable"|"stash_unknown"|"stashes_module_disabled"|"state"|"state_key_expected"|"state_keys_are_texts"|"status"|"status_module_disabled"|"table_expected"|"target"|"target_not_in_game"|"timeout"|"too_early"|"too_many_decals"|"too_many_image_requests"|"too_many_objects"|"too_many_objects_held"|"too_many_peds"|"too_many_props"|"too_many_requests_waiting"|"too_much"|"transfer_self"|"two_different_players_expected"|"unknown_account"|"unknown_action"|"unknown_company"|"unknown_decal"|"unknown_direction"|"unknown_entity"|"unknown_function"|"unknown_hook"|"unknown_image"|"unknown_ingredient"|"unknown_instance"|"unknown_interior"|"unknown_kind"|"unknown_license"|"unknown_method"|"unknown_object"|"unknown_object_type"|"unknown_ped"|"unknown_point"|"unknown_prop"|"unknown_season"|"unknown_stash"|"unknown_status"|"unknown_vehicle"|"url_must_be_https"|"value_cannot_be_saved"|"value_out_of_range"|"vehicle_not_found"|"vehicles_module_disabled"|"weapon_broken"|"weapon_full"|"weapon_need_in_hand"|"weapon_no_ammo"|"weapon_not_driving"|"weapon_not_found"|"zone"|"zone_with_an_id_expected"
 
 -- Events: RLX.On("playerLoaded", fn) listens to "rlx:playerLoaded".
----@alias RLX.EventName "adminVehicle"|"alive"|"applySkin"|"bankCardIssued"|"characterCreated"|"characterDeleted"|"characterSelected"|"characterSelection"|"commands"|"crafted"|"dead"|"dutyChanged"|"gangChanged"|"inventory:close"|"inventory:open"|"inventory:openStash"|"inventoryChanged"|"inventoryCleared"|"itemAdded"|"itemGiven"|"itemRemoved"|"itemUsed"|"jobActionUsed"|"jobChanged"|"keysChanged"|"licenseAdded"|"licenseRemoved"|"metaChanged"|"moneyChanged"|"moneyTransferred"|"nameChanged"|"notify"|"offlineJobChanged"|"offlineMoneyChanged"|"outfitChanged"|"pedAdded"|"pedRemoved"|"photoChanged"|"playerAfk"|"playerDied"|"playerLoaded"|"playerLogout"|"playerMethodRegistered"|"playerRespawned"|"playerResumed"|"playerResurrected"|"playerRevived"|"playerSaved"|"playerSpawned"|"playerUnloading"|"playerVarChanged"|"pointMoved"|"propertyBought"|"propertyChanged"|"propertyEntered"|"propertyExited"|"propertyKeysChanged"|"propertyLocksChanged"|"propertyOwnerChanged"|"propertyRemoved"|"propertySold"|"providerRegistered"|"registryChanged"|"reportCreated"|"reportUpdated"|"routeEnded"|"seasonChanged"|"setAccountMoney"|"setGang"|"setJob"|"setMeta"|"settingChanged"|"sharedChanged"|"shopBought"|"shopSold"|"skinChanged"|"snowChanged"|"societyMoneyChanged"|"stashChanged"|"stashClosed"|"stashDeposit"|"stashOpened"|"stashTake"|"statusTick"|"targetUsed"|"ui:keyhints"|"ui:textui"|"vehicleAdded"|"vehicleKeysChanged"|"vehicleLockChanged"|"vehicleOwnerChanged"|"vehicleRemoved"|"vehicleSpawned"|"vehicleStored"|"weaponAdded"|"weaponRemoved"|"weaponsCleared"
+---@alias RLX.EventName "adminVehicle"|"alive"|"applySkin"|"bankCardIssued"|"characterCreated"|"characterDeleted"|"characterSelected"|"characterSelection"|"commands"|"crafted"|"dead"|"dutyChanged"|"gangChanged"|"inventory:close"|"inventory:open"|"inventory:openStash"|"inventoryChanged"|"inventoryCleared"|"itemAdded"|"itemGiven"|"itemRemoved"|"itemUsed"|"jobActionUsed"|"jobChanged"|"keysChanged"|"licenseAdded"|"licenseRemoved"|"metaChanged"|"moneyChanged"|"moneyTransferred"|"nameChanged"|"notify"|"objectRemoved"|"objectSpawned"|"objectStateChanged"|"objectUsed"|"offlineJobChanged"|"offlineMoneyChanged"|"outfitChanged"|"pedAdded"|"pedRemoved"|"photoChanged"|"playerAfk"|"playerDied"|"playerLoaded"|"playerLogout"|"playerMethodRegistered"|"playerRespawned"|"playerResumed"|"playerResurrected"|"playerRevived"|"playerSaved"|"playerSpawned"|"playerUnloading"|"playerVarChanged"|"pointMoved"|"propertyBought"|"propertyChanged"|"propertyEntered"|"propertyExited"|"propertyKeysChanged"|"propertyLocksChanged"|"propertyOwnerChanged"|"propertyRemoved"|"propertySold"|"providerRegistered"|"registryChanged"|"reportCreated"|"reportUpdated"|"routeEnded"|"seasonChanged"|"setAccountMoney"|"setGang"|"setJob"|"setMeta"|"settingChanged"|"sharedChanged"|"shopBought"|"shopSold"|"skinChanged"|"snowChanged"|"societyMoneyChanged"|"stashChanged"|"stashClosed"|"stashDeposit"|"stashOpened"|"stashTake"|"statusTick"|"targetUsed"|"ui:keyhints"|"ui:textui"|"vehicleAdded"|"vehicleKeysChanged"|"vehicleLockChanged"|"vehicleOwnerChanged"|"vehicleRemoved"|"vehicleSpawned"|"vehicleStored"|"weaponAdded"|"weaponRemoved"|"weaponsCleared"
 
 -- The player in game (RLX.GetPlayer). Methods work with . and with :
 ---@class RLX.xPlayer
@@ -474,6 +474,24 @@
 ---@field source any
 ---@field command string
 ---@field line string
+---@class RLX.HookData.spawnObject
+---@field type string
+---@field id any
+---@field coords RLX.Vec3
+---@field heading number
+---@field dimension integer
+---@field owner any
+---@field state string
+---@field resource string
+---@class RLX.HookData.interactObject
+---@field source any
+---@field id any
+---@field type string
+---@field action string
+---@class RLX.HookData.removeObject
+---@field source any
+---@field id any
+---@field type string
 ---@class RLX.HookData.createReport
 ---@field source any
 ---@field category any
@@ -495,7 +513,7 @@
 ---@field note any
 ---@field byAuthor any
 
----@alias RLX.HookName "addMoney"|"removeMoney"|"setMoney"|"setJob"|"setGang"|"setDuty"|"addItem"|"removeItem"|"useItem"|"giveItem"|"giveMoney"|"createCharacter"|"selectCharacter"|"deleteCharacter"|"paycheck"|"respawn"|"playerConnecting"|"spawn"|"addLicense"|"removeLicense"|"addWeapon"|"removeWeapon"|"addVehicle"|"spawnVehicle"|"addSocietyMoney"|"removeSocietyMoney"|"setSocietyMoney"|"openStash"|"stashDeposit"|"stashTake"|"jobAction"|"target"|"craft"|"equipWeapon"|"sleeper"|"vehicleRestore"|"dropItem"|"lockVehicle"|"buyItem"|"sellItem"|"enterProperty"|"buyProperty"|"sellProperty"|"givePropertyKey"|"removePropertyKey"|"changePropertyLocks"|"lockProperty"|"transferMoney"|"giveVehicleKeys"|"removeVehicleKeys"|"storeVehicle"|"setVehicleOwner"|"removeVehicle"|"issueDocument"|"issueBankCard"|"revive"|"logout"|"teleport"|"setInstance"|"setSkin"|"setOutfit"|"setName"|"setStatus"|"runCommand"|"createReport"|"claimReport"|"replyReport"|"closeReport"|string
+---@alias RLX.HookName "addMoney"|"removeMoney"|"setMoney"|"setJob"|"setGang"|"setDuty"|"addItem"|"removeItem"|"useItem"|"giveItem"|"giveMoney"|"createCharacter"|"selectCharacter"|"deleteCharacter"|"paycheck"|"respawn"|"playerConnecting"|"spawn"|"addLicense"|"removeLicense"|"addWeapon"|"removeWeapon"|"addVehicle"|"spawnVehicle"|"addSocietyMoney"|"removeSocietyMoney"|"setSocietyMoney"|"openStash"|"stashDeposit"|"stashTake"|"jobAction"|"target"|"craft"|"equipWeapon"|"sleeper"|"vehicleRestore"|"dropItem"|"lockVehicle"|"buyItem"|"sellItem"|"enterProperty"|"buyProperty"|"sellProperty"|"givePropertyKey"|"removePropertyKey"|"changePropertyLocks"|"lockProperty"|"transferMoney"|"giveVehicleKeys"|"removeVehicleKeys"|"storeVehicle"|"setVehicleOwner"|"removeVehicle"|"issueDocument"|"issueBankCard"|"revive"|"logout"|"teleport"|"setInstance"|"setSkin"|"setOutfit"|"setName"|"setStatus"|"runCommand"|"spawnObject"|"interactObject"|"removeObject"|"createReport"|"claimReport"|"replyReport"|"closeReport"|string
 
 ---@class RLXLib
 ---@field LIB_VERSION string The version of RLX.
@@ -613,6 +631,9 @@ function RLX.AddDecal(def) end
 ---@overload fun(name: "setName", fn: fun(data: RLX.HookData.setName): (boolean|table|nil), string?)
 ---@overload fun(name: "setStatus", fn: fun(data: RLX.HookData.setStatus): (boolean|table|nil), string?)
 ---@overload fun(name: "runCommand", fn: fun(data: RLX.HookData.runCommand): (boolean|table|nil), string?)
+---@overload fun(name: "spawnObject", fn: fun(data: RLX.HookData.spawnObject): (boolean|table|nil), string?)
+---@overload fun(name: "interactObject", fn: fun(data: RLX.HookData.interactObject): (boolean|table|nil), string?)
+---@overload fun(name: "removeObject", fn: fun(data: RLX.HookData.removeObject): (boolean|table|nil), string?)
 ---@overload fun(name: "createReport", fn: fun(data: RLX.HookData.createReport): (boolean|table|nil), string?)
 ---@overload fun(name: "claimReport", fn: fun(data: RLX.HookData.claimReport): (boolean|table|nil), string?)
 ---@overload fun(name: "replyReport", fn: fun(data: RLX.HookData.replyReport): (boolean|table|nil), string?)
@@ -837,6 +858,12 @@ function RLX.CreateReport(source, opts) end
 ---@param info? table
 ---@return any result, string? err
 function RLX.DeclareResource(info) end
+
+--- [server] A kind of object (letters, digits, _, -). Defined again: replaced. It goes with its resource; its saved objects wait for it. A kind of object: RLX.DefineObject("plant", { model, stages, state, every, interactions, range, persist, maxPerOwner }). The functions of the definition (run) stay in the calling resource (lib/rlx.lua).
+---@param name string
+---@param def? table
+---@return any result, string? err
+function RLX.DefineObject(name, def) end
 
 --- [client] For your character screen.
 ---@param id any
@@ -1196,6 +1223,26 @@ function RLX.GetMeta(key) end
 ---@param radius? number
 ---@return any result, string? err
 function RLX.GetNearbyDrop(source, radius) end
+
+--- [server] A live object: { id, type, coords, heading, dimension, owner, state, data, netId }, and obj:set(changes), obj:move(coords, heading, dimension), obj:remove(by), obj:refresh(). One object: { id, type, coords, heading, rotation, dimension, owner, state, data, netId, created, updated }.
+---@param id any
+---@return any result, string? err
+function RLX.GetObject(id) end
+
+--- [server and client] A live object: { id, type, coords, heading, dimension, owner, state, data, netId }, and obj:set(changes), obj:move(coords, heading, dimension), obj:remove(by), obj:refresh(). The object of a game entity (its netId), or nil.
+---@param netId integer
+---@return any result, string? err
+function RLX.GetObjectFromEntity(netId) end
+
+--- [server] The kinds of objects defined: { name, resource, label, count, interactions }.
+---@param resource? string
+---@return any result, string? err
+function RLX.GetObjectTypes(resource) end
+
+--- [server] Live objects. filter: type, owner, dimension, coords + radius (closest first), limit. Objects. filter: { type, owner, dimension, coords, radius, limit }; with coords, the closest first.
+---@param filter? table
+---@return any result, string? err
+function RLX.GetObjects(filter) end
 
 --- [client] Stashes. On the client: RLX.OpenStash(id), RLX.GetVehicleStash() (the vehicle stash in reach), RLX.GetOpenStash(). The openStash hook allows locks and keys; temporary = true: never saved.
 ---@return any result, string? err
@@ -1803,6 +1850,14 @@ function RLX.Logout(source) end
 ---@return any result, string? err
 function RLX.MoveItem(slot, toPos) end
 
+--- [server] Moves an object (and to another dimension).
+---@param id any
+---@param coords? RLX.Vec3
+---@param heading? number
+---@param dimension? integer
+---@return any result, string? err
+function RLX.MoveObject(id, coords, heading, dimension) end
+
 --- [server] A shop counter in a wall, a cloakroom where your map has none: stand where it should be and type /movepoint (the points within 60 m, closest first) or /movepoint <id>, then *Move it here*, *Go to it* or *Put it back*. The new place is kept across restarts (rlx storage pointMoves), applied over the r
 ---@param id any
 ---@param coords? RLX.Vec3
@@ -2154,6 +2209,12 @@ function RLX.RemoveCron(id) end
 ---@return any result, string? err
 function RLX.RemoveDecal(id) end
 
+--- [server] Removes an object for good. by: the player who removes it, for the hooks.
+---@param id any
+---@param by? any
+---@return any result, string? err
+function RLX.RemoveObject(id, by) end
+
 --- [server] Removes an NPC added with RLX.AddPed.
 ---@param id any
 ---@return any result, string? err
@@ -2395,6 +2456,13 @@ function RLX.SetJobOffline(cid, job, grade) end
 ---@return any result, string? err
 function RLX.SetKey(name, id) end
 
+--- [server] Changes the state (a key set to nil is removed). Changes the state: RLX.SetObjectState(id, { growth = 10 }) or RLX.SetObjectState(id, "growth", 10). Every player around sees it.
+---@param id any
+---@param key? string
+---@param value? number
+---@return any result, string? err
+function RLX.SetObjectState(id, key, value) end
+
 --- [server] Dresses a player: { components, props }.
 ---@param src integer
 ---@param outfit? table
@@ -2593,6 +2661,13 @@ function RLX.ShowTimer(who, def) end
 ---@param opts? table
 ---@return any result, string? err
 function RLX.SkillCheck(opts) end
+
+--- [server] Places one. opts: id, heading, rotation, dimension, owner, state (over the defaults), data (fixed information), persist. Returns its id. Puts an object in the world: opts { id, heading, rotation, dimension, owner, state, data, persist }. Returns its id.
+---@param kind? string
+---@param coords? RLX.Vec3
+---@param opts? table
+---@return any result, string? err
+function RLX.SpawnObject(kind, coords, opts) end
 
 --- [server] Takes an owned vehicle out at a place: (plate, coords, { heading, owner, warp }). Returns its netId.
 ---@param plate string

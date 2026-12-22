@@ -325,4 +325,6 @@ Locales.en = {
   report_line = "#{1} · {2} · {3}", report_status_open = "waiting", report_status_claimed = "being handled",
   report_none = "You have no open report.", report_replied = "Message added to your report #{1}.",
   report_cat_general = "General", log_report_new = "Report #{1} ({2})",
+  -- Living objects
+  object_unavailable = "You cannot do that now.", object_not_owner = "This is not yours.", object_too_many = "You already have {1} of these.",
 }

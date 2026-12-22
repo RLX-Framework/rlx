@@ -266,6 +266,7 @@ lsmp.on("resourceStop", function(name)
     ZoneWatch.unregisterResource(name)
     Crafting.unregisterResource(name)
     Compat.unregisterResource(name)
+    Objects.unregisterResource(name)
     return
   end
   -- Reload (development mode): players stay connected, their
@@ -327,6 +328,7 @@ lsmp.createThread(function()
     Banking.init()
     Properties.init()
     Reports.init()
+    Objects.init()
     -- Starting while players are there: hot reload. The other
     -- resources get time to send their items, jobs... again.
     if #lsmp.getPlayers() > 0 then

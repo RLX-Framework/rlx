@@ -607,6 +607,30 @@ F.registerCommand = function(from, name, info) return Commands.announce(name, in
 F.log = function(_, category, title, message, kind, fields) return Logs.write(category, title, message, kind, fields) end
 
 ---------------------------------------------------------------------------
+-- Living objects (server/objects.lua)
+---------------------------------------------------------------------------
+
+-- A kind of object: RLX.DefineObject("plant", { model, stages, state, every, interactions, range, persist, maxPerOwner }).
+-- The functions of the definition (run) stay in the calling resource (lib/rlx.lua).
+F.defineObject = function(from, name, def) return Objects.define(name, def, from) end
+-- Puts an object in the world: opts { id, heading, rotation, dimension, owner, state, data, persist }. Returns its id.
+F.spawnObject = function(from, kind, coords, opts) return Objects.spawn(kind, coords, opts, from) end
+-- One object: { id, type, coords, heading, rotation, dimension, owner, state, data, netId, created, updated }.
+F.getObject = function(_, id) return Objects.get(id) end
+-- Objects. filter: { type, owner, dimension, coords, radius, limit }; with coords, the closest first.
+F.getObjects = function(_, filter) return Objects.find(filter) end
+-- The object of a game entity (its netId), or nil.
+F.getObjectFromEntity = function(_, netId) return Objects.fromEntity(netId) end
+-- Changes the state: RLX.SetObjectState(id, { growth = 10 }) or RLX.SetObjectState(id, "growth", 10). Every player around sees it.
+F.setObjectState = function(_, id, changes, value) return Objects.setState(id, changes, value) end
+-- Moves an object (and to another dimension).
+F.moveObject = function(_, id, coords, heading, dimension) return Objects.move(id, coords, heading, dimension) end
+-- Removes an object for good. by: the player who removes it, for the hooks.
+F.removeObject = function(_, id, by) return Objects.remove(id, by) end
+-- The kinds of objects defined: { name, resource, label, count, interactions }.
+F.getObjectTypes = function(_, resource) return Objects.kinds(resource) end
+
+---------------------------------------------------------------------------
 -- Reports and tickets (server/reports.lua)
 ---------------------------------------------------------------------------
 

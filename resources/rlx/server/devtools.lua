@@ -181,6 +181,11 @@ function DevTools.doctor(out)
     end
   end
 
+  -- Living objects whose model never shows in the players' games
+  for _, b in pairs(Objects and Objects.badModels or {}) do
+    warn(("object kind %s: its model %s does not show in the players' games: pick another model"):format(b.type, tostring(b.model)))
+  end
+
   -- Versions: resources that need a newer RLX, old names still in use (rlx compat)
   local compat = Compat.problems()
   if #compat == 0 then ok("compatibility: every resource runs on this RLX") end

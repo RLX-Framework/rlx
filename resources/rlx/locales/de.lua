@@ -325,6 +325,8 @@ Locales.de = {
   report_line = "#{1} · {2} · {3}", report_status_open = "wartet", report_status_claimed = "in Bearbeitung",
   report_none = "Du hast keine offene Meldung.", report_replied = "Nachricht zu deiner Meldung #{1} hinzugefügt.",
   report_cat_general = "Allgemein", log_report_new = "Meldung #{1} ({2})",
+  -- Lebendige Objekte
+  object_unavailable = "Das geht gerade nicht.", object_not_owner = "Das gehört dir nicht.", object_too_many = "Du hast schon {1} davon.",
 }
 
 -- Die Namen aus den Configs, nach ihrem englischen Namen.

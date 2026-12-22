@@ -21,7 +21,7 @@
 
 RLX = RLX or {}
 -- The version of RLX this copy comes from (numbers 1 to 12 before 0.14.0).
-RLX.LIB_VERSION = "0.32.1"
+RLX.LIB_VERSION = "0.33.0"
 
 local RES = lsmp.getResourceName()
 local SERVER = lsmp.onClient ~= nil
@@ -101,7 +101,7 @@ local REPLAY = {
   registerStash = true, registerJob = true, registerGang = true, registerItem = true, registerAccount = true,
   registerStatus = true, registerLicense = true, registerSociety = true, registerProvider = true, registerKeyAction = true,
   addDecal = true, addProp = true, addCron = true, addScreen = true, addPed = true, addZoneTrigger = true, addRecipe = true, addCraftingBench = true,
-  registerShop = true, registerMoneyReason = true, addPropertyInterior = true, declareResource = true, registerReportCategory = true, require = true,
+  registerShop = true, registerMoneyReason = true, addPropertyInterior = true, declareResource = true, registerReportCategory = true, require = true, defineObject = true,
 }
 local UNDO = { removePoint = "addPoint", removeBlip = "addBlip", removeTarget = "addTarget", unregisterJobAction = "registerJobAction", removeDecal = "addDecal", removeProp = "addProp", removeCron = "addCron", removeScreen = "addScreen", removePed = "addPed", removeZoneTrigger = "addZoneTrigger", removeRecipe = "addRecipe", removeCraftingBench = "addCraftingBench", removeShop = "registerShop" }
 local replayList, replayIndex = {}, {}
@@ -932,6 +932,121 @@ if SERVER then
       lsmp.on("rlx:target:" .. RES .. ":" .. tostring(def.id), function(source, info) fn(source, info) end)
     end
     return request("addTarget", def)
+  end
+
+  -------------------------------------------------------------------------
+  -- Server: living objects (rlx/server/objects.lua)
+  -------------------------------------------------------------------------
+
+  -- One handler per event, replaced when a kind is defined again.
+  local objectHandlers, spawnHandlers = {}, {}
+  local function onObject(event, fn)
+    if not objectHandlers[event] then
+      lsmp.on(event, function(...)
+        local f = objectHandlers[event]
+        if not f then return end
+        local ok, err = pcall(f, ...)
+        if not ok then lsmp.warn("[RLX] " .. RES .. ": " .. event .. ": " .. tostring(err)) end
+      end)
+    end
+    objectHandlers[event] = fn
+  end
+
+  -- A live object: obj.state.growth = 10 changes it for everyone (RLX.SetObjectState),
+  -- obj:remove(), obj:move(coords, heading), obj:refresh(). obj.data: fixed.
+  local function objectOf(snap)
+    if type(snap) ~= "table" or snap.id == nil then return nil end
+    local st = type(snap.state) == "table" and snap.state or {}
+    local o = {
+      id = snap.id, type = snap.type, owner = snap.owner, coords = snap.coords, heading = snap.heading, rotation = snap.rotation,
+      dimension = snap.dimension, data = snap.data, netId = snap.netId, created = snap.created, updated = snap.updated,
+    }
+    o.state = setmetatable({}, {
+      __index = st,
+      __newindex = function(_, k, v)
+        st[k] = v
+        request("setObjectState", o.id, k, v)
+      end,
+      __pairs = function() return next, st, nil end,
+    })
+    -- Methods: obj:set(...) or obj.set(...).
+    local function method(fn) return function(a, ...) if a == o then return fn(...) end return fn(a, ...) end end
+    o.set = method(function(k, v)
+      if type(k) == "table" then for key, x in pairs(k) do st[key] = x end else st[k] = v end
+      return request("setObjectState", o.id, k, v)
+    end)
+    o.remove = method(function(by) return request("removeObject", o.id, by) end)
+    o.move = method(function(coords, heading, dimension)
+      local ok, err = request("moveObject", o.id, coords, heading, dimension)
+      if ok then o.coords = coords; if heading ~= nil then o.heading = heading end; if dimension ~= nil then o.dimension = dimension end end
+      return ok, err
+    end)
+    o.refresh = method(function()
+      local s = request("getObject", o.id)
+      if type(s) ~= "table" then return false end
+      for k in pairs(st) do st[k] = nil end
+      for k, v in pairs(s.state or {}) do st[k] = v end
+      o.netId, o.coords, o.heading, o.dimension, o.owner = s.netId, s.coords, s.heading, s.dimension, s.owner
+      return true
+    end)
+    return o
+  end
+  RLX.ObjectOf = objectOf
+
+  -- RLX.DefineObject("plant", { model, stages, state, every = { minutes, run }, interactions = { { id, label, when, item, consume, run } }, onSpawn, onRemove })
+  -- run(obj, xPlayer, source) for an interaction, run(obj) for every, onSpawn(obj), onRemove(snapshot).
+  function RLX.DefineObject(name, def)
+    if type(def) ~= "table" then return request("defineObject", name, def) end
+    local plainDef = {}
+    for k, v in pairs(def) do
+      if type(v) ~= "function" and k ~= "interactions" and k ~= "every" then plainDef[k] = v end
+    end
+    plainDef.interactions = {}
+    for i, it in ipairs(type(def.interactions) == "table" and def.interactions or {}) do
+      local a = {}
+      for k, v in pairs(it) do if type(v) ~= "function" then a[k] = v end end
+      a.id = a.id ~= nil and tostring(a.id) or ("a" .. i)
+      plainDef.interactions[i] = a
+      if type(it.run) == "function" then
+        local run = it.run
+        onObject("rlx:objAction:" .. RES .. ":" .. tostring(name) .. ":" .. a.id, function(source, snap)
+          run(objectOf(snap), RLX.GetPlayer(source), source)
+        end)
+      end
+    end
+    if type(def.every) == "table" then
+      plainDef.every = { seconds = def.every.seconds, minutes = def.every.minutes }
+      if type(def.every.run) == "function" then
+        local run = def.every.run
+        onObject("rlx:objTick:" .. RES .. ":" .. tostring(name), function(list)
+          for _, snap in ipairs(type(list) == "table" and list or {}) do
+            local ok, err = pcall(run, objectOf(snap))
+            if not ok then lsmp.warn("[RLX] " .. RES .. ": object " .. tostring(name) .. " every: " .. tostring(err)) end
+          end
+        end)
+      end
+    end
+    spawnHandlers[tostring(name)] = type(def.onSpawn) == "function" and def.onSpawn or nil
+    if spawnHandlers[tostring(name)] then
+      onObject("rlx:objectSpawned", function(snap)
+        local f = type(snap) == "table" and spawnHandlers[tostring(snap.type)]
+        if f then f(objectOf(snap)) end
+      end)
+    end
+    if type(def.onRemove) == "function" then
+      local f = def.onRemove
+      onObject("rlx:objRemove:" .. RES .. ":" .. tostring(name), function(snap) f(snap) end)
+    end
+    return request("defineObject", name, plainDef)
+  end
+
+  -- Live objects from RLX (see objectOf above).
+  function RLX.GetObject(id) return objectOf(request("getObject", id)) end
+  function RLX.GetObjectFromEntity(netId) return objectOf(request("getObjectFromEntity", netId)) end
+  function RLX.GetObjects(filter)
+    local out = {}
+    for i, snap in ipairs(request("getObjects", filter) or {}) do out[i] = objectOf(snap) end
+    return out
   end
 
   -- Server callback: on the client,

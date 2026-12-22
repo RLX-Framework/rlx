@@ -57,6 +57,7 @@ Modules.FUNCTIONS = {
   photos = { "takePhoto", "getCharacterPhoto" },
   spectate = { "spectatePlayer", "stopSpectating", "getSpectating", "capturePlayerView" },
   logs = { "log" },
+  objects = { "defineObject", "spawnObject", "getObject", "getObjects", "getObjectFromEntity", "setObjectState", "moveObject", "removeObject", "getObjectTypes" },
   reports = { "createReport", "getReport", "getReports", "getPlayerReports", "claimReport", "replyReport", "closeReport", "registerReportCategory" },
 }
 

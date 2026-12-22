@@ -325,6 +325,8 @@ Locales.pt = {
   report_line = "#{1} · {2} · {3}", report_status_open = "aguardando", report_status_claimed = "em andamento",
   report_none = "Você não tem nenhuma denúncia aberta.", report_replied = "Mensagem adicionada à sua denúncia #{1}.",
   report_cat_general = "Geral", log_report_new = "Denúncia #{1} ({2})",
+  -- Objetos vivos
+  object_unavailable = "Você não pode fazer isso agora.", object_not_owner = "Isto não é seu.", object_too_many = "Você já tem {1}.",
 }
 
 -- Os nomes das configs, pelo nome em inglês.

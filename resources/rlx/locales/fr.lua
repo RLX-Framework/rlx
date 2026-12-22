@@ -325,4 +325,6 @@ Locales.fr = {
   report_line = "#{1} · {2} · {3}", report_status_open = "en attente", report_status_claimed = "en cours",
   report_none = "Tu n'as aucun signalement ouvert.", report_replied = "Message ajouté à ton signalement #{1}.",
   report_cat_general = "Général", log_report_new = "Signalement #{1} ({2})",
+  -- Objets vivants
+  object_unavailable = "Tu ne peux pas faire ça maintenant.", object_not_owner = "Ce n'est pas à toi.", object_too_many = "Tu en as déjà {1}.",
 }

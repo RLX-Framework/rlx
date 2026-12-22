@@ -55,6 +55,7 @@ Config.Modules = {
   world = true,          -- GTA's own world: wanted level, its police, NPC drops... (Config.World)
   instances = true,      -- private dimensions (RLX.CreateInstance)
   props = true,          -- objects placed by resources (RLX.AddProp)
+  objects = true,        -- living objects: kinds defined by resources, saved, streamed, with a state and interactions (RLX.DefineObject; table rlx_objects)
   peds = true,           -- NPCs placed by resources (RLX.AddPed)
   seasons = true,        -- seasons and a real layer of snow for everyone (Config.Seasons)
   decals = true,         -- images projected on the world and vehicles
@@ -394,6 +395,15 @@ Config.Transactions = {
 -- Account numbers and cards (banking module). Every character and company has
 -- an IBAN ("SA42 0001 2345 6789 0123": country, two check digits, the bank code,
 -- then random digits). A bank card (item bank_card) is needed at the ATMs of rlx_bank.
+-- Living objects (objects module): RLX.DefineObject, RLX.SpawnObject.
+Config.Objects = {
+  range = 120,          -- metres: an object exists as a game entity while a player of its dimension is this close (a kind can set its own)
+  spawnPerTick = 40,    -- entities created per second at most (a player arriving in a crowded place)
+  saveSeconds = 5,      -- changes are written to the database in one go, this often
+  max = 20000,          -- objects on the server at most
+  maxStateBytes = 8192, -- a state bigger than that is reported in the console (it goes to every player around)
+}
+
 -- Reports and tickets (reports module). A player calls the staff with /report;
 -- a resource opens a ticket with RLX.CreateReport. Kept in the database.
 Config.Reports = {
