@@ -5,10 +5,13 @@
 --   headBlend = { shapeFirst, shapeSecond, skinFirst, skinSecond, shapeMix, skinMix }
 --   face      = { f0 = -1..1, ..., f19 }
 --   overlays  = { o0 = { index (255 = aucun), opacity, color }, ..., o12 }
---   hair      = { style, texture, color, highlight }
+--   hair      = { style, texture, color, highlight, c, l }
 --   eyeColor  = 0..31
---   components = { c1 = { d, t }, c3, c4, c5, c6, c7, c8, c9, c10, c11 }
---   props     = { p0 = { d (-1 = aucun), t }, p1, p2, p6, p7 }
+--   components = { c1 = { d, t, c, l }, c3, c4, c5, c6, c7, c8, c9, c10, c11 }
+--   props     = { p0 = { d (-1 = none), t, c, l }, p1, p2, p6, p7 }
+-- c, l: the clothing collection of the piece and its index inside it
+-- (RLX.StampClothes when saving). The piece is found by them first: a skin
+-- keeps its clothes when the server adds clothing packs.
 
 Skin = {}
 
@@ -122,6 +125,23 @@ function Skin.default(ped, sex)
   return s
 end
 
+-- A piece { d, t, c, l } as this game knows it: the drawable of its
+-- collection when it has one (the packs of this server may have moved it).
+local function optInt(v, lo, hi)
+  local n = math.tointeger(tonumber(v))
+  if n == nil or n < lo or n > hi then return nil end
+  return n
+end
+
+local function piece(kind, slot, x, dmin, dflt)
+  local c = (type(x.c) == "string" and #x.c > 0 and #x.c <= 64) and x.c or optInt(x.c, 0, 4294967295)
+  local l = optInt(x.l, 0, 254)
+  if c == nil or l == nil then c, l = nil, nil end
+  local d = int(x.d, dmin, 65535, dflt)
+  if c ~= nil then d = int(RLX.GetClothingDrawable(kind, slot, { d = d, c = c, l = l }), dmin, 65535, d) end
+  return d, c, l
+end
+
 -- An appearance coming from the database or another script: completed and
 -- brought within limits, so no crazy value is ever sent to the game.
 function Skin.clean(ped, s, sex)
@@ -148,19 +168,27 @@ function Skin.clean(ped, s, sex)
     end
   end
   if type(s.hair) == "table" then
-    out.hair = { style = int(s.hair.style, 0, 500, base.hair.style), texture = int(s.hair.texture, 0, 50, 0), color = int(s.hair.color, 0, 63, 0), highlight = int(s.hair.highlight, 0, 63, 0) }
+    local style, hc, hl = piece("component", 2, { d = s.hair.style, c = s.hair.c, l = s.hair.l }, 0, base.hair.style)
+    out.hair = { style = style, texture = int(s.hair.texture, 0, 50, 0), color = int(s.hair.color, 0, 63, 0), highlight = int(s.hair.highlight, 0, 63, 0), c = hc, l = hl }
   end
   out.eyeColor = int(s.eyeColor, 0, 31, 0)
   if type(s.components) == "table" then
     for _, c in ipairs(Skin.COMPONENTS) do
       local x = s.components["c" .. c]
-      if type(x) == "table" then out.components["c" .. c] = { d = int(x.d, 0, 1000, base.components["c" .. c].d), t = int(x.t, 0, 50, 0) } end
+      if type(x) == "table" then
+        local d, pc, pl = piece("component", c, x, 0, base.components["c" .. c].d)
+        out.components["c" .. c] = { d = d, t = int(x.t, 0, 50, 0), c = pc, l = pl }
+      end
     end
   end
   if type(s.props) == "table" then
     for _, p in ipairs(Skin.PROPS) do
       local x = s.props["p" .. p]
-      if type(x) == "table" then out.props["p" .. p] = { d = int(x.d, -1, 1000, -1), t = int(x.t, 0, 50, 0) } end
+      if type(x) == "table" then
+        local d, pc, pl = piece("prop", p, x, -1, -1)
+        if d < 0 then pc, pl = nil, nil end
+        out.props["p" .. p] = { d = d, t = int(x.t, 0, 50, 0), c = pc, l = pl }
+      end
     end
   end
   return out
@@ -217,17 +245,17 @@ function Skin.set(ped, s, path, value)
     elseif c == "color" then x.color = int(value, 0, Skin.OVERLAY_COLOR[tonumber(b:sub(2))] == 2 and L.makeupColors or L.hair.colors, 0)
     else return false end
   elseif a == "hair" and s.hair[b] ~= nil then
-    if b == "style" then s.hair.style = int(value, 0, L.hair.styles, 0); s.hair.texture = 0
+    if b == "style" then s.hair.style = int(value, 0, L.hair.styles, 0); s.hair.texture = 0; s.hair.c, s.hair.l = nil, nil
     elseif b == "texture" then s.hair.texture = int(value, 0, L.hair.textures, 0)
     else s.hair[b] = int(value, 0, L.hair.colors, 0) end
   elseif a == "eyeColor" then
     s.eyeColor = int(value, 0, L.eyes, 0)
   elseif a == "components" and s.components[b] then
-    if c == "d" then s.components[b].d = int(value, 0, L.components[b].d, 0); s.components[b].t = 0
+    if c == "d" then s.components[b].d = int(value, 0, L.components[b].d, 0); s.components[b].t = 0; s.components[b].c, s.components[b].l = nil, nil
     elseif c == "t" then s.components[b].t = int(value, 0, L.components[b].t, 0)
     else return false end
   elseif a == "props" and s.props[b] then
-    if c == "d" then s.props[b].d = int(value, -1, L.props[b].d, -1); s.props[b].t = 0
+    if c == "d" then s.props[b].d = int(value, -1, L.props[b].d, -1); s.props[b].t = 0; s.props[b].c, s.props[b].l = nil, nil
     elseif c == "t" then s.props[b].t = int(value, 0, L.props[b].t, 0)
     else return false end
   else

@@ -83,6 +83,8 @@ local function open(opts)
   page:setFocus(true)
   while not e.done do lsmp.wait(50) end
   if e.result and opts.save ~= false then
+    -- Each piece with its clothing collection: the skin survives packs added later.
+    e.result = RLX.StampClothes(e.result) or e.result
     local ok = RLX.SaveSkin(e.result)
     if ok then current = e.result end
   end
