@@ -5,7 +5,7 @@ IS_SERVER = lsmp.onClient ~= nil
 Util = {}
 
 -- The version of RLX (server/main.lua: Core.version, lib/rlx.lua: RLX.LIB_VERSION).
-Util.VERSION = "0.32.1"
+Util.VERSION = "0.33.0"
 
 -- Translated text: L("paycheck", 120) -> "Paycheck received: 120 $."
 -- The server owner's text (locales/custom.lua) first, then the language, then

@@ -60,7 +60,7 @@ The documentation has three parts:
 [Installation](#installation) · [Your first resource](#your-first-resource) · [Configuration](#configuration) · [Modules](#modules) · [Languages](#languages) · [LS:MP capabilities](#lsmp-capabilities) · [Development mode: hot reload](#development-mode-hot-reload) · [JavaScript and TypeScript](#javascript-and-typescript) · [Developer tools](#developer-tools) · [Versions and compatibility](#versions-and-compatibility) · [Good to know](#good-to-know)
 
 **[Reference](#reference)**: every function, object, hook and event.
-[How the API is named](#how-the-api-is-named) · [Error codes](#error-codes) · [Server API](#server-api) · [The xPlayer object](#the-xplayer-object) · [Hooks](#hooks) · [Events](#events) · [States, zones, net events, instances, decals](#states-zones-net-events-instances-decals) · [Seasons and snow](#seasons-and-snow) · [Props, aim and placement](#props-aim-and-placement) · [Interface](#interface-menus-inputs-progress) · [Interaction points and blips](#interaction-points-and-blips) · [Owned vehicles](#owned-vehicles) · [Vehicle keys and locks](#vehicle-keys-and-locks) · [Companies](#companies) · [Statements and transfers](#statements-and-transfers) · [Account numbers and bank cards](#account-numbers-and-bank-cards) · [Shops](#shops) · [Homes](#homes) · [Stashes](#stashes) · [Job menu (F6)](#job-menu-f6) · [Statuses, licenses, weapons](#statuses-licenses-weapons) · [Offline characters](#offline-characters) · [Logs](#logs-files-and-discord) · [Reports and tickets](#reports-and-tickets) · [Commands](#commands) · [Database](#database) · [Client API and game tools](#client-api-and-game-tools) · [Keys and settings](#player-keys-and-settings) · [What LS:MP adds](#what-lsmp-adds)
+[How the API is named](#how-the-api-is-named) · [Error codes](#error-codes) · [Server API](#server-api) · [The xPlayer object](#the-xplayer-object) · [Hooks](#hooks) · [Events](#events) · [States, zones, net events, instances, decals](#states-zones-net-events-instances-decals) · [Seasons and snow](#seasons-and-snow) · [Props, aim and placement](#props-aim-and-placement) · [Living objects](#living-objects) · [Interface](#interface-menus-inputs-progress) · [Interaction points and blips](#interaction-points-and-blips) · [Owned vehicles](#owned-vehicles) · [Vehicle keys and locks](#vehicle-keys-and-locks) · [Companies](#companies) · [Statements and transfers](#statements-and-transfers) · [Account numbers and bank cards](#account-numbers-and-bank-cards) · [Shops](#shops) · [Homes](#homes) · [Stashes](#stashes) · [Job menu (F6)](#job-menu-f6) · [Statuses, licenses, weapons](#statuses-licenses-weapons) · [Offline characters](#offline-characters) · [Logs](#logs-files-and-discord) · [Reports and tickets](#reports-and-tickets) · [Commands](#commands) · [Database](#database) · [Client API and game tools](#client-api-and-game-tools) · [Keys and settings](#player-keys-and-settings) · [What LS:MP adds](#what-lsmp-adds)
 
 **[Replace a part](#replace-a-part)**: turn off what you do not want, put your own resource instead.
 [How to replace a part](#how-to-replace-a-part) · [Facade resources and their contracts](#facade-resources-and-their-contracts) · [Extending or replacing xPlayer](#extending-or-replacing-xplayer) · [The bundled resources](#the-bundled-resources)
@@ -173,6 +173,7 @@ Every part of the core turns off with one line, in `Config.Modules` (`rlx/shared
 | `world` | GTA's own world: wanted level, its police, NPC drops… (`Config.World`) | — |
 | `instances` | Private dimensions | `CreateInstance`, `SetPlayerInstance`… |
 | `props` | Objects placed for every player | `AddProp`… |
+| `objects` | Living objects: kinds defined by resources, saved, streamed near the players, with a state and interactions (table `rlx_objects`) | `DefineObject`, `SpawnObject`, `SetObjectState`… |
 | `peds` | NPCs placed by resources | `AddPed`, `PlayPedAnim`… |
 | `seasons` | Seasons and a real layer of snow for everyone | `SetSeason`, `SetSnow`… |
 | `decals` | Images projected on the world and vehicles | `AddDecal`… |
@@ -690,6 +691,8 @@ end)
 | `setName` | `source, firstname, lastname, oldFirstname, oldLastname` (changeable: `firstname`, `lastname`) |
 | `setStatus` | `source, status, value, old` (changeable: `value`; not called by the decay over time) |
 | `runCommand` | `source, command, line`: a command typed by a player in the chat (blocking = refused, the player sees the reason) |
+| `spawnObject` | `type, id, coords, heading, dimension, owner, state, resource` (changeable: `coords`, `heading`, `dimension`, `owner`, `state`; blocking = not placed) |
+| `interactObject` · `removeObject` | `source, id, type, action` (blocking = refused, the player sees the reason) · `source, id, type` (`source` nil when a resource removes it) |
 | `createReport` | `source, category, message, target, data` (changeable: `category`, `message`, `data`; `source` nil when a resource opens it; blocking = no ticket) |
 | `claimReport` · `replyReport` · `closeReport` | `source, id, category` · `source, id, text, fromStaff` (changeable: `text`) · `source, id, note, byAuthor` (changeable: `note`) |
 
@@ -764,6 +767,8 @@ Listen to them with `lsmp.on(name, fn)` (or `RLX.On("playerLoaded", fn)`, which 
 | `rlx:bankCardIssued` | `source, iban` |
 | `rlx:propertyChanged` · `rlx:propertyRemoved` | `id` |
 | `rlx:seasonChanged` · `rlx:snowChanged` | `season, old` · `snow` (`RLX.SetSeason`, `RLX.SetSnow`) |
+| `rlx:objectSpawned` · `rlx:objectRemoved` | `object` · `id, type, object` ([Living objects](#living-objects)) |
+| `rlx:objectStateChanged` · `rlx:objectUsed` | `id, type, changes, state` · `source, id, type, action` |
 | `rlx:reportCreated` · `rlx:reportUpdated` | `report` · `report, change` (`"claimed"`, `"reply"`, `"closed"`): the whole ticket ([Reports and tickets](#reports-and-tickets)) |
 
 ### Client
@@ -1269,6 +1274,76 @@ end)
 ### Server: the vehicle of a player
 
 `local netId, seat = RLX.GetPlayerVehicle(source)`: the vehicle the player sits in and their seat (`0` = driver); `nil` on foot.
+
+---
+
+## Living objects
+
+A **kind of object** is described once; RLX does the rest: it saves every object, makes it exist only near the players, shares its state live with them, shows its interactions in the targeting (checked again by the server), changes its model with its state, and runs your code over time. A planter, a campfire, a vending machine, a trap, furniture, a workbench, a speed camera: about thirty lines each.
+
+```lua
+RLX.DefineObject("planter", {
+  label = { en = "Planter", fr = "Jardinière" },
+  model = "prop_pot_plant_01a",
+  stages = { { when = { growth = { min = 100 } }, model = "bkr_prop_weed_lrg_01a" } },  -- another model when ripe
+  state = { growth = 0, water = 50 },                                            -- every new planter starts so
+  maxPerOwner = 5,
+  every = { minutes = 1, run = function(obj)                                     -- here, for every planter
+    if obj.state.water > 0 then obj:set({ growth = math.min(100, obj.state.growth + 5), water = obj.state.water - 5 }) end
+  end },
+  interactions = {
+    { id = "water", label = "Water", item = "water", consume = true, when = { water = { max = 80 } },
+      run = function(obj, xPlayer) obj.state.water = 100 end },
+    { id = "harvest", label = "Harvest", when = { growth = { min = 100 } }, ownerOnly = true,
+      run = function(obj, xPlayer) xPlayer.addItem("tomato", 3); obj:remove(xPlayer.source) end },
+  },
+})
+
+-- A player plants one (from a usable item, a shop, a command...):
+local id = RLX.SpawnObject("planter", coords, { owner = xPlayer.citizenid, heading = 90.0 })
+```
+
+`rlx_basics` has a complete one: a hemp plant (`rlx_basics/server/plants.lua`) that a player plants from a seed in the inventory, waters, watches grow in three stages and harvests.
+
+**How it works.**
+- Every object lives in the database (table `rlx_objects`) and in memory. It exists as a game entity only while a player of its dimension is closer than its `range`: thousands of objects cost nothing while nobody is around.
+- Its **state** is a small table of plain values (texts, numbers, booleans, tables). Only the server changes it; every player around receives it at once (on the entity).
+- An **interaction** shows in the targeting (Alt) only on the objects of its kind where its `when` matches the state, for the players who meet its `job`, `gang` and `item`. The server checks all of it again, then runs your function.
+- The functions of a definition stay in your resource. RLX calls them with a **live object**: `obj.state.water = 100` changes the object for everyone.
+
+**The definition.**
+
+| Field | |
+| --- | --- |
+| `model` | The model (name or hash). |
+| `stages` | `{ { when, model } }`: the first one whose `when` matches the state gives the model. |
+| `state` | The state of a new object. |
+| `label` | Its name (text or `{ en, fr }`), for the staff panel. |
+| `interactions` | `{ { id, label, description, icon, distance, order, job, gang, onDuty, item, consume, ownerOnly, when, run } }`. `consume = true` takes one `item`; `ownerOnly`: only its owner (`owner` = their citizenid). `run(obj, xPlayer, source)`. |
+| `every` | `{ seconds or minutes, run(obj) }`: run for every object of the kind (5 seconds at least), even with nobody around. |
+| `onSpawn` · `onRemove` | `onSpawn(obj)` when one is placed; `onRemove(snapshot)` when one is removed. |
+| `range` | Metres (`Config.Objects.range`, 120). |
+| `persist` | `false`: not saved (gone after a restart). |
+| `maxPerOwner` | How many objects of this kind one owner may have. |
+| `frozen` · `breakable` · `noOffset` | Like a prop ([Props](#props-objects-placed-for-every-player)): frozen and unbreakable by default. |
+
+`when`: every field must match. A value (`lit = true`), `{ min = 10, max = 50 }` for a number, or a list of values (`stage = { "a", "b" }`).
+
+| Function (server) | |
+| --- | --- |
+| `RLX.DefineObject(name, def)` | A kind of object (letters, digits, `_`, `-`). Defined again: replaced. It goes with its resource; its saved objects wait for it. |
+| `RLX.SpawnObject(kind, coords, opts)` | Places one. `opts`: `id`, `heading`, `rotation`, `dimension`, `owner`, `state` (over the defaults), `data` (fixed information), `persist`. Returns its id. |
+| `RLX.GetObject(id)` · `RLX.GetObjectFromEntity(netId)` | A live object: `{ id, type, coords, heading, dimension, owner, state, data, netId }`, and `obj:set(changes)`, `obj:move(coords, heading, dimension)`, `obj:remove(by)`, `obj:refresh()`. |
+| `RLX.GetObjects(filter)` | Live objects. `filter`: `type`, `owner`, `dimension`, `coords` + `radius` (closest first), `limit`. |
+| `RLX.SetObjectState(id, changes)` · `RLX.SetObjectState(id, key, value)` | Changes the state (a key set to `nil` is removed). |
+| `RLX.MoveObject(id, coords, heading, dimension)` · `RLX.RemoveObject(id, by)` | |
+| `RLX.GetObjectTypes()` | `{ name, resource, label, count, interactions }`. |
+
+On the client, `RLX.GetObjectFromEntity(netId)` gives `{ id, type, state, netId }` of an object near the player, and the local event `rlx:objectChanged` (`netId, id, type, state`) follows its state: for your own window or effects. JavaScript resources have the same functions (`await RLX.SpawnObject(...)`, `RLX.DefineObject` with `run` functions).
+
+`Config.Objects`: `range` (120 m), `spawnPerTick` (40 entities a second at most), `saveSeconds` (5: changes are saved in one go), `max` (20000), `maxStateBytes` (8192: a bigger state is reported). The staff panel (F9, Dev) lists the kinds and their number of objects, goes to the closest of a kind and removes the closest object.
+
+Good to know: the state goes to every player around: keep it small, put fixed information in `data`. A non-saved object (`persist = false`) goes with its kind when its resource stops. Some game models are never built in the players' games when the server creates them (`prop_hobo_stove_01`, `prop_plant_01a`...): RLX asks the players' games and reports such a model once in the console and in `rlx doctor`; pick another one. A model that floats or sinks: try `noOffset = true` (placed by its origin, not by the bottom of its box).
 
 ---
 

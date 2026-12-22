@@ -1,5 +1,19 @@
 # Changelog
 
+## RLX 0.33.0: living objects
+
+**For your resources:** nothing to change.
+
+**Living objects (RLX Objects)**
+- A kind of object is described once (`RLX.DefineObject`): its model, its state, its interactions, what it does over time. RLX saves every object, makes it exist only near the players, shares its state live with them, changes its model with its state and checks every interaction on the server.
+- Thousands of objects cost nothing while nobody is around: an object is a game entity only while a player of its dimension is near.
+- Interactions show in the targeting only where they are available (`when` on the state), with the job, gang and item rules of the targeting; `consume` takes the item, `ownerOnly` keeps it to the owner.
+- Your functions stay in your resource and receive a live object: `obj.state.water = 100` changes it for everyone. Lua and JavaScript.
+- For developers: `RLX.DefineObject`, `RLX.SpawnObject`, `RLX.GetObject`, `RLX.GetObjects`, `RLX.GetObjectFromEntity`, `RLX.SetObjectState`, `RLX.MoveObject`, `RLX.RemoveObject`, `RLX.GetObjectTypes`; on the client `RLX.GetObjectFromEntity` and the event `rlx:objectChanged`; hooks `spawnObject`, `interactObject`, `removeObject`; events `rlx:objectSpawned`, `rlx:objectRemoved`, `rlx:objectStateChanged`, `rlx:objectUsed`; module `objects`, `Config.Objects`, table `rlx_objects`.
+- An example to copy in `rlx_basics`: a hemp plant, planted from a seed in the inventory, watered, growing in three stages over time, harvested by the one who planted it.
+- Some game models are never built in the players' games when the server creates them: RLX notices it and says so in the console and in `rlx doctor`.
+- The staff panel (F9, Dev) lists the kinds of objects and their number, goes to the closest of a kind and removes the closest object.
+
 ## RLX 0.32.1: clothing collections and the bigger map
 
 **For your resources:** nothing to change. A piece of clothing without a collection works as before.

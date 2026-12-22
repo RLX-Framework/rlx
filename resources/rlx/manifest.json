@@ -2,7 +2,7 @@
   "title": "RLX",
   "description": "Base framework for LS:MP RP servers: characters, money, statements, jobs, gangs, items, weapons, vehicles and keys, companies, shops, homes, statuses, licenses, interface, interaction points, logs. Fully modular: modules to turn off, player methods to add or replace, hooks, events (lib/rlx.lua).",
   "author": "RLX",
-  "version": "0.32.1",
+  "version": "0.33.0",
   "capabilities": {
     "commands.execute": "Runs the LS:MP commands typed in the chat or chosen in the command list, with the player's own permissions.",
     "players.kick": "Disconnects the old session of an account that joins twice, refused guests, AFK players (Config.Afk) and /kick.",
@@ -52,6 +52,7 @@
     "server/seasons.lua",
     "server/decals.lua",
     "server/props.lua",
+    "server/objects.lua",
     "server/spectate.lua",
     "server/cron.lua",
     "server/screens.lua",

@@ -1,4 +1,4 @@
--- RLX 0.32.1: database and user. Run it once (HeidiSQL, phpMyAdmin, mysql -u root -p < install.sql).
+-- RLX 0.33.0: database and user. Run it once (HeidiSQL, phpMyAdmin, mysql -u root -p < install.sql).
 -- Use your own password, and the same one in resources\rlx\server\config.lua.
 -- The tables are created by RLX when the server starts.
 CREATE DATABASE IF NOT EXISTS rlx CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
