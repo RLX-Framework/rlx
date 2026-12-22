@@ -24,6 +24,7 @@ Locales.en = {
   guide_tour_done = "Nice view, isn't it?", guide_tour_skipped = "Tour skipped.",
   guide_gift_opt = "Do you have something for me?", guide_gift_text = "The guide gives you 6 scrap metal and 3 duct tape, to craft at his workbench.",
   guide_gift_yes = "Received! Aim at the workbench (Alt) > Craft.", guide_gift_no = "Gift refused.", guide_gift_late = "No answer.",
+  plant_label = "Hemp plant", plant_water = "Water", plant_harvest = "Harvest", plant_dig = "Dig it up",
   guide_bench = "Guide's workbench", guide_craft = "Craft", guide_tools = "Tools",
   guide_notes = "Taking notes", guide_notes_done = "Notes taken.", guide_notes_cancelled = "Cancelled.",
   hall_title = "City hall", hall_subtitle = "Lost papers? New ones here.", hall_open = "[E] City hall",

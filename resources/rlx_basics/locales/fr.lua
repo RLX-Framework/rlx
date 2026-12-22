@@ -24,6 +24,7 @@ Locales.fr = {
   guide_tour_done = "Belle vue, non ?", guide_tour_skipped = "Visite passée.",
   guide_gift_opt = "Tu as quelque chose pour moi ?", guide_gift_text = "Le guide te donne 6 ferrailles et 3 rubans adhésifs, pour fabriquer à son établi.",
   guide_gift_yes = "Reçu ! Vise l'établi (Alt) > Fabriquer.", guide_gift_no = "Cadeau refusé.", guide_gift_late = "Pas de réponse.",
+  plant_label = "Plant de chanvre", plant_water = "Arroser", plant_harvest = "Récolter", plant_dig = "Déterrer",
   guide_bench = "Établi du guide", guide_craft = "Fabriquer", guide_tools = "Outils",
   guide_notes = "Prise de notes", guide_notes_done = "Notes prises.", guide_notes_cancelled = "Annulé.",
   hall_title = "Mairie", hall_subtitle = "Papiers perdus ? De nouveaux ici.", hall_open = "[E] Mairie",

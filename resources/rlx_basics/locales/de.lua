@@ -22,6 +22,7 @@ Locales.de = {
   guide_tour_done = "Schöne Aussicht, oder?", guide_tour_skipped = "Rundgang übersprungen.",
   guide_gift_opt = "Hast du etwas für mich?", guide_gift_text = "Der Guide gibt dir 6 Schrott und 3 Klebeband, um an seiner Werkbank etwas herzustellen.",
   guide_gift_yes = "Erhalten! Ziele auf die Werkbank (Alt) > Herstellen.", guide_gift_no = "Geschenk abgelehnt.", guide_gift_late = "Keine Antwort.",
+  plant_label = "Hanfpflanze", plant_water = "Gießen", plant_harvest = "Ernten", plant_dig = "Ausgraben",
   guide_bench = "Werkbank des Guides", guide_craft = "Herstellen", guide_tools = "Werkzeuge",
   guide_notes = "Notizen machen", guide_notes_done = "Notizen gemacht.", guide_notes_cancelled = "Abgebrochen.",
   hall_title = "Rathaus", hall_subtitle = "Papiere verloren? Hier gibt es neue.", hall_open = "[E] Rathaus",
@@ -32,7 +33,7 @@ Locales.de = {
 Labels = Labels or {}
 
 Labels.de = {
-  ["Scrap metal"] = "Schrott", ["Duct tape"] = "Klebeband", ["Sandwich"] = "Sandwich", ["Burger"] = "Burger",
+  ["Hemp seed"] = "Hanfsamen", ["Hemp"] = "Hanf", ["Scrap metal"] = "Schrott", ["Duct tape"] = "Klebeband", ["Sandwich"] = "Sandwich", ["Burger"] = "Burger",
   ["Chocolate bar"] = "Schokoriegel", ["Cola"] = "Cola", ["Coffee"] = "Kaffee", ["Orange juice"] = "Orangensaft",
   ["City hall"] = "Rathaus", ["Taxi"] = "Taxi",
 }

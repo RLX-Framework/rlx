@@ -22,6 +22,7 @@ Locales.pt = {
   guide_tour_done = "Bela vista, né?", guide_tour_skipped = "Passeio pulado.",
   guide_gift_opt = "Você tem algo para mim?", guide_gift_text = "O guia te dá 6 sucatas e 3 fitas adesivas, para fabricar na bancada dele.",
   guide_gift_yes = "Recebido! Mire na bancada (Alt) > Fabricar.", guide_gift_no = "Presente recusado.", guide_gift_late = "Sem resposta.",
+  plant_label = "Pé de cânhamo", plant_water = "Regar", plant_harvest = "Colher", plant_dig = "Arrancar",
   guide_bench = "Bancada do guia", guide_craft = "Fabricar", guide_tools = "Ferramentas",
   guide_notes = "Fazendo anotações", guide_notes_done = "Anotações feitas.", guide_notes_cancelled = "Cancelado.",
   hall_title = "Prefeitura", hall_subtitle = "Perdeu seus documentos? Tire novos aqui.", hall_open = "[E] Prefeitura",
@@ -32,7 +33,7 @@ Locales.pt = {
 Labels = Labels or {}
 
 Labels.pt = {
-  ["Scrap metal"] = "Sucata", ["Duct tape"] = "Fita adesiva", ["Sandwich"] = "Sanduíche", ["Burger"] = "Hambúrguer",
+  ["Hemp seed"] = "Semente de cânhamo", ["Hemp"] = "Cânhamo", ["Scrap metal"] = "Sucata", ["Duct tape"] = "Fita adesiva", ["Sandwich"] = "Sanduíche", ["Burger"] = "Hambúrguer",
   ["Chocolate bar"] = "Barra de chocolate", ["Cola"] = "Refrigerante de cola", ["Coffee"] = "Café", ["Orange juice"] = "Suco de laranja",
   ["City hall"] = "Prefeitura", ["Taxi"] = "Táxi",
 }
