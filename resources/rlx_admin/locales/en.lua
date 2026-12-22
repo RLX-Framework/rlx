@@ -73,6 +73,8 @@ Locales.en = {
   dev_ped = "Place an NPC (RLX.AddPed)", dev_scenario = "Scenario", dev_none = "None", dev_idle = "Still", dev_wander = "Walks around", dev_guard = "Guards",
   dev_ped_go = "Place in front of me", dev_ped_remove = "Remove the closest", ped_spawned = "NPC {1} placed (for everyone, kept until removed).",
   dev_prop = "Place an object (RLX.AddProp)", dev_prop_hint = "Model name, then place the ghost (wheel to turn, E to place).", dev_prop_go = "Place",
+  dev_objects_block = "Living objects", dev_objects_none = "No kind of object is defined (RLX.DefineObject).", dev_objects_count = "{1} {1|object|objects}",
+  dev_object_goto = "Go to the closest", dev_object_remove = "Remove the closest living object", dev_rlx_objects = "Living objects", object_removed = "Object {1} ({2}) removed.",
   dev_prop_remove = "Remove the closest object", prop_placed = "Object {1} placed.", nothing_near = "Nothing close enough.", removed = "{1} removed.",
   dev_fx = "Effects and messages (RLX.PlayEffect, RLX.ShowBigMessage)", dev_fx_go = "Play in front of me", dev_big_title = "Title", dev_big_text = "Text", dev_big_go = "Big message to everyone",
   dev_server = "Server", dev_vehicles = "Vehicles", dev_peds = "NPCs", dev_objects = "Objects", dev_rlx_props = "RLX props", dev_rlx_peds = "RLX NPCs",

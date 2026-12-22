@@ -121,7 +121,7 @@ local OWN = {
   reviveall = "rlx.admin.all", healall = "rlx.admin.all", feedall = "rlx.admin.all", kickall = "rlx.admin.all",
   -- Developer tools (Dev tab).
   devinfo = "rlx.admin.dev", clearzone = "rlx.admin.dev", spawnped = "rlx.admin.dev", removeped = "rlx.admin.dev",
-  spawnprop = "rlx.admin.dev", removeprop = "rlx.admin.dev", effect = "rlx.admin.dev", bigmessage = "rlx.admin.dev",
+  spawnprop = "rlx.admin.dev", removeprop = "rlx.admin.dev", removeobject = "rlx.admin.dev", gotoobject = "rlx.admin.dev", effect = "rlx.admin.dev", bigmessage = "rlx.admin.dev",
 }
 
 local function allowed(ctx, action)
@@ -274,12 +274,15 @@ function Admin.devData()
     end
   end
   local okM, mem = pcall(function() return collectgarbage("count") end)
+  -- Living objects (RLX.DefineObject): the kinds and how many of each.
+  local kinds, objects = RLX.GetObjectTypes() or {}, 0
+  for _, k in ipairs(kinds) do objects = objects + (k.count or 0) end
   return {
-    resources = resources, entities = entities,
+    resources = resources, entities = entities, objectTypes = kinds,
     rlx = {
       props = #(RLX.GetProps() or {}), peds = #(RLX.GetPeds() or {}), screens = count(RLX.GetScreens()),
       decals = count(RLX.GetDecals()), jobs = count(RLX.GetJobs()), items = count(RLX.GetItems()),
-      routes = routes, held = held,
+      routes = routes, held = held, objects = objects,
     },
     memory = okM and math.floor(mem) or nil,
   }
@@ -560,6 +563,26 @@ local OWN_RUN = {
     if not ids[1] then return false, T("nothing_near") end
     RLX.RemoveProp(ids[1])
     return true, T("removed", ids[1])
+  end,
+  -- Living objects: remove the closest one, go to the closest of a kind.
+  removeobject = function(ctx)
+    local me = RLX.GetPlayerCoords(ctx.src)
+    local list = me and RLX.GetObjects({ coords = me, radius = 10.0, limit = 1, dimension = lsmp.getPlayerDimension(ctx.src) }) or {}
+    local o = list[1]
+    if not o then return false, T("nothing_near") end
+    local ok, err = o:remove(ctx.src)
+    if not ok then return false, tostring(err or "?") end
+    return true, T("object_removed", o.id, o.type)
+  end,
+  gotoobject = function(ctx, a)
+    local kind = text(a.type, 48)
+    local me = RLX.GetPlayerCoords(ctx.src)
+    local list = (kind and me) and RLX.GetObjects({ type = kind, coords = me, radius = 100000.0, limit = 1 }) or {}
+    local o = list[1]
+    if not o then return false, T("nothing_near") end
+    if (o.dimension or 0) ~= (lsmp.getPlayerDimension(ctx.src) or 0) then RLX.SetPlayerInstance(ctx.src, o.dimension) end
+    RLX.SetPlayerCoords(ctx.src, { x = o.coords.x + 1.5, y = o.coords.y, z = o.coords.z + 0.5 }, {})
+    return true, nil
   end,
   effect = function(ctx, a)
     local me = RLX.GetPlayerCoords(ctx.src)

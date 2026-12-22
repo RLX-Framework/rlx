@@ -70,6 +70,8 @@ Locales.de = {
   dev_ped = "Einen NPC platzieren (RLX.AddPed)", dev_scenario = "Szenario", dev_none = "Keines", dev_idle = "Steht still", dev_wander = "Läuft herum", dev_guard = "Bewacht",
   dev_ped_go = "Vor mir platzieren", dev_ped_remove = "Den nächsten entfernen", ped_spawned = "NPC {1} platziert (für alle, bis er entfernt wird).",
   dev_prop = "Ein Objekt platzieren (RLX.AddProp)", dev_prop_hint = "Modellname, dann den Geist platzieren (Mausrad zum Drehen, E zum Platzieren).", dev_prop_go = "Platzieren",
+  dev_objects_block = "Lebendige Objekte", dev_objects_none = "Keine Objektart definiert (RLX.DefineObject).", dev_objects_count = "{1} {1|Objekt|Objekte}",
+  dev_object_goto = "Zum nächsten gehen", dev_object_remove = "Das nächste lebendige Objekt löschen", dev_rlx_objects = "Lebendige Objekte", object_removed = "Objekt {1} ({2}) gelöscht.",
   dev_prop_remove = "Das nächste Objekt entfernen", prop_placed = "Objekt {1} platziert.", nothing_near = "Nichts nah genug.", removed = "{1} entfernt.",
   dev_fx = "Effekte und Nachrichten (RLX.PlayEffect, RLX.ShowBigMessage)", dev_fx_go = "Vor mir abspielen", dev_big_title = "Titel", dev_big_text = "Text", dev_big_go = "Große Nachricht an alle",
   dev_server = "Server", dev_vehicles = "Fahrzeuge", dev_peds = "NPCs", dev_objects = "Objekte", dev_rlx_props = "RLX-Props", dev_rlx_peds = "RLX-NPCs",

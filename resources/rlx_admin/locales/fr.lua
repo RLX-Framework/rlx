@@ -73,6 +73,8 @@ Locales.fr = {
   dev_ped = "Placer un PNJ (RLX.AddPed)", dev_scenario = "Scénario", dev_none = "Aucun", dev_idle = "Immobile", dev_wander = "Se promène", dev_guard = "Garde",
   dev_ped_go = "Placer devant moi", dev_ped_remove = "Retirer le plus proche", ped_spawned = "PNJ {1} placé (pour tous, gardé jusqu'au retrait).",
   dev_prop = "Placer un objet (RLX.AddProp)", dev_prop_hint = "Nom du modèle, puis placez le fantôme (molette pour tourner, E pour poser).", dev_prop_go = "Placer",
+  dev_objects_block = "Objets vivants", dev_objects_none = "Aucun type d'objet défini (RLX.DefineObject).", dev_objects_count = "{1} {1|objet|objets}",
+  dev_object_goto = "Aller au plus proche", dev_object_remove = "Supprimer l'objet vivant le plus proche", dev_rlx_objects = "Objets vivants", object_removed = "Objet {1} ({2}) supprimé.",
   dev_prop_remove = "Retirer l'objet le plus proche", prop_placed = "Objet {1} posé.", nothing_near = "Rien d'assez proche.", removed = "{1} retiré.",
   dev_fx = "Effets et messages (RLX.PlayEffect, RLX.ShowBigMessage)", dev_fx_go = "Jouer devant moi", dev_big_title = "Titre", dev_big_text = "Texte", dev_big_go = "Grand message pour tous",
   dev_server = "Serveur", dev_vehicles = "Véhicules", dev_peds = "PNJ", dev_objects = "Objets", dev_rlx_props = "Objets RLX", dev_rlx_peds = "PNJ RLX",

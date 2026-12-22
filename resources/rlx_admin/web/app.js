@@ -15,7 +15,12 @@
   const clear = (n) => { while (n.firstChild) n.removeChild(n.firstChild); return n; };
 
   let texts = {};
-  const T = (key, ...args) => (texts[key] || key).replace(/\{(\d+)\}/g, (_, i) => (args[i - 1] === undefined ? '' : String(args[i - 1])));
+  // "{1}": value 1; "{1|one|other}": the form for the number given as value 1
+  // (French and Portuguese: 0 and 1 take the singular, like rlx/shared/i18n.lua).
+  const isOne = (n) => ((lang === 'fr' || lang === 'pt') ? Math.abs(n) < 2 : n === 1);
+  const T = (key, ...args) => (texts[key] || key)
+    .replace(/\{(\d+)\|([^|{}]*)\|([^|{}]*)\}/g, (_, i, one, other) => (isOne(Number(args[i - 1]) || 0) ? one : other))
+    .replace(/\{(\d+)\}/g, (_, i) => (args[i - 1] === undefined ? '' : String(args[i - 1])));
   const log = (t) => { try { api.emit('log', String(t)); } catch (e) { /* nothing */ } };
   window.addEventListener('error', (e) => log('JS: ' + e.message + ' @' + e.lineno));
   document.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -901,6 +906,19 @@
     ob.appendChild(row(prop, button(T('dev_prop_go'), 'spawnprop', () => ({ model: prop.value.trim() }), { primary: true })));
     ob.appendChild(row(button(T('dev_prop_remove'), 'removeprop', {})));
     cols.appendChild(ob);
+    // Living objects (RLX.DefineObject): each kind, its resource, how many.
+    const lo = block(T('dev_objects_block'));
+    const kinds = d.objectTypes || [];
+    if (!kinds.length) lo.appendChild(el('p', 'hint', T('dev_objects_none')));
+    kinds.forEach((k) => {
+      const r = el('div', 'kindrow');
+      r.appendChild(el('b', null, k.label || k.name));
+      r.appendChild(el('span', 'muted', k.name + ' · ' + k.resource + ' · ' + T('dev_objects_count', k.count || 0)));
+      r.appendChild(button(T('dev_object_goto'), 'gotoobject', { type: k.name }));
+      lo.appendChild(r);
+    });
+    lo.appendChild(row(button(T('dev_object_remove'), 'removeobject', {}, { danger: true })));
+    cols.appendChild(lo);
     // Effects and big message.
     const fx = block(T('dev_fx'));
     const fxPick = chips((S.lists.effects || []).map((f, k) => ({ label: f.label, value: k + 1 })), 1);
@@ -921,6 +939,7 @@
     grid.appendChild(kv(T('dev_objects'), String(e.object || 0)));
     const x = d.rlx || {};
     grid.appendChild(kv(T('dev_rlx_props'), String(x.props || 0)));
+    grid.appendChild(kv(T('dev_rlx_objects'), String(x.objects || 0)));
     grid.appendChild(kv(T('dev_rlx_peds'), String(x.peds || 0)));
     grid.appendChild(kv(T('dev_rlx_screens'), String(x.screens || 0)));
     grid.appendChild(kv(T('dev_rlx_decals'), String(x.decals || 0)));

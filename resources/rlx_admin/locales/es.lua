@@ -70,6 +70,8 @@ Locales.es = {
   dev_ped = "Colocar un NPC (RLX.AddPed)", dev_scenario = "Escenario", dev_none = "Ninguno", dev_idle = "Quieto", dev_wander = "Pasea", dev_guard = "Vigila",
   dev_ped_go = "Colocar delante de mí", dev_ped_remove = "Quitar el más cercano", ped_spawned = "NPC {1} colocado (para todos, hasta que se quite).",
   dev_prop = "Colocar un objeto (RLX.AddProp)", dev_prop_hint = "Nombre del modelo, luego coloca el fantasma (rueda para girar, E para colocar).", dev_prop_go = "Colocar",
+  dev_objects_block = "Objetos vivos", dev_objects_none = "No hay ningún tipo de objeto definido (RLX.DefineObject).", dev_objects_count = "{1} {1|objeto|objetos}",
+  dev_object_goto = "Ir al más cercano", dev_object_remove = "Eliminar el objeto vivo más cercano", dev_rlx_objects = "Objetos vivos", object_removed = "Objeto {1} ({2}) eliminado.",
   dev_prop_remove = "Quitar el objeto más cercano", prop_placed = "Objeto {1} colocado.", nothing_near = "Nada lo bastante cerca.", removed = "{1} quitado.",
   dev_fx = "Efectos y mensajes (RLX.PlayEffect, RLX.ShowBigMessage)", dev_fx_go = "Reproducir delante de mí", dev_big_title = "Título", dev_big_text = "Texto", dev_big_go = "Mensaje grande para todos",
   dev_server = "Servidor", dev_vehicles = "Vehículos", dev_peds = "NPC", dev_objects = "Objetos", dev_rlx_props = "Props RLX", dev_rlx_peds = "NPC RLX",
