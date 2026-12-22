@@ -5,7 +5,7 @@ IS_SERVER = lsmp.onClient ~= nil
 Util = {}
 
 -- The version of RLX (server/main.lua: Core.version, lib/rlx.lua: RLX.LIB_VERSION).
-Util.VERSION = "0.32.0"
+Util.VERSION = "0.32.1"
 
 -- Translated text: L("paycheck", 120) -> "Paycheck received: 120 $."
 -- The server owner's text (locales/custom.lua) first, then the language, then
@@ -190,8 +190,11 @@ end
 -- A copy as a plain table { x, y, z } (floats), or nil.
 function Util.vec(v)
   if not Util.isVec(v) then return nil end
+  -- Finite numbers only: LS:MP refuses NaN and infinities in a position.
+  local x, y = Util.toNumber(v.x), Util.toNumber(v.y)
+  if not x or not y then return nil end
   local z = Util.toNumber(v.z) or 0.0
-  return { x = v.x + 0.0, y = v.y + 0.0, z = z + 0.0 }
+  return { x = x + 0.0, y = y + 0.0, z = z + 0.0 }
 end
 
 -- Distance between two positions {x,y,z} (Vector3 or table).

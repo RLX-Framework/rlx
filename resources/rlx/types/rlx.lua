@@ -965,6 +965,20 @@ function RLX.GetClosestPlayer(coords, maxDistance, exclude) end
 ---@return integer|nil, string? err
 function RLX.GetClosestVehicle(coords, maxDistance, dimension) end
 
+--- [client] The drawable to wear for { d, t, c, l }: the one of its collection, otherwise d. The drawable to wear for { d, t, c, l } on the local ped: the one of its collection, otherwise d.
+---@param kind? string
+---@param slot? integer
+---@param entry? any
+---@return any result, string? err
+function RLX.GetClothingDrawable(kind, slot, entry) end
+
+--- [client] { c, l } of a drawable on the local ped (kind: "component" or "prop"), or nil. { c = collection, l = local index } of a drawable on the local ped, or nil (LS:MP without clothing collections). kind: "component" or "prop".
+---@param kind? string
+---@param slot? integer
+---@param drawable? any
+---@return any result, string? err
+function RLX.GetClothingRef(kind, slot, drawable) end
+
 --- [client] The chat first runs the client command if it exists, otherwise it sends the line to the server. Another chat than rlx_chat does the same with RLX.RunCommand(line) (returns false if it is not a client command). The chat suggestions list both (RLX.GetCommands()).
 ---@return any result, string? err
 function RLX.GetCommands() end
@@ -1207,7 +1221,7 @@ function RLX.GetPeds(owner) end
 ---@return RLX.xPlayer|nil, string? err
 function RLX.GetPlayer(source) end
 
---- [server] The player's position; move them (server setter). { x, y, z, heading } of the player, or nil.
+--- [server] The player's position; move them anywhere on the map, their vehicle too with keepVehicle (lsmp.setPlayerWorldPosition). { x, y, z, heading } of the player, or nil.
 ---@param source integer
 ---@return RLX.Vec3|nil, string? err
 function RLX.GetPlayerCoords(source) end
@@ -2387,7 +2401,7 @@ function RLX.SetKey(name, id) end
 ---@return any result, string? err
 function RLX.SetOutfit(src, outfit) end
 
---- [server] The player's position; move them (server setter). Move a player. opts: heading, keepVehicle (with their vehicle), findGround.
+--- [server] The player's position; move them anywhere on the map, their vehicle too with keepVehicle (lsmp.setPlayerWorldPosition). Move a player. opts: heading, keepVehicle (with their vehicle), findGround.
 ---@param source integer
 ---@param coords? RLX.Vec3
 ---@param opts? table
@@ -2606,6 +2620,11 @@ function RLX.SpectatePlayer(watcher, target) end
 ---@param toPos? integer
 ---@return any result, string? err
 function RLX.SplitItem(slot, count, toPos) end
+
+--- [client] A copy with c and l added to every piece (components.cN, props.pN, hair.style), read on the local ped. Save it like this. rlx_skin does it before saving a skin. A skin or an outfit with { c, l } added to every piece, read on the local ped: save it like this, and it survives clothing packs added to the server later.
+---@param skinOrOutfit? any
+---@return any result, string? err
+function RLX.StampClothes(skinOrOutfit) end
 
 --- [server] Routes of checkpoints, passed as the SERVER sees them (server/routes.lua). RLX.StartRoute(source, def, fn) in lib/rlx.lua.
 ---@param source integer

@@ -289,6 +289,12 @@ F.setPlayerCoords = function(_, src, coords, opts)
   if not hooked then return false, why or E("refused") end
   pos = Util.vec(hooked.coords) or pos
   heading = Util.toNumber(hooked.heading) or heading
+  -- The move made for players (LS:MP): anywhere on the map, heading and vehicle included.
+  local move = Util.api("setPlayerWorldPosition")
+  if move and not opts.findGround then
+    local ok, done = pcall(move, id, pos, { heading = heading and ((heading + 0.0) % 360.0) or nil, keepVehicle = opts.keepVehicle == true })
+    if ok and done then return true end
+  end
   local set = Util.api("setEntityCoords")
   if set and not opts.findGround then
     local ok, done = pcall(set, ped, pos, { keepVehicle = opts.keepVehicle == true })
@@ -723,18 +729,29 @@ end
 -- Components 0-11 and prop anchors 0-12, as { drawable, texture } (also
 -- accepted: "c11" keys, { d = , t = } values, a drawable -1 for "no prop").
 -- Set by the server for everyone (LS:MP setters), or by the player's game.
+-- A clothing collection: a pack name, or its hash (0: the game's own clothes).
+local function collectionOf(c)
+  if type(c) == "string" and #c > 0 and #c <= 64 and c:match("^[%w_%-%.]+$") then return c end
+  local n = Util.toInt(c)
+  if n and n >= 0 and n <= 4294967295 then return n end
+  return nil
+end
+
 local function outfitList(t, max)
   local out = {}
   if type(t) ~= "table" then return out end
   for k, v in pairs(t) do
     local slot = Util.toInt(k) or Util.toInt(tostring(k):match("^[cp]?(%d+)$"))
-    local d, tex
+    local d, tex, c, l
     if type(v) == "table" then
       d, tex = Util.toInt(v[1] or v.d or v.drawable), Util.toInt(v[2] or v.t or v.texture) or 0
+      -- Its collection and its index inside it (RLX.StampClothes): they survive clothing packs added later.
+      c, l = collectionOf(v.c or v.collection), Util.toInt(v.l or v["local"])
+      if not c or not l or l < 0 or l > 254 then c, l = nil, nil end
     else
       d, tex = Util.toInt(v), 0
     end
-    if slot and slot >= 0 and slot <= max and d then out[#out + 1] = { slot = slot, d = d, t = tex } end
+    if slot and slot >= 0 and slot <= max and d then out[#out + 1] = { slot = slot, d = d, t = tex, c = c, l = l } end
   end
   table.sort(out, function(a, b) return a.slot < b.slot end)
   return out
@@ -744,10 +761,11 @@ end
 F.setOutfit = function(_, src, outfit)
   local ped, id = pedOf(src)
   if not ped or type(outfit) ~= "table" then return false end
-  -- The hook sees one form: { components = { c11 = { d, t } }, props = { p0 = { d, t } } }.
+  -- The hook sees one form: { components = { c11 = { d, t, c, l } }, props = { p0 = { d, t, c, l } } }
+  -- (c, l: the clothing collection and the index inside it, when known).
   local function keyed(list, prefix)
     local out = {}
-    for _, e in ipairs(list) do out[prefix .. e.slot] = { d = e.d, t = e.t } end
+    for _, e in ipairs(list) do out[prefix .. e.slot] = { d = e.d, t = e.t, c = e.c, l = e.l } end
     return out
   end
   outfit = { name = outfit.name, components = keyed(outfitList(outfit.components, 11), "c"), props = keyed(outfitList(outfit.props, 12), "p") }
@@ -756,18 +774,24 @@ F.setOutfit = function(_, src, outfit)
   if type(hooked.outfit) == "table" then outfit = hooked.outfit end
   local comps, props = outfitList(outfit.components, 11), outfitList(outfit.props, 12)
   local setC, setP, clearP = Util.api("setPedComponentVariation"), Util.api("setPedPropIndex"), Util.api("clearPedProp")
+  -- By collection when the piece has one: the player's game finds it whatever
+  -- order its clothing packs loaded in.
+  local setCC, setCP = Util.api("setPedCollectionComponentVariation"), Util.api("setPedCollectionPropIndex")
   local serverDone = setC ~= nil
   if setC then
     for _, c in ipairs(comps) do
-      local ok, done = pcall(setC, ped, c.slot, math.max(0, c.d), math.max(0, c.t))
+      local ok, done
+      if c.c ~= nil and setCC then ok, done = pcall(setCC, ped, c.slot, c.c, c.l, math.max(0, c.t)) end
+      if not ok or not done then ok, done = pcall(setC, ped, c.slot, math.max(0, c.d), math.max(0, c.t)) end
       if not ok or not done then serverDone = false end
     end
     for _, p in ipairs(props) do
       local ok, done
       if p.d < 0 then
         if clearP then ok, done = pcall(clearP, ped, p.slot) end
-      elseif setP then
-        ok, done = pcall(setP, ped, p.slot, p.d, math.max(0, p.t))
+      else
+        if p.c ~= nil and setCP then ok, done = pcall(setCP, ped, p.slot, p.c, p.l, math.max(0, p.t)) end
+        if (not ok or not done) and setP then ok, done = pcall(setP, ped, p.slot, p.d, math.max(0, p.t)) end
       end
       if not ok or not done then serverDone = false end
     end

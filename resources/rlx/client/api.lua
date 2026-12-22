@@ -390,16 +390,100 @@ lsmp.onCall("rlx:capture", function(opts)
   return { image = res.dataUrl, width = res.width, height = res.height }
 end)
 
+---------------------------------------------------------------------------
+-- Clothing collections (LS:MP): a piece of clothing is saved with its
+-- collection (a pack name or hash, 0 for the game's own clothes) and its
+-- index inside it. Unlike the drawable number, they do not move when the
+-- server adds clothing packs or loads them in another order.
+---------------------------------------------------------------------------
+
+local function lsmpFn(name)
+  local ok, f = pcall(function() return lsmp[name] end)
+  return ok and type(f) == "function" and f or nil
+end
+local function callFn(name, ...)
+  local f = lsmpFn(name)
+  if not f then return nil end
+  local ok, r = pcall(f, ...)
+  if ok and r ~= lsmp.null then return r end
+  return nil
+end
+
+-- Where a drawable comes from: { c = collection, l = local index }, or nil.
+-- kind: "component" (slots 0 to 11) or "prop" (anchors 0 to 11).
+function ClientAPI.clothingRef(kind, slot, drawable, ped)
+  slot, drawable = Util.toInt(slot), Util.toInt(drawable)
+  if not slot or not drawable or drawable < 0 then return nil end
+  ped = ped or playerPedId()
+  local isProp = kind == "prop"
+  local l = callFn(isProp and "getPedPropLocalIndex" or "getPedDrawableLocalIndex", ped, slot, drawable)
+  if Util.toInt(l) == nil then return nil end
+  local c = callFn(isProp and "getPedPropCollectionName" or "getPedDrawableCollectionName", ped, slot, drawable)
+  if type(c) ~= "string" or c == "" then
+    c = callFn(isProp and "getPedPropCollectionHash" or "getPedDrawableCollectionHash", ped, slot, drawable)
+    if Util.toInt(c) == nil then return nil end
+  end
+  return { c = c, l = Util.toInt(l) }
+end
+
+-- The drawable to put on this ped for an entry { d, t, c, l }: the one of its
+-- collection when the game knows it, otherwise d.
+function ClientAPI.clothingDrawable(kind, slot, entry, ped)
+  if type(entry) ~= "table" then return nil end
+  local d = Util.toInt(entry.d)
+  if entry.c == nil or Util.toInt(entry.l) == nil then return d end
+  ped = ped or playerPedId()
+  local isProp = kind == "prop"
+  local g = callFn(isProp and "getPedPropGlobalIndex" or "getPedDrawableGlobalIndex", ped, Util.toInt(slot), entry.c, Util.toInt(entry.l))
+  return Util.toInt(g) or d
+end
+
+-- Adds { c, l } to every piece of a skin or an outfit (components.cN, props.pN,
+-- hair.style), from the drawables worn on this ped. A copy.
+function ClientAPI.stampClothes(set, ped)
+  if type(set) ~= "table" then return set end
+  local out = Util.deepCopy(set)
+  ped = ped or playerPedId()
+  for _, part in ipairs({ { "components", "c", "component" }, { "props", "p", "prop" } }) do
+    local t = out[part[1]]
+    if type(t) == "table" then
+      for key, x in pairs(t) do
+        local slot = type(key) == "string" and Util.toInt(key:match("^" .. part[2] .. "(%d+)$"))
+        if slot and type(x) == "table" then
+          local ref = ClientAPI.clothingRef(part[3], slot, x.d, ped)
+          x.c, x.l = ref and ref.c or nil, ref and ref.l or nil
+        end
+      end
+    end
+  end
+  if type(out.hair) == "table" and Util.toInt(out.hair.style) then
+    local ref = ClientAPI.clothingRef("component", 2, out.hair.style, ped)
+    out.hair.c, out.hair.l = ref and ref.c or nil, ref and ref.l or nil
+  end
+  return out
+end
+
+-- { c = collection, l = local index } of a drawable on the local ped, or nil
+-- (LS:MP without clothing collections). kind: "component" or "prop".
+F.getClothingRef = function(_, kind, slot, drawable) return ClientAPI.clothingRef(kind, slot, drawable) end
+-- The drawable to wear for { d, t, c, l } on the local ped: the one of its collection, otherwise d.
+F.getClothingDrawable = function(_, kind, slot, entry) return ClientAPI.clothingDrawable(kind, slot, entry) end
+-- A skin or an outfit with { c, l } added to every piece, read on the local ped: save it like this,
+-- and it survives clothing packs added to the server later.
+F.stampClothes = function(_, set) return ClientAPI.stampClothes(set) end
+
 -- RLX.SetOutfit when the server could not dress the ped itself: lists of
--- { slot, d, t } (drawable -1 on a prop: no prop).
+-- { slot, d, t, c, l } (drawable -1 on a prop: no prop).
 lsmp.onServer("rlx:outfit", function(o)
   if type(o) ~= "table" then return end
   local ped = playerPedId()
   for _, c in ipairs(o.components or {}) do
-    pcall(setPedComponentVariation, ped, c.slot, math.max(0, c.d), math.max(0, c.t or 0), 0)
+    local d = ClientAPI.clothingDrawable("component", c.slot, c, ped) or 0
+    pcall(setPedComponentVariation, ped, c.slot, math.max(0, d), math.max(0, c.t or 0), 0)
   end
   for _, p in ipairs(o.props or {}) do
-    if p.d < 0 then pcall(clearPedProp, ped, p.slot) else pcall(setPedPropIndex, ped, p.slot, p.d, p.t or 0, true) end
+    local d = p.d < 0 and -1 or (ClientAPI.clothingDrawable("prop", p.slot, p, ped) or p.d)
+    if d < 0 then pcall(clearPedProp, ped, p.slot) else pcall(setPedPropIndex, ped, p.slot, d, p.t or 0, true) end
   end
 end)
 

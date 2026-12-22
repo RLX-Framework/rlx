@@ -308,6 +308,10 @@ interface RLXLib {
   /** [server and client] netId or nil. playerId, distance / list / netId. */
   GetClosestVehicle(coords: RLX.Vec3, maxDistance?: number, dimension?: number): Promise<number | null>;
   GetClosestVehicle(maxDistance?: number): Promise<any>;
+  /** [client] The drawable to wear for { d, t, c, l }: the one of its collection, otherwise d. The drawable to wear for { d, t, c, l } on the local ped: the one of its collection, otherwise d. */
+  GetClothingDrawable(kind?: string, slot?: number, entry?: any): Promise<any>;
+  /** [client] { c, l } of a drawable on the local ped (kind: "component" or "prop"), or nil. { c = collection, l = local index } of a drawable on the local ped, or nil (LS:MP without clothing collections). kind: "component" or "prop". */
+  GetClothingRef(kind?: string, slot?: number, drawable?: any): Promise<any>;
   /** [client] The chat first runs the client command if it exists, otherwise it sends the line to the server. Another chat than rlx_chat does the same with RLX.RunCommand(line) (returns false if it is not a client command). The chat suggestions list both (RLX.GetCommands()). */
   GetCommands(): Promise<any>;
   /** [server and client] For facade resources. A Config value (copy). getConfig(): the whole config. */
@@ -405,7 +409,7 @@ interface RLXLib {
   GetPeds(owner?: any): Promise<any>;
   /** [server] The xPlayer, or nil if the player has not chosen a character. The loaded player (character chosen), or nil. */
   GetPlayer(source: number): Promise<RLX.xPlayer | null>;
-  /** [server] The player's position; move them (server setter). { x, y, z, heading } of the player, or nil. */
+  /** [server] The player's position; move them anywhere on the map, their vehicle too with keepVehicle (lsmp.setPlayerWorldPosition). { x, y, z, heading } of the player, or nil. */
   GetPlayerCoords(source: number): Promise<RLX.Vec3 | null>;
   /** [server] Characters in game. */
   GetPlayerCount(): Promise<number>;
@@ -812,7 +816,7 @@ interface RLXLib {
   SetKey(name: string, id?: any): Promise<any>;
   /** [server] Dresses a player: { components, props }. */
   SetOutfit(src: number, outfit?: Record<string, any>): Promise<any>;
-  /** [server] The player's position; move them (server setter). Move a player. opts: heading, keepVehicle (with their vehicle), findGround. */
+  /** [server] The player's position; move them anywhere on the map, their vehicle too with keepVehicle (lsmp.setPlayerWorldPosition). Move a player. opts: heading, keepVehicle (with their vehicle), findGround. */
   SetPlayerCoords(source: number, coords?: RLX.Vec3, opts?: Record<string, any>): Promise<any>;
   /** [server] withVehicle (default true): the vehicle they drive follows them. withVehicle (default true): the vehicle they drive goes with them. */
   SetPlayerInstance(src: number, id?: any, withVehicle?: boolean): Promise<any>;
@@ -883,6 +887,8 @@ interface RLXLib {
   SpectatePlayer(watcher?: any, target?: number): Promise<any>;
   /** [client] Splits a stack of the local player's inventory: (slot, count, toPos). */
   SplitItem(slot?: number, count?: number, toPos?: number): Promise<any>;
+  /** [client] A copy with c and l added to every piece (components.cN, props.pN, hair.style), read on the local ped. Save it like this. rlx_skin does it before saving a skin. A skin or an outfit with { c, l } added to every piece, read on the local ped: save it like this, and it survives clothing packs added to the server later. */
+  StampClothes(skinOrOutfit?: any): Promise<any>;
   /** [server] Routes of checkpoints, passed as the SERVER sees them (server/routes.lua). RLX.StartRoute(source, def, fn) in lib/rlx.lua. */
   StartRoute(source: number, def?: Record<string, any>, fn?: (...args: any[]) => any): Promise<any>;
   /** [client] Stashes. */
