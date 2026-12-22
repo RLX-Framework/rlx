@@ -87,7 +87,7 @@
   }
 
   const base = {
-    LIB_VERSION: '0.32.0',
+    LIB_VERSION: '0.32.1',
     Request: request,
     Call: call,
     GetLastError: () => lastError,

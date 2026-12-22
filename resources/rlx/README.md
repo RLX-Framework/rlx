@@ -365,7 +365,7 @@ if not RLX.Require("0.32.0") then return end          -- an older RLX: said in t
 if RLX.HasFunction("CreateReport") then                 -- a function of a newer RLX
   RLX.CreateReport(source, { message = "..." })
 else
-  -- something else on an older server
+  -- something else, without tickets
 end
 ```
 
@@ -397,6 +397,7 @@ Old names still answered: `setCoords` (`SetPlayerCoords`), `setInvincible` (`Set
 - **Game deletions (client).** `deleteEntity`, `deleteObject`, `removeBlip` and the `set…AsNoLongerNeeded` natives take the handle as a plain argument, `deleteEntity(handle)`, and only act on what the calling resource created.
 - **Tables given to LS:MP.** `lsmp` functions read a table as it is: a field that only a metatable's `__index` gives counts as absent. Pass plain `{ x = …, y = …, z = … }` tables.
 - **Proximity queries.** Go through `RLX.GetClosestVehicle`, `RLX.GetEntitiesInRadius` and `RLX.IsSpotFree` rather than `lsmp.getClosestEntity` and `lsmp.getEntitiesInRadius`: they take any position form and keep working when LS:MP changes them.
+- **Reading a vehicle on the server.** Since LS:MP 0.7.7 the server reads what the players' games report about a vehicle: `lsmp.getVehicleProperties` (colours, window tint, plate style), `lsmp.getVehicleMods`, `lsmp.getVehicleMod(vehicle, slot)`, `lsmp.getVehicleNumberPlateText`. They return `nil` while no player is near the vehicle. This comes from a player's game, which a cheater controls: never use it to decide who owns a vehicle. `RLX.GetVehiclePlate` returns the plate RLX gave the vehicle (meta `rlx:plate`), set by the server: keys, garages and trunks rely on it.
 - **The player's vehicle (client).** Under LS:MP, `getVehiclePedIsIn(ped, false)` also returns the **last** vehicle, even on foot. Check `isPedInAnyVehicle(ped, false)` first, or use `RLX.GetCurrentVehicle()`.
 - **Picker types.** `lsmp.selection` may report a vehicle as `"object"` and a map object without a type: ask the game (`getEntityType`, `isModelAVehicle`), as `rlx_target` does.
 - **Minimap.** GTA draws it in a 16:9 zone in the center of the screen, even on ultrawide, and neither GTA nor LS:MP can move it. The RLX HUD aligns itself on it.
@@ -490,7 +491,7 @@ All these functions come from `lib/rlx.lua`. A function that fails returns `nil`
 | `RLX.Cooldown(source, key, ms)` · `RLX.ResetCooldown(source, key)` | Anti-spam: `true`, or `false` and the remaining time (source `nil`: for the whole server). |
 | `RLX.Notify(source, text, kind, ms)` · `RLX.NotifyAll(text, kind, ms, job)` | `kind`: `info`, `success`, `error`, `warning`. |
 | `RLX.NotifyJob(job, text, kind, onDutyOnly, ms)` | Alerts a job (911 call, EMS); returns how many players were told. |
-| `RLX.GetPlayerCoords(source)` · `RLX.SetPlayerCoords(source, coords, { heading, keepVehicle, findGround })` | The player's position; move them (server setter). |
+| `RLX.GetPlayerCoords(source)` · `RLX.SetPlayerCoords(source, coords, { heading, keepVehicle, findGround })` | The player's position; move them anywhere on the map, their vehicle too with `keepVehicle` (`lsmp.setPlayerWorldPosition`). |
 | `RLX.FreezePlayer(source, yes)` · `RLX.SetPlayerInvincible(source, yes)` | No more control (cuffed, cutscene); invincible. |
 | `RLX.PlayPlayerAnim(source, dict, clip, { flag, duration })` · `RLX.StopPlayerAnim(source)` | Animation decided by the server (handcuffs, frisk). |
 | `RLX.GetClock()` · `RLX.SetClock({ hours, minutes, paused, msPerGameMinute })` · `RLX.SetClock(nil)` | Game time for everyone (like `/time`, kept across restarts). |
@@ -685,7 +686,7 @@ end)
 | `revive` · `logout` | `source` |
 | `teleport` | `source, coords, heading` (changeable: `coords`, `heading`; `RLX.SetPlayerCoords`) |
 | `setInstance` | `source, dimension, withVehicle` (`dimension` 0: the normal world) |
-| `setSkin` · `setOutfit` | `source, skin` · `source, outfit` (changeable; the outfit always comes as `{ components = { c11 = { d, t } }, props = { p0 = { d, t } } }`) |
+| `setSkin` · `setOutfit` | `source, skin` · `source, outfit` (changeable; the outfit always comes as `{ components = { c11 = { d, t, c, l } }, props = { p0 = { d, t, c, l } } }`, `c` and `l` when the piece has a collection) |
 | `setName` | `source, firstname, lastname, oldFirstname, oldLastname` (changeable: `firstname`, `lastname`) |
 | `setStatus` | `source, status, value, old` (changeable: `value`; not called by the decay over time) |
 | `runCommand` | `source, command, line`: a command typed by a player in the chat (blocking = refused, the player sees the reason) |
@@ -937,6 +938,21 @@ local image, err = RLX.CapturePlayerView(source, { width = 960, height = 540, qu
 ```
 
 - `SetOutfit` uses the LS:MP server setters (`lsmp.setPedComponentVariation`, `setPedPropIndex`): the clothes are on the ped for everyone, even if the player's game misses an event.
+
+**Clothes that survive clothing packs.** A drawable number (`55`) depends on the clothing packs the server streams and the order they load in: add a pack, and saved clothes can turn into other ones. Each piece can also carry its **collection** (`c`: the pack name, or its hash; `0` for the game's own clothes) and its index inside it (`l`, 0 to 254). These do not move. RLX uses them first, wherever a piece is put on a ped:
+
+```lua
+-- A uniform from an added pack: found again even if other packs move it.
+RLX.SetOutfit(source, { components = { c11 = { d = 412, t = 0, c = "mp_m_police_pack", l = 3 } } })
+```
+
+| Function (client) | Returns |
+| --- | --- |
+| `RLX.StampClothes(skinOrOutfit)` | A copy with `c` and `l` added to every piece (`components.cN`, `props.pN`, `hair.style`), read on the local ped. Save it like this. `rlx_skin` does it before saving a skin. |
+| `RLX.GetClothingRef(kind, slot, drawable)` | `{ c, l }` of a drawable on the local ped (`kind`: `"component"` or `"prop"`), or `nil`. |
+| `RLX.GetClothingDrawable(kind, slot, entry)` | The drawable to wear for `{ d, t, c, l }`: the one of its collection, otherwise `d`. |
+
+A piece without `c` and `l` works as before, by its number. Drawable numbers go up to 65535 with packs.
 - Participants of a scene: `source` (a player) or `netId`, `dict`, `clip`, `blendIn`, `blendOut`, `flags`, `offset`; 1 to 8, within 50 m. `rlx_police` cuffs with one.
 - `CapturePlayerView` takes a few frames plus the upload: call it from a thread. `rlx_admin` uses it (*See their game*, permission `rlx.admin.screen`).
 - Also: `RLX.GetLocale()` on the server (`Config.Locale`).

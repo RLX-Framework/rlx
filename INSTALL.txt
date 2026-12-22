@@ -1,4 +1,4 @@
-RLX 0.32.0, a free RP framework for LS:MP
+RLX 0.32.1, a free RP framework for LS:MP
 ===========================================================
 
 0. An LS:MP server 0.7.1 or later (the resources load the library that rlx
@@ -17,7 +17,7 @@ RLX 0.32.0, a free RP framework for LS:MP
      database). Merge resources.json.example into yours.
 
 4. Start the server. The console must say:
-     [RLX] framework 0.32.0 loaded
+     [RLX] framework 0.32.1 loaded
      [RLX] database ready
      [RLX] synchronous bridge OK: ... resource(s) connected
 

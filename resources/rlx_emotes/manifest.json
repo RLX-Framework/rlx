@@ -2,7 +2,7 @@
   "title": "RLX Emotes",
   "description": "Emotes (/emotes, /e <name>), walk styles kept with the character (/walk), hands up (X), crouch (Ctrl), fall down (G or /ragdoll).",
   "author": "RLX",
-  "version": "0.32.0",
+  "version": "0.32.1",
   "dependencies": "rlx",
   "capabilities": [],
   "shared_scripts": ["@rlx/lib/rlx.lua", "locales/*.lua", "shared/config.lua"],

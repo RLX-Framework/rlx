@@ -21,7 +21,7 @@
 
 RLX = RLX or {}
 -- The version of RLX this copy comes from (numbers 1 to 12 before 0.14.0).
-RLX.LIB_VERSION = "0.32.0"
+RLX.LIB_VERSION = "0.32.1"
 
 local RES = lsmp.getResourceName()
 local SERVER = lsmp.onClient ~= nil

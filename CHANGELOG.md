@@ -1,5 +1,24 @@
 # Changelog
 
+## RLX 0.32.1: clothing collections and the bigger map
+
+**For your resources:** nothing to change. A piece of clothing without a collection works as before.
+
+**Clothes that survive clothing packs**
+- A piece of clothing can carry its collection (the pack it comes from) and its index inside it. Unlike the drawable number, they do not move when the server adds clothing packs or loads them in another order: saved skins and uniforms keep their clothes.
+- `rlx_skin` saves every skin with its collections, and finds each piece by them when it puts the skin back on.
+- `RLX.SetOutfit` dresses by collection when a piece has one (`{ d, t, c, l }`); the `setOutfit` hook sees `c` and `l`.
+- For developers (client): `RLX.StampClothes`, `RLX.GetClothingRef`, `RLX.GetClothingDrawable`.
+- Fix: `rlx_skin` brought drawable numbers above 1000 back to 1000; with clothing packs they go up to 65535.
+
+**A bigger map**
+- `RLX.SetPlayerCoords` moves players with LS:MP's own player move: anywhere on the map, heading and vehicle included.
+- A position that is not a finite number is refused.
+
+**LS:MP update**
+- Ready for the latest LS:MP server and client (new network protocol): update your server through LSAdmin so players can connect.
+- Documentation: the server functions that read a vehicle (`lsmp.getVehicleProperties`, `lsmp.getVehicleMods`, `lsmp.getVehicleNumberPlateText`) report what a player's game says, and why keys, garages and trunks keep relying on the plate RLX gives (`RLX.GetVehiclePlate`).
+
 ## RLX 0.32.0: languages, tickets and snow
 
 **For your resources:** nothing to change. Every resource written for 0.31 runs as it is.
