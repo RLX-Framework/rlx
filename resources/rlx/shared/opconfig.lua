@@ -77,7 +77,9 @@ function OpConfig.apply(key, value)
   end
   local v = convert(value, base)
   if v == nil then
-    OpConfig.refused[key] = ("expects a %s, got %s"):format(type(base), tostring(value))
+    -- The value of a secret is never repeated, even when it is wrong.
+    OpConfig.refused[key] = isSecret(key) and ("expects a %s"):format(type(base))
+      or ("expects a %s, got %s"):format(type(base), tostring(value))
     return false, OpConfig.refused[key]
   end
   t[leaf] = v
@@ -121,11 +123,21 @@ lsmp.on("configChange", function(key, value, previous)
   if previous == lsmp.null then previous = nil end
   if type(key) ~= "string" then return end
   local ok = OpConfig.apply(key, value)
-  if not ok then return end
+  if not ok then
+    -- An RLX setting with a wrong value: said at once (another resource's key stays silent).
+    if OpConfig.refused[key] then
+      lsmp.log("[RLX] setting " .. key .. " refused: " .. OpConfig.refused[key] .. " (the current value stays)")
+    end
+    return
+  end
   -- A secret (server.*) is never shown nor sent to the other resources.
   local secret = isSecret(key)
   local shown, sentValue, sentPrevious = tostring(value), value, previous
   if secret then shown, sentValue, sentPrevious = "(hidden)", nil, nil end
-  lsmp.log("[RLX] setting " .. key .. " = " .. shown .. " (from LS:MP)")
+  if value == nil then
+    lsmp.log("[RLX] setting " .. key .. " removed in LS:MP: back to the value of the files")
+  else
+    lsmp.log("[RLX] setting " .. key .. " = " .. shown .. " (from LS:MP)")
+  end
   lsmp.emit("rlx:configChanged", key, sentValue, sentPrevious)
 end)

@@ -1,5 +1,11 @@
 # Changelog
 
+## Next version
+
+**Settings from LSAdmin**
+- A setting refused while the server runs (wrong type) is said at once in the console; removing a setting in LSAdmin says that the value of the files is back.
+- The value of a refused secret (`server.*`) is never repeated, not even in `rlx doctor`.
+
 ## RLX 0.33.1: settings from LSAdmin
 
 **For your resources:** nothing to change.
