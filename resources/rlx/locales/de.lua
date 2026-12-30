@@ -291,6 +291,7 @@ Locales.de = {
   transfer_self = "Du kannst dir selbst kein Geld überweisen.",
   -- Läden
   shop_unknown = "Dieser Laden ist geschlossen.", shop_no_item = "Dieser Laden hat das nicht.", shop_denied = "Dieser Laden ist nicht für dich.",
+  shop_price_changed = "Der Preis hat sich gerade geändert: schau noch einmal.",
   shop_license = "Du brauchst eine Lizenz: {1}.", shop_too_far = "Du bist zu weit vom Laden entfernt.", shop_payment = "Diese Zahlungsart wird hier nicht akzeptiert.",
   shop_stock = "Ausverkauft.", shop_too_heavy = "So viel kannst du nicht tragen.", shop_no_cash = "Der Laden kann dich gerade nicht bezahlen.",
   shop_left = "Noch {1}", shop_nothing_to_sell = "Du hast nichts, was dieser Laden kauft.", shop_sell_subtitle = "Was sie dir abkaufen",

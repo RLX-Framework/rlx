@@ -165,6 +165,7 @@
     menuStack = [opts || {}];
     menuSel = firstEnabled((opts && opts.items) || []);
     $('menu').classList.toggle('keys', !!(opts && opts.keepInput));
+    $('menu').dataset.keys = texts.ui_menu_keys || '';
     $('menu').classList.remove('hidden');
     renderMenu();
     return p;

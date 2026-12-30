@@ -291,6 +291,7 @@ Locales.pt = {
   transfer_self = "Você não pode transferir dinheiro para si mesmo.",
   -- Lojas
   shop_unknown = "Esta loja está fechada.", shop_no_item = "Esta loja não tem isso.", shop_denied = "Esta loja não é para você.",
+  shop_price_changed = "O preço acabou de mudar: veja de novo.",
   shop_license = "Você precisa de uma licença: {1}.", shop_too_far = "Você está longe demais da loja.", shop_payment = "Este pagamento não é aceito aqui.",
   shop_stock = "Esgotado.", shop_too_heavy = "Você não consegue carregar tudo isso.", shop_no_cash = "A loja não pode te pagar agora.",
   shop_left = "Restam {1}", shop_nothing_to_sell = "Você não tem nada que esta loja compre.", shop_sell_subtitle = "O que eles compram de você",

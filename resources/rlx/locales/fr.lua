@@ -291,6 +291,7 @@ Locales.fr = {
   transfer_self = "Vous ne pouvez pas vous faire un virement à vous-même.",
   -- Magasins
   shop_unknown = "Ce magasin est fermé.", shop_no_item = "Ce magasin n'a pas cela.", shop_denied = "Ce magasin ne vous est pas ouvert.",
+  shop_price_changed = "Le prix vient de changer : regardez à nouveau.",
   shop_license = "Il vous faut un permis : {1}.", shop_too_far = "Vous êtes trop loin du magasin.", shop_payment = "Ce moyen de paiement n'est pas accepté ici.",
   shop_stock = "Rupture de stock.", shop_too_heavy = "Vous ne pouvez pas porter autant.", shop_no_cash = "Le magasin ne peut pas vous payer pour l'instant.",
   shop_left = "reste {1}", shop_nothing_to_sell = "Vous n'avez rien que ce magasin achète.", shop_sell_subtitle = "Ce qu'ils vous achètent",

@@ -248,6 +248,16 @@ end
 -- The window: a menu of the items, then the quantity and the payment.
 ---------------------------------------------------------------------------
 
+-- The price of an entry changed since the player read it (LSAdmin, a resource
+-- that registers the shop again): said, and nothing is paid.
+local function sameOffer(P, s, it)
+  local now = Shops.list[s.id]
+  local e = now and entry(now, it.name)
+  if not e or e.price == it.price then return true end -- gone: buy and sell say it
+  P:showNotification(L("shop_price_changed"), "error")
+  return false
+end
+
 local function ui(src, kind, opts)
   local res, err = lsmp.callClient(src, { name = "rlx:ui", timeoutMs = 300000 }, kind, opts)
   if err or res == lsmp.null then return nil end
@@ -295,6 +305,7 @@ function Shops.open(src, id)
     local a = ui(src, "input", { title = label, submit = L("shop_sell"),
       fields = { { name = "count", label = L("shop_quantity"), type = "number", default = have, min = 1, max = math.min(have, s.maxPerPurchase), required = true } } })
     if not a then return false end
+    if not sameOffer(P, s, it) then return false, L("shop_price_changed") end
     local okS, res = Shops.sell(src, s.id, it.name, a.count)
     if okS then P:showNotification(L("shop_sold", Util.toInt(a.count) or 1, label, money(res)), "success")
     else P:showNotification(res, "error") end
@@ -316,6 +327,7 @@ function Shops.open(src, id)
     account = a.account or account
   end
   if count < 1 or count > s.maxPerPurchase then return false, E("invalid_amount") end
+  if not sameOffer(P, s, it) then return false, L("shop_price_changed") end
   local okB, res = Shops.buy(src, s.id, it.name, count, account)
   if okB then P:showNotification(L("shop_bought", count, label, money(res)), "success")
   else P:showNotification(res, "error") end

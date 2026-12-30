@@ -291,6 +291,7 @@ Locales.en = {
   transfer_self = "You cannot transfer money to yourself.",
   -- Shops
   shop_unknown = "This shop is closed.", shop_no_item = "This shop does not have that.", shop_denied = "This shop is not for you.",
+  shop_price_changed = "The price just changed: look again.",
   shop_license = "You need a license: {1}.", shop_too_far = "You are too far from the shop.", shop_payment = "This payment is not accepted here.",
   shop_stock = "Out of stock.", shop_too_heavy = "You cannot carry that much.", shop_no_cash = "The shop cannot pay you right now.",
   shop_left = "{1} left", shop_nothing_to_sell = "You have nothing this shop buys.", shop_sell_subtitle = "What they buy from you",
