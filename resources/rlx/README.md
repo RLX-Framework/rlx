@@ -141,6 +141,33 @@ Each resource already declares the LS:MP capabilities it needs (kicking, the clo
 
 Jobs, items, accounts, statuses, licenses, companies and stashes can also be added while the server runs, by any resource ([Registries](#registries-while-running-from-any-resource)).
 
+### Settings from LSAdmin
+
+Any setting of `rlx/shared/config.lua` and `rlx/server/config.lua` can also be given through LS:MP: in the admin panel (LSAdmin), with the console command `config set`, in `server.cfg` or in the `config` of `rlx` in `resources.json`. They replace the values of RLX's files without editing them, so an update of RLX never erases them, and a change saved in LSAdmin applies at once.
+
+| Setting | Changes |
+| --- | --- |
+| `Locale` | `Config.Locale` |
+| `Seasons.layer` · `Reports.cooldown` | `Config.Seasons.layer` · `Config.Reports.cooldown` (a dot for each level) |
+| `server.database.password` · `server.webhooks.reports` | `ServerConfig.database.password` · `ServerConfig.webhooks.reports` (server only) |
+
+```json
+"rlx": {
+  "enabled": true, "sandbox": false,
+  "config": {
+    "Locale": { "value": "fr", "replicated": true },
+    "Reports.cooldown": 30,
+    "server.database.password": "my password"
+  }
+}
+```
+
+- A value written `{ "value": ..., "replicated": true }` (or `ReplicatedConfig.<key>` in `server.cfg`) is also sent to the players: use it for the settings the players' games use too, such as `Locale`. A plain value stays on the server.
+- **Never send a `server.*` setting to the players**: keep it plain (server only). With the database password there, `rlx/server/config.lua` can keep `CHANGE_ME` and the resource folder holds no secret.
+- Only settings that exist are changed, with the same type: `"30"` becomes the number `30` for a number. A whole table or list cannot be replaced: set its fields one by one. `rlx doctor` lists the settings taken from LS:MP and the ones refused (with why); secrets are never shown.
+- A change saved in LSAdmin applies at once and sends the local event `rlx:configChanged` (`key, value, previous`; nothing for a `server.*` setting). The settings RLX reads only at start (`Modules`, the database) take effect at the next start.
+- Your own resources read their settings the same way, with `lsmp.config.getString`, `getNumber`, `getBoolean` and the `configChange` event of LS:MP.
+
 ---
 
 ## Modules
@@ -1494,7 +1521,7 @@ RLX.SetVehicleLocked(netId, true, source)             -- source (optional): who 
 RLX.IsVehicleLocked(netId)
 ```
 
-Hook `lockVehicle` (`source, netId, plate, locked`): return `false` to refuse (an alarm, a broken lock). Events `rlx:vehicleKeysChanged` (`source, plate, has`), `rlx:vehicleLockChanged` (`netId, plate, locked, source`). `rlx_vehiclekeys` adds the L key, the targeting options, the remote, `/givekeys` (hands your key to the closest player) and lockpicking on top of it.
+The lock is kept by the LS:MP server for the vehicle's whole life (`lsmp.setVehicleLockState`): it stays locked when it streams out and back, or when another player drives it. Hook `lockVehicle` (`source, netId, plate, locked`): return `false` to refuse (an alarm, a broken lock). Events `rlx:vehicleKeysChanged` (`source, plate, has`), `rlx:vehicleLockChanged` (`netId, plate, locked, source`). `rlx_vehiclekeys` adds the L key, the targeting options, the remote, `/givekeys` (hands your key to the closest player) and lockpicking on top of it.
 
 ---
 

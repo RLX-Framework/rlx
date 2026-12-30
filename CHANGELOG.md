@@ -1,5 +1,20 @@
 # Changelog
 
+## RLX 0.33.1: settings from LSAdmin
+
+**For your resources:** nothing to change.
+
+**Settings from LSAdmin**
+- Every setting of RLX can be given through LS:MP: in LSAdmin, with `config set`, in `server.cfg` or in `resources.json` (`"Locale"`, `"Seasons.layer"`, `"server.database.password"`...). They replace the values of RLX's files without editing them: updates never erase them, and a change saved in LSAdmin applies at once.
+- The database password can live there: `rlx/server/config.lua` keeps `CHANGE_ME`, the resource folder holds no secret.
+- `rlx doctor` lists the settings taken from LS:MP and the ones refused; secrets are never shown. Event `rlx:configChanged` for live changes.
+
+**Vehicles**
+- Locks are kept by the LS:MP server for the vehicle's whole life: a locked vehicle stays locked when it streams out and back or when another player drives it.
+
+**LS:MP update**
+- Ready for the latest LS:MP server and client. Update your server through LSAdmin so players can connect.
+
 ## RLX 0.33.0: living objects
 
 **For your resources:** nothing to change.
