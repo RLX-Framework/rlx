@@ -141,6 +141,20 @@ function CarKeys.list(src)
   return out
 end
 
+-- The lock of the game: the lock mode kept by the server for the vehicle's
+-- whole life (LS:MP setVehicleLockState: it survives streaming and a change of
+-- driver), otherwise the order sent to the player who simulates it.
+function CarKeys.applyLock(netId, locked)
+  local keep = Util.api("setVehicleLockState")
+  if keep then
+    local ok, done = pcall(keep, netId, locked and 2 or 1)
+    if ok and done then return true end
+  end
+  local set = Util.api("setVehicleDoorsLocked")
+  if set then pcall(set, netId, locked and 2 or 1) end
+  return set ~= nil
+end
+
 function CarKeys.isLocked(netId)
   netId = Util.toInt(netId)
   return netId ~= nil and lsmp.entityExists(netId) and lsmp.getEntityMeta(netId, "rlx:locked") == true
@@ -155,9 +169,7 @@ function CarKeys.setLocked(netId, locked, src)
   local data, why = Hooks.run("lockVehicle", { source = Util.toInt(src), netId = netId, plate = plate, locked = locked }, { "netId", "plate", "locked" })
   if not data then return false, why or E("refused") end
   lsmp.setEntityMeta(netId, "rlx:locked", locked or nil)
-  -- LS:MP 0.6.9+: the server locks it too (applied by the player who simulates it).
-  local set = Util.api("setVehicleDoorsLocked")
-  if set then pcall(set, netId, locked and 2 or 1) end
+  CarKeys.applyLock(netId, locked)
   lsmp.emit("rlx:vehicleLockChanged", netId, plate, locked, Util.toInt(src))
   return true
 end

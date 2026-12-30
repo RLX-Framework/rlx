@@ -446,7 +446,7 @@ local function respawnAt(v, place)
     if lsmp.entityExists(netId) and Vehicles.spawned[v.plate] == netId then pcall(lsmp.setEntityMeta, netId, "rlx:restore", nil) end
   end, 120000)
   if place.locked ~= nil then pcall(lsmp.setEntityMeta, netId, "rlx:locked", place.locked) end
-  pcall(function() if Util.api("setVehicleDoorsLocked") and place.locked == true then lsmp.setVehicleDoorsLocked(netId, 2) end end)
+  if place.locked == true and CarKeys and CarKeys.applyLock then CarKeys.applyLock(netId, true) end
   Vehicles.spawned[v.plate] = netId
   Vehicles.places[v.plate] = place
   lsmp.emit("rlx:vehicleSpawned", v.plate, netId, v.owner)
