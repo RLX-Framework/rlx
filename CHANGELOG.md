@@ -2,9 +2,24 @@
 
 ## Next version
 
-**Settings from LSAdmin**
-- A setting refused while the server runs (wrong type) is said at once in the console; removing a setting in LSAdmin says that the value of the files is back.
-- The value of a refused secret (`server.*`) is never repeated, not even in `rlx doctor`.
+**For your resources:** nothing to change.
+
+**Lists from LSAdmin**
+- Items, jobs, gangs, licenses, statuses and accounts can be added or changed from LSAdmin, as JSON (`Items.churro`, `Items.bread.weight`, `Jobs.taxi`, `Accounts.bank.starting`). They are registered again and sent to the players at once; removing the setting puts back what was there.
+- Players in game follow a registry change at once, from a setting or from a resource (`RLX.RegisterJob`, `RLX.RegisterItem`...): the name and salary of their job or gang, the names and weights in their inventory, a new account or status.
+- `/removeitem` also takes away an item that no longer exists.
+- Any table of the configuration takes a JSON object (completed field by field) or a JSON list (replaced whole). An entry of a list is found by its id or name; a plain text replaces a name in several languages.
+- `RLX.UseConfig(tables, onChange)` gives the same to every resource, in Lua and JavaScript: its own settings from LSAdmin laid over its tables, live. `rlx_shops` uses it: shops, items and prices from LSAdmin.
+- A setting refused while the server runs is said at once in the console and the value before stays. The value of a refused secret (`server.*`) is never repeated, not even in `rlx doctor`, which now also lists the settings of each resource.
+
+**Where RLX's time goes**
+- `rlx profile`: for each resource, its calls to RLX function by function, the time its hooks add to the actions, its wait for the database, the slowest queries and the requests of the players. `rlx profile <resource>`, `rlx profile reset`.
+- `RLX.GetProfile(resource?)` and `RLX.ResetProfile()` for your own dashboards; the staff panel (F9, Dev) shows the heaviest of each part.
+- A query slower than `Config.Dev.slowQueryMs` (250 ms) is reported in the console with its resource. `Config.Dev.profile = false` turns the measures off.
+
+**Fixes**
+- Shops: when a price changes while a player has the menu open, the purchase is refused with a message instead of charging the new price.
+- The keys shown under a menu follow the language of the server (they were always in French).
 
 ## RLX 0.33.1: settings from LSAdmin
 

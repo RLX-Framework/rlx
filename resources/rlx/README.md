@@ -143,13 +143,25 @@ Jobs, items, accounts, statuses, licenses, companies and stashes can also be add
 
 ### Settings from LSAdmin
 
-Any setting of `rlx/shared/config.lua` and `rlx/server/config.lua` can also be given through LS:MP: in the admin panel (LSAdmin), with the console command `config set`, in `server.cfg` or in the `config` of `rlx` in `resources.json`. They replace the values of RLX's files without editing them, so an update of RLX never erases them, and a change saved in LSAdmin applies at once.
+Any setting of `rlx/shared/config.lua`, `rlx/shared/items.lua`, `rlx/shared/jobs.lua` and `rlx/server/config.lua` can also be given through LS:MP: in the admin panel (LSAdmin, Resources > rlx > Config), with the console command `config set`, in `server.cfg` or in the `config` of `rlx` in `resources.json`. They are laid over the values of RLX's files without editing them, so an update of RLX never erases them, and a change saved in LSAdmin applies at once.
 
 | Setting | Changes |
 | --- | --- |
 | `Locale` | `Config.Locale` |
 | `Seasons.layer` · `Reports.cooldown` | `Config.Seasons.layer` · `Config.Reports.cooldown` (a dot for each level) |
+| `Items.bread.weight` · `Items.churro` | one field of an item · a whole item, new or not (JSON) |
+| `Jobs.taxi` · `Gangs.<name>` | a job or a gang (JSON, its grades as a list) |
+| `Licenses.fishing` · `Accounts.bank.starting` | a license (its name) · an entry of a list, found by its name |
+| `Reports.categories` · `Reports` | a whole table (JSON) |
 | `server.database.password` · `server.webhooks.reports` | `ServerConfig.database.password` · `ServerConfig.webhooks.reports` (server only) |
+
+A list or a table is given as JSON text, typed as it is in LSAdmin (Add value, type text):
+
+```
+Items.churro     {"label": "Churro", "weight": 120, "usable": true}
+Jobs.taxi        {"label": "Taxi", "grades": [{"grade": 0, "name": "driver", "label": "Driver", "salary": 80}]}
+Items.bread      {"weight": 300, "label": "Baguette"}
+```
 
 ```json
 "rlx": {
@@ -164,9 +176,44 @@ Any setting of `rlx/shared/config.lua` and `rlx/server/config.lua` can also be g
 
 - A value written `{ "value": ..., "replicated": true }` (or `ReplicatedConfig.<key>` in `server.cfg`) is also sent to the players: use it for the settings the players' games use too, such as `Locale`. A plain value stays on the server.
 - **Never send a `server.*` setting to the players**: keep it plain (server only). With the database password there, `rlx/server/config.lua` can keep `CHANGE_ME` and the resource folder holds no secret.
-- Only settings that exist are changed, with the same type: `"30"` becomes the number `30` for a number. A whole table or list cannot be replaced: set its fields one by one. `rlx doctor` lists the settings taken from LS:MP and the ones refused (with why); secrets are never shown.
+- A value keeps the type of the setting it replaces: `"30"` becomes the number `30` for a number. A plain text can replace a name in several languages (`{ en = "Bread", fr = "Pain" }`).
+- On a table, a JSON object completes it field by field (the other fields stay; `null` removes one) and a JSON list replaces it whole. The more precise setting comes after: `Reports.cooldown` wins over a `cooldown` given in `Reports`.
+- An entry of a list is found by its `id` or its `name`: `Accounts.bank`, `Shops.superette`.
+- A new entry can be added to a table whose entries are all of one kind (items, jobs, gangs, licenses...): a JSON object like the others, or a text among texts. Never at the top: a typo does not create a setting, it is ignored.
+- Items, jobs, gangs, licenses, statuses and accounts changed while running are registered again and sent to the players at once. When the setting is removed, what was there comes back, including an entry another resource registered with the same name (as long as the setting is there, it stays on top of it).
+- Players in game follow at once: the name and salary of their job or gang, the items they carry, a new account (at 0) or status. A job or an item that no longer exists is kept by those who have it, under its technical name and without salary or weight, and comes back whole with its setting; at the next connection, a job that still does not exist becomes `Config.DefaultJob`. `/removeitem` also takes away an item that no longer exists.
+- `rlx doctor` lists the settings taken from LS:MP and the ones refused (with why); secrets are never shown, not even when refused. A refusal while running is said in the console at once, and the value before stays.
 - A change saved in LSAdmin applies at once and sends the local event `rlx:configChanged` (`key, value, previous`; nothing for a `server.*` setting). The settings RLX reads only at start (`Modules`, the database) take effect at the next start.
-- Your own resources read their settings the same way, with `lsmp.config.getString`, `getNumber`, `getBoolean` and the `configChange` event of LS:MP.
+- Your own resources get the same with [`RLX.UseConfig`](#settings-of-your-resources-rlxuseconfig).
+
+### Settings of your resources (RLX.UseConfig)
+
+`RLX.UseConfig(tables, onChange)` lays the settings of your resource given through LS:MP (LSAdmin, Resources > your resource > Config; its `config` in `resources.json`; `config set -r <resource>`) over your own tables, with the rules above. Your files stay as they are.
+
+```lua
+-- shared/config.lua of your resource
+ShopsConfig = { maxPerPurchase = 50 }
+Shops = { { id = "superette", label = "24/7", items = { { name = "bread", price = 5 } }, coords = { ... } } }
+
+-- server/main.lua
+local function placeShops() ... end
+RLX.UseConfig({ Shops = Shops, ShopsConfig = ShopsConfig }, function(key, value)
+  placeShops() -- a setting changed in LSAdmin (value nil: the files' value is back)
+end)
+placeShops()
+```
+
+| In LSAdmin | Does |
+| --- | --- |
+| `ShopsConfig.maxPerPurchase` `20` | changes a value |
+| `Shops.superette.label` `Corner shop` | changes a field of the shop whose id is `superette` |
+| `Shops.superette.items` `[{"name": "water", "price": 2}]` | replaces its list |
+| `Shops.mystore` `{"label": "My store", "items": [], "coords": [...]}` | adds a shop, its id `mystore` |
+
+- The tables are changed in place: code that holds them sees the changes. Two settings that share one table (one list of items for two shops) change together: give each its own copy first.
+- `onChange(key, value)` runs after each change made while running. It returns the number of settings laid at the start.
+- `rlx doctor` lists them under the name of your resource, with the refused ones.
+- Also in JavaScript (`RLX.UseConfig(objects, onChange)`, not a Promise). `rlx_shops` uses it: its shops are set from LSAdmin.
 
 ---
 
@@ -373,14 +420,28 @@ The types are built from the code and from this documentation: they always match
 
 | Command | What it does |
 | --- | --- |
-| `rlx doctor` | A check-up: the database, the bridge between resources, the modules turned off, the facade resources, the LS:MP capabilities, player verification, the hooks registered, slow hooks, the calls to functions RLX does not have (a typo in a resource), the resources that need a newer RLX or still use old names. |
+| `rlx doctor` | A check-up: the database, the bridge between resources, the modules turned off, the facade resources, the LS:MP capabilities, player verification, the hooks registered, slow hooks, the calls to functions RLX does not have (a typo in a resource), the resources that need a newer RLX or still use old names, the settings taken from LS:MP (by RLX and by each resource with `RLX.UseConfig`) and the ones refused. |
 | `rlx compat` | For each resource: the RLX version it needs, its copy of the library, the old names it still calls and the unknown functions ([Versions and compatibility](#versions-and-compatibility)). |
 | `rlx stats` | For each resource: its calls to RLX, its failures by [error code](#error-codes) and the average time (calls that wait for the player, like a menu or a progress bar, are left out of it). |
+| `rlx profile` | Where RLX's time goes, per resource: the 10 heaviest calls to RLX (resource and function), hooks, waits for the database and requests of the players, with the 10 slowest queries. `rlx profile <resource>` for everything about one resource, `rlx profile reset` to start again. |
 | `rlx trace <resource>` | Prints every call the resource makes to RLX, with its arguments, its time and its result. `rlx trace all` for every resource, `rlx trace off` to stop. |
 
 A player with the permission `rlx.command.rlx` can type them in the chat too.
 
-**Slow hooks.** A hook runs during the action it watches: a slow one slows the whole action. One that takes longer than `Config.Dev.slowHookMs` (5 ms by default, `0`: never) is reported in the console, once a minute at most.
+**Where RLX's time goes.** The Profiler tab of LSAdmin counts CPU time where the code runs: when a resource calls RLX, the time shows on `rlx`. `rlx profile` puts it back on the resource that asked, function by function, and adds what LSAdmin cannot see: the time each hook adds to the action it watches, and the wait for the database per resource (the library says which resource asks). It is always on, for a few table updates per call (`Config.Dev.profile = false` turns it off). The same data for your own dashboards: `RLX.GetProfile(resource?)` returns `{ seconds, calls, hooks, database, slowQueries, requests }`, heaviest first; `RLX.ResetProfile()` starts again. The staff panel (F9, Dev) shows the heaviest of each part.
+
+```
+RLX profile: the last 12 min 30 s (rlx profile reset starts again)
+What resources ask RLX (time spent in RLX for them):
+  rlx_garage         getVehiclesByOwner           412 x  380 ms  max 31 ms  33/min
+Hooks (time added to the action they watch):
+  my_inventory       canCarryItem                2210 x  96 ms  max 4 ms
+Database (time waiting for the answers):
+  rlx                   1300 queries  2400 ms  avg 1.8 ms  max 40 ms
+  my_garage               40 queries  520 ms  avg 13.0 ms  max 120 ms
+```
+
+**Slow hooks and queries.** A hook runs during the action it watches: a slow one slows the whole action. One that takes longer than `Config.Dev.slowHookMs` (5 ms by default, `0`: never) is reported in the console, once a minute at most. So is a query to the database that takes longer than `Config.Dev.slowQueryMs` (250 ms by default), with its resource and its SQL.
 
 ---
 
@@ -2204,7 +2265,7 @@ They run on the server only and use only the public API: interaction points, men
 
 | Resource | What the player does | Settings |
 | --- | --- | --- |
-| `rlx_shops` | At the counter, E: pick an item, the quantity, pay cash or by card. Every 24/7, LTD, Rob's Liquor, hardware store and Ammu-Nation of the base map is placed, and a pawn shop that buys from players. Built on [`RLX.RegisterShop`](#shops). | `Shops` (places, blips, items, prices, `job`, `license`, `mode = "sell"`, `society`, `stock`), `ShopsConfig.payment`. |
+| `rlx_shops` | At the counter, E: pick an item, the quantity, pay cash or by card. Every 24/7, LTD, Rob's Liquor, hardware store and Ammu-Nation of the base map is placed, and a pawn shop that buys from players. Built on [`RLX.RegisterShop`](#shops). | `Shops` (places, blips, items, prices, `job`, `license`, `mode = "sell"`, `society`, `stock`), `ShopsConfig.payment`. Also from LSAdmin, applied at once: `Shops.superette.items`, `Shops.<new id>` ([RLX.UseConfig](#settings-of-your-resources-rlxuseconfig)). |
 | `rlx_bank` | At the counter: balance and **account number (IBAN)**, deposit, withdrawal, **transfer to an IBAN** (even to an offline player or a company; the beneficiary's name is shown before sending), **statement** (the last movements, with who sent or received), **a new bank card** (the old ones stop working). At **any ATM of the map** (Alt, by model), **with your bank card**: deposit, withdrawal, statement. | `Banks`, `ATMs`, `BankConfig.atmModels`, `atmNeedsCard`, `cardPrice`, `transferFeePercent`, `feeSociety`, `statementLines`. |
 | `rlx_garage` | At the terminal: take out a stored vehicle. In the red zone, at the wheel: store it (properties kept). At the impound: recover a lost vehicle for a fee. | `Garages`, `Impounds` (fee, account, company that cashes it), `GarageConfig.anyGarage`. |
 | `rlx_society` | Boss office or `/company`: account and its IBAN (deposit, withdrawal, transfer to an IBAN, statement), employees (even offline: promote, demote, fire), hire the closest player (they must accept). | `BossPoints`, `SocietyConfig`. Only `isBoss` grades; a boss promotes nobody to their level. |
