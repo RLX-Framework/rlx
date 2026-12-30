@@ -2846,4 +2846,10 @@ function RLX.UseItem(source, slot) end
 
 --- [client] Are the keys in the game's settings (Esc > Settings > Key Bindings)?
 ---@return any result, string? err
+--- [server and client] The settings of this resource given through LS:MP (LSAdmin, Resources > Config; "config" in resources.json; config set -r <resource>) laid over your tables, without editing your files: RLX.UseConfig({ Shops = Shops, ShopsConfig = ShopsConfig }, function(key, value) ... end) "ShopsConfig.maxPerPurchase" = 20 changes a value (same type), "Shops.superette.items" = a JSON list replaces a list, "Shops.mystore" = a JSON object adds a shop. The tables are changed in place; onChange(key, value) runs after each change made while running (value nil: the files' value is back). Returns the number of settings laid. RLX.UseConfig(tables, onChange) lays the settings of your resource given through LS:MP (LSAdmin, Resources > your resource > Config; its config in resources.json; config set -r <resource>) over your own tables, with the rules above. Your files stay as they are.
+---@param tables? any
+---@param onChange? any
+---@return any result, string? err
+function RLX.UseConfig(tables, onChange) end
+
 function RLX.UsesNativeKeys() end

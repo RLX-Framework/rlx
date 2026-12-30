@@ -41,6 +41,37 @@ const RLX = require(require('path').resolve(process.argv[2]));
   check(typeof globalThis.RLX === 'object' || typeof globalThis.RLX === 'function', 'global');
   let threw = false; try { RLX.AddHook('x', () => {}); } catch (_) { threw = true; }
   check(threw, 'AddHook refused');
+
+  // RLX.UseConfig: settings from LSAdmin laid over the resource's objects.
+  const store = {
+    'Shops.superette.label': 'Corner shop', 'ShopsConfig.max': '20', 'Shops.mine': '{"label":"Mine","items":[]}',
+    'Shops.ltd.items': '[{"name":"water","price":1}]', 'Items.bread.label': 'Baguette', 'Other.key': 5, 'Items.bad': '{"label":',
+  };
+  const emitted = [];
+  lsmp.emit = (name, ...a) => emitted.push([name, a]);
+  lsmp.config = { keys: () => Object.keys(store), get: (k) => (k in store ? store[k] : null) };
+  const shared = [{ name: 'bread', price: 5 }];
+  const tables = {
+    Shops: [{ id: 'superette', label: '24/7', items: shared }, { id: 'ltd', label: 'LTD', items: [{ name: 'bread', price: 5 }] }],
+    ShopsConfig: { max: 50 }, Items: { bread: { label: { en: 'Bread', fr: 'Pain' }, weight: 250 } },
+  };
+  const changes = [];
+  const n = RLX.UseConfig(tables, (k, v) => changes.push([k, v]));
+  check(n === 5, 'UseConfig count ' + n);
+  check(tables.Shops[0].label === 'Corner shop' && tables.ShopsConfig.max === 20, 'UseConfig values');
+  check(tables.Shops[2] && tables.Shops[2].id === 'mine' && tables.Shops[2].label === 'Mine', 'UseConfig new entry named by its id');
+  check(tables.Shops[1].items.length === 1 && tables.Shops[1].items[0].price === 1, 'UseConfig list replaced');
+  check(tables.Items.bread.label === 'Baguette', 'UseConfig text over a text in several languages');
+  const report = emitted.filter((e) => e[0] === 'rlx:configReport').pop();
+  check(report && report[1][0] === 'myres' && report[1][1].refused.some((l) => l.startsWith('Items.bad (invalid JSON')), 'UseConfig report');
+  store['ShopsConfig.max'] = 'lots';
+  handlers.configChange('ShopsConfig.max', 'lots');
+  check(tables.ShopsConfig.max === 20, 'UseConfig live refusal keeps the value');
+  delete store['Shops.superette.label'];
+  handlers.configChange('Shops.superette.label', null);
+  check(tables.Shops[0].label === '24/7' && changes.some((c) => c[0] === 'Shops.superette.label' && c[1] === null), 'UseConfig removal: files value back, onChange told');
+  handlers.configChange('Shops.mine', null);
+  check(tables.Shops.length === 2, 'UseConfig removed entry taken away');
   console.log(fails.length ? 'FAIL ' + fails.join(', ') : 'js lib OK (' + calls.length + ' calls)');
   process.exit(fails.length ? 1 : 0);
 })();

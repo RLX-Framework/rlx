@@ -11,11 +11,24 @@
 -- permission rlx.command.rlx. Slow hooks are reported on their own
 -- (Config.Dev.slowHookMs): a hook runs during the action it watches.
 
-DevTools = { stats = {}, tracing = {}, traceAll = false, slow = {}, warned = {}, locales = {} }
+DevTools = { stats = {}, tracing = {}, traceAll = false, slow = {}, warned = {}, locales = {}, configReports = {} }
 
 local function cfg() return Config.Dev or {} end
 
 -- Calls that wait for the player (a menu, a form, a progress bar...): counted,
+-- What RLX.UseConfig laid in each resource (lib/rlx.lua, lib/rlx.js).
+lsmp.on("rlx:configReport", function(res, report)
+  if type(res) ~= "string" or type(report) ~= "table" then return end
+  local function lines(t)
+    local out = {}
+    for _, l in ipairs(type(t) == "table" and t or {}) do if type(l) == "string" then out[#out + 1] = l end end
+    return out
+  end
+  local r = { applied = lines(report.applied), refused = lines(report.refused) }
+  DevTools.configReports[res] = (#r.applied > 0 or #r.refused > 0) and r or nil
+end)
+lsmp.on("resourceStop", function(name) DevTools.configReports[name] = nil end)
+
 -- but kept out of the average time, which would say nothing about RLX.
 local WAITS = {
   openMenu = true, input = true, confirm = true, progressBar = true, skillCheck = true,
@@ -188,6 +201,15 @@ function DevTools.doctor(out)
 
   -- Living objects whose model never shows in the players' games
   for _, b in pairs(Objects and Objects.badModels or {}) do
+  -- The same for the resources that use RLX.UseConfig.
+  local names = {}
+  for res in pairs(DevTools.configReports) do names[#names + 1] = res end
+  table.sort(names)
+  for _, res in ipairs(names) do
+    local r = DevTools.configReports[res]
+    if #r.applied > 0 then ok(res .. ": settings from LS:MP: " .. table.concat(r.applied, ", ")) end
+    for _, line in ipairs(r.refused) do warn(res .. ": setting from LS:MP refused: " .. line) end
+  end
     warn(("object kind %s: its model %s does not show in the players' games: pick another model"):format(b.type, tostring(b.model)))
   end
 

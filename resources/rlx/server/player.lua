@@ -586,3 +586,40 @@ function Player:flush()
   end
   return self:save()
 end
+
+---------------------------------------------------------------------------
+-- A registry changed while players are in game (RLX.RegisterJob, a setting of
+-- LS:MP...): what they already hold follows at once.
+---------------------------------------------------------------------------
+
+-- The job or gang a player holds is kept even when it no longer exists (its
+-- name as label, no salary): a resource restarting must not fire anybody.
+lsmp.on("rlx:registryChanged", function(kind, name)
+  for _, P in pairs(Players) do
+    if kind == "job" and P.job == name then
+      local def = Registry.jobs[name]
+      if def and not def.duty then P.onDuty = true end
+      local job = P:getJob()
+      P:sync("job", job, job)
+      P:updatePublicMeta()
+    elseif kind == "gang" and P.gang == name then
+      local gang = P:getGang()
+      P:sync("gang", gang, gang)
+      P:updatePublicMeta()
+    elseif kind == "status" and Registry.statuses[name] and Modules.on("status") then
+      Status.ensure(P)
+    elseif kind == "account" and Registry.accounts[name] then
+      if P.accounts[name] == nil then P.accounts[name] = 0 end
+      P:sync("account", P:getAccount(name))
+    elseif kind == "item" and not P.itemsStale and P:getItemCount(name) > 0 then
+      -- Its name and weight in the inventory (grouped: a resource registers many items at once).
+      P.itemsStale = true
+      setTimeout(function()
+        P.itemsStale = nil
+        if Players[P.source] == P then
+          P:sync("inventory", { items = P:getInventory(), weight = P:getWeight(), maxWeight = P.maxWeight })
+        end
+      end, 100)
+    end
+  end
+end)

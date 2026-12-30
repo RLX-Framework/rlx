@@ -151,6 +151,256 @@
     OverridePlayerMethod() { throw new Error('RLX.OverridePlayerMethod: player methods are for Lua resources'); },
   };
 
+  // ------------------------------------------------------------ settings from LSAdmin
+  // The same rules as RLX.UseConfig of lib/rlx.lua (shared/opconfig.lua of rlx).
+  const ConfigLayer = (() => {
+    const isObj = (v) => v !== null && typeof v === 'object';
+    const copy = (v) => {
+      if (!isObj(v)) return v;
+      if (Array.isArray(v)) return v.filter((x) => !isNull(x)).map(copy);
+      const t = {};
+      for (const k of Object.keys(v)) if (!isNull(v[k])) t[k] = copy(v[k]);
+      return t;
+    };
+    // dst becomes like src, keeping the objects it already has.
+    const fill = (dst, src) => {
+      if (Array.isArray(dst)) {
+        dst.length = 0;
+        for (const v of src) dst.push(copy(v));
+        return;
+      }
+      for (const k of Object.keys(dst)) if (!(k in src)) delete dst[k];
+      for (const k of Object.keys(src)) {
+        const v = src[k];
+        if (isObj(v) && isObj(dst[k]) && Array.isArray(v) === Array.isArray(dst[k])) fill(dst[k], v); else dst[k] = copy(v);
+      }
+    };
+    const convert = (value, like) => {
+      const want = typeof like;
+      if (typeof value === want) return value;
+      if (isObj(value)) return undefined;
+      if (want === 'number') { const n = Number(value); return value !== '' && Number.isFinite(n) ? n : undefined; }
+      if (want === 'boolean') {
+        const s = String(value).toLowerCase();
+        if (['true', '1', 'yes', 'on'].includes(s)) return true;
+        if (['false', '0', 'no', 'off'].includes(s)) return false;
+        return undefined;
+      }
+      if (want === 'string') return String(value);
+      return undefined;
+    };
+    const asObject = (value) => {
+      if (isObj(value)) return [value];
+      if (typeof value !== 'string') return [null, 'a JSON object or list expected'];
+      const s = value.trim();
+      if (s[0] !== '{' && s[0] !== '[') return [null, 'a JSON object or list expected'];
+      try { const t = JSON.parse(s); return isObj(t) ? [t] : [null, 'invalid JSON']; } catch (e) { return [null, 'invalid JSON']; }
+    };
+    const join = (path, k) => (path === '' ? String(k) : path + '.' + k);
+    // A text in several languages ({ en: 'Bread', fr: 'Pain' }): a plain text can replace it.
+    const isLabel = (t) => isObj(t) && !Array.isArray(t) && typeof t.en === 'string'
+      && Object.keys(t).every((k) => /^[a-z]{2}$/.test(k) && typeof t[k] === 'string');
+    // The key for one segment: the key itself, an index, or the entry of a list whose id (or name) it is.
+    const step = (t, seg) => {
+      if (!isObj(t)) return undefined;
+      if (Array.isArray(t)) {
+        const n = Number(seg);
+        if (Number.isInteger(n) && n >= 1 && n <= t.length) return n - 1;
+        const i = t.findIndex((e) => isObj(e) && (e.id === seg || e.name === seg));
+        return i >= 0 ? i : undefined;
+      }
+      return Object.prototype.hasOwnProperty.call(t, seg) ? seg : undefined;
+    };
+    const idField = (list) => (isObj(list[0]) && list[0].name !== undefined && list[0].id === undefined ? 'name' : 'id');
+    const merge = (dst, src, path, hide) => {
+      if (Array.isArray(src)) return [copy(src)];
+      const out = copy(dst);
+      for (const k of Object.keys(src)) {
+        const v = src[k];
+        const key = step(out, k);
+        const here = join(path, k);
+        const cur = key === undefined ? undefined : out[key];
+        if (isNull(v)) {
+          if (key !== undefined) { if (Array.isArray(out)) out.splice(key, 1); else delete out[key]; }
+        } else if (isObj(v)) {
+          if (isObj(cur)) {
+            const [m, why] = merge(cur, v, here, hide);
+            if (m === undefined) return [undefined, why];
+            out[key] = m;
+          } else if (cur === undefined && Array.isArray(out)) {
+            const e = copy(v);
+            const f = idField(out);
+            if (e[f] === undefined) e[f] = k;
+            out.push(e);
+          } else if (cur === undefined) {
+            out[k] = copy(v);
+          } else {
+            return [undefined, here + ': expects a ' + typeof cur];
+          }
+        } else if (isLabel(cur) && typeof v === 'string') {
+          out[key] = v;
+        } else if (isObj(cur)) {
+          return [undefined, here + ': expects a JSON object or list'];
+        } else if (cur !== undefined) {
+          const c = convert(v, cur);
+          if (c === undefined) return [undefined, here + ': expects a ' + typeof cur + (hide ? '' : ', got ' + v)];
+          out[key] = c;
+        } else {
+          out[k] = v;
+        }
+      }
+      return [out];
+    };
+    const oneKind = (t, v) => {
+      const list = Array.isArray(t) ? t : Object.values(t);
+      if (list.length === 0) return false;
+      return list.every((e) => (isObj(e) === isObj(v) && (isObj(v) || typeof e === typeof v)) || (typeof v === 'string' && isLabel(e)));
+    };
+    function create() {
+      const L = { undo: [], applied: {}, refused: {} };
+      const restore = (u) => {
+        if (u.appended) { const i = u.t.indexOf(u.appended); if (i >= 0) u.t.splice(i, 1); }
+        else if (u.added) delete u.t[u.k];
+        else if (isObj(u.old) && isObj(u.t[u.k])) fill(u.t[u.k], u.old);
+        else u.t[u.k] = u.old;
+      };
+      // true: done; [false, why]: refused; null: not a setting here.
+      L.set = (root, path, value, hide) => {
+        const parts = String(path).split('.').filter((p) => p !== '');
+        if (parts.length === 0 || isNull(value)) return [null];
+        let t = root;
+        for (let i = 0; i < parts.length - 1; i++) {
+          const k = step(t, parts[i]);
+          t = k === undefined ? undefined : t[k];
+          if (!isObj(t)) return [null];
+        }
+        const seg = parts[parts.length - 1];
+        const k = step(t, seg);
+        const cur = k === undefined ? undefined : t[k];
+        if (k === undefined) {
+          if (parts.length < 2) return [null];
+          const sample = Array.isArray(t) ? t[0] : t[Object.keys(t)[0]];
+          let v = value;
+          if (isObj(sample)) {
+            const [o, why] = asObject(value);
+            if (!o) return [false, why];
+            v = copy(o);
+          } else if (sample !== undefined) {
+            v = convert(value, sample);
+          }
+          if (v === undefined || !oneKind(t, v)) return [false, 'a new entry must be like the others of ' + parts.slice(0, -1).join('.')];
+          if (Array.isArray(t)) {
+            if (!isObj(v) || Array.isArray(v)) return [false, 'a JSON object expected'];
+            const f = idField(t);
+            if (v[f] === undefined) v[f] = seg;
+            t.push(v);
+            L.undo.push({ t, appended: v });
+          } else {
+            t[seg] = v;
+            L.undo.push({ t, k: seg, added: true });
+          }
+          return [true];
+        }
+        if (isLabel(cur) && typeof value === 'string' && !/^\s*[{[]/.test(value)) {
+          L.undo.push({ t, k, old: copy(cur) });
+          t[k] = value;
+          return [true];
+        }
+        if (isObj(cur)) {
+          const [o, why] = asObject(value);
+          if (!o) return [false, why];
+          const [m, bad] = merge(cur, o, '', hide);
+          if (m === undefined) return [false, bad];
+          L.undo.push({ t, k, old: copy(cur) });
+          fill(cur, m);
+          return [true];
+        }
+        const c = convert(value, cur);
+        if (c === undefined) return [false, 'expects a ' + typeof cur + (hide ? '' : ', got ' + value)];
+        L.undo.push({ t, k, old: cur });
+        t[k] = c;
+        return [true];
+      };
+      L.rebuild = (entries) => {
+        for (let i = L.undo.length - 1; i >= 0; i--) restore(L.undo[i]);
+        L.undo = []; L.applied = {}; L.refused = {};
+        const depth = (e) => String(e.path).split('.').length;
+        entries.sort((a, b) => (depth(a) - depth(b)) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+        for (const e of entries) {
+          const [ok, why] = L.set(e.root, e.path, e.value, e.hide);
+          if (ok === true) L.applied[e.key] = true; else if (ok === false) L.refused[e.key] = why;
+        }
+      };
+      return L;
+    }
+    const show = (value) => {
+      let s;
+      if (isObj(value)) { try { s = JSON.stringify(value); } catch (e) { s = '{...}'; } } else s = String(value);
+      return s.length > 60 ? s.slice(0, 57) + '...' : s;
+    };
+    return { create, show };
+  })();
+
+  const configUses = [];
+  const reportConfig = () => {
+    if (!SERVER) return;
+    const applied = [], refused = [];
+    for (const u of configUses) {
+      for (const k of Object.keys(u.layer.applied)) applied.push(k + ' = ' + ConfigLayer.show(u.values[k]));
+      for (const k of Object.keys(u.layer.refused)) refused.push(k + ' (' + u.layer.refused[k] + ')');
+      for (const k of Object.keys(u.rejected)) if (!u.layer.refused[k]) refused.push(k + ' (' + u.rejected[k] + ')');
+    }
+    applied.sort(); refused.sort();
+    lsmp.emit('rlx:configReport', RES, { applied, refused });
+  };
+  const rebuildUse = (u) => u.layer.rebuild(Object.keys(u.values).map((key) => ({ key, root: u.tables, path: key, value: u.values[key] })));
+
+  // The settings of this resource given through LS:MP laid over your objects
+  // (see RLX.UseConfig in lib/rlx.lua). Returns the number of settings laid.
+  base.UseConfig = (tables, onChange) => {
+    if (tables === null || typeof tables !== 'object') return null;
+    const c = lsmp.config;
+    if (!c || typeof c.keys !== 'function' || typeof c.get !== 'function') return 0;
+    const u = { tables, onChange, layer: ConfigLayer.create(), values: {}, rejected: {} };
+    configUses.push(u);
+    let keys = [];
+    try { keys = c.keys() || []; } catch (e) { keys = []; }
+    for (const key of keys) {
+      let value;
+      try { value = c.get(key); } catch (e) { value = null; }
+      if (typeof key === 'string' && !isNull(value)) u.values[key] = value;
+    }
+    rebuildUse(u);
+    let n = 0;
+    for (const key of Object.keys(u.values)) {
+      if (u.layer.applied[key]) n++; else if (!u.layer.refused[key]) delete u.values[key];
+    }
+    for (const key of Object.keys(u.layer.refused)) lsmp.warn('[RLX] setting ' + key + ' refused: ' + u.layer.refused[key]);
+    if (configUses.length === 1) {
+      lsmp.on('configChange', (key, value) => {
+        if (typeof key !== 'string') return;
+        if (isNull(value)) value = undefined;
+        for (const w of configUses) {
+          const previous = w.values[key];
+          if (value === undefined) delete w.values[key]; else w.values[key] = value;
+          delete w.rejected[key];
+          rebuildUse(w);
+          if (value !== undefined && !w.layer.applied[key]) {
+            const why = w.layer.refused[key];
+            if (previous === undefined) delete w.values[key]; else w.values[key] = previous;
+            rebuildUse(w);
+            if (why) { w.rejected[key] = why; lsmp.log('[RLX] setting ' + key + ' refused: ' + why + ' (the current value stays)'); }
+          } else if ((value !== undefined || previous !== undefined) && typeof w.onChange === 'function') {
+            try { w.onChange(key, value === undefined ? null : value); } catch (e) { lsmp.warn('[' + RES + '] RLX.UseConfig: ' + e); }
+          }
+        }
+        reportConfig();
+      });
+    }
+    reportConfig();
+    return n;
+  };
+
   if (SERVER) {
     Object.assign(base, {
       async GetPlayer(source) { const s = await request('getPlayer', source); return s ? makePlayer(s) : null; },

@@ -183,4 +183,7 @@ function Registry.load()
   if not Registry.gangs[Config.DefaultGang.name] then
     lsmp.error("[RLX] Config.DefaultGang: unknown gang " .. tostring(Config.DefaultGang.name))
   end
+  -- From now on, settings from LS:MP that change a list register it again (shared/opconfig.lua).
+  Registry.loaded = true
+  OpConfig.loaded()
 end

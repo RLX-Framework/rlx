@@ -66,7 +66,8 @@ local function parse(source, params, argv, raw)
         v = Util.toInt(word)
         if not v then return nil, E("cmd_bad_number", Commands.paramLabel(p.name), word) end
       elseif p.type == "item" then
-        if not Registry.items[word] then return nil, E("cmd_bad_item", word) end
+        -- unknown: an item that no longer exists can still be named (removeitem).
+        if not Registry.items[word] and not p.unknown then return nil, E("cmd_bad_item", word) end
         v = word
       elseif p.type == "job" then
         if not Registry.jobs[word] then return nil, E("cmd_bad_job", word) end
@@ -261,7 +262,7 @@ function Commands.registerBuiltins()
     }, function(ctx, a) done(ctx, P(a.player):addItem(a.item, a.count or 1)) end)
 
     Commands.register("removeitem", {
-      params = { { name = "player", type = "player" }, { name = "item", type = "item" }, { name = "count", type = "int", optional = true } },
+      params = { { name = "player", type = "player" }, { name = "item", type = "item", unknown = true }, { name = "count", type = "int", optional = true } },
     }, function(ctx, a) done(ctx, P(a.player):removeItem(a.item, a.count or 1)) end)
 
     Commands.register("clearinventory", {

@@ -503,7 +503,10 @@ end
 local function reg(kind, fn)
   return function(_, name, def)
     local ok, err = fn(name, def)
-    if ok then Registry.changed(kind, name) end
+    if ok then
+      OpConfig.registered(kind, name)
+      Registry.changed(kind, name)
+    end
     return ok, err
   end
 end
@@ -520,8 +523,8 @@ F.registerStatus = function(_, name, def)
   if not Modules.on("status") then return false, "status module disabled" end
   local ok, err = Registry.addStatus(name, def)
   if ok then
-    for _, P in pairs(Players) do Status.ensure(P) end
-    Registry.changed("status", name)
+    OpConfig.registered("status", name)
+    Registry.changed("status", name) -- creates it for the players in game (server/player.lua)
   end
   return ok, err
 end
@@ -529,11 +532,8 @@ end
 F.registerAccount = function(_, def)
   local ok, err = Registry.addAccount(def)
   if ok then
-    -- Players already in game get the new account at 0.
-    for _, P in pairs(Players) do
-      if P.accounts[def.name] == nil then P.accounts[def.name] = 0 end
-    end
-    Registry.changed("account", def.name)
+    OpConfig.registered("account", def.name)
+    Registry.changed("account", def.name) -- players in game get it at 0 (server/player.lua)
   end
   return ok, err
 end

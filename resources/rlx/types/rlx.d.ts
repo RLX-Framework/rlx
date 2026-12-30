@@ -169,6 +169,8 @@ interface RLXLib {
   On(name: RLX.EventName | string, fn: (...args: any[]) => void): any;
   /** { en, fr } labels in the server's language. */
   Localize<T>(t: T, lang?: string): T;
+  /** The settings of this resource given in LSAdmin (Resources > Config) laid over your objects, in place: a value of the same type, a JSON object or list, a new entry of a list by its id. onChange(key, value) after each live change. Returns the number of settings laid. */
+  UseConfig(tables: Record<string, any>, onChange?: (key: string, value: any) => void): number | null;
   DB: {
     query(sql: string, params?: any[]): Promise<any>;
     single(sql: string, params?: any[]): Promise<Record<string, any> | null>;
