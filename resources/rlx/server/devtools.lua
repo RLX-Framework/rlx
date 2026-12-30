@@ -181,6 +181,11 @@ function DevTools.doctor(out)
     end
   end
 
+  -- Settings given through LS:MP (LSAdmin, server.cfg, resources.json)
+  local oc = OpConfig and OpConfig.report() or { applied = {}, refused = {} }
+  if #oc.applied > 0 then ok("settings from LS:MP: " .. table.concat(oc.applied, ", ")) end
+  for _, line in ipairs(oc.refused) do warn("setting from LS:MP refused: " .. line) end
+
   -- Living objects whose model never shows in the players' games
   for _, b in pairs(Objects and Objects.badModels or {}) do
     warn(("object kind %s: its model %s does not show in the players' games: pick another model"):format(b.type, tostring(b.model)))

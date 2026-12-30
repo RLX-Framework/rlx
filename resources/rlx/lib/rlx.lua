@@ -21,7 +21,7 @@
 
 RLX = RLX or {}
 -- The version of RLX this copy comes from (numbers 1 to 12 before 0.14.0).
-RLX.LIB_VERSION = "0.33.0"
+RLX.LIB_VERSION = "0.33.1"
 
 local RES = lsmp.getResourceName()
 local SERVER = lsmp.onClient ~= nil
@@ -325,6 +325,8 @@ function RLX.FormatNumber(n, decimals) return request("formatNumber", n, decimal
 
 -- rlx restarted: its language and the owner's texts may have changed.
 lsmp.on("resourceStart", function(name) if name == "rlx" and RES ~= "rlx" then cachedLang, customCache = nil, nil end end)
+-- The server owner changed the language in LSAdmin (lsmp.config): asked again.
+lsmp.on("rlx:configChanged", function(key) if key == "Locale" then cachedLang = nil end end)
 
 -- What this resource's translations miss, for rlx locales (server side, after its
 -- start, and again when rlx restarts).

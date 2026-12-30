@@ -5,6 +5,10 @@
 -- Functions that wait for the database are called from a handler
 -- (lsmp.on, lsmp.onCall, lsmp.onClient) or an lsmp.createThread.
 
+-- The secret settings given through LS:MP (server.database.password...: shared/opconfig.lua),
+-- before the first connection.
+OpConfig.applyAll(true)
+
 DB = { ready = false, failed = nil, pool = nil }
 
 DB.SCHEMA = {
