@@ -950,6 +950,33 @@
     sv.appendChild(grid);
     sv.appendChild(el('p', 'hint', T('dev_profiler')));
     box.appendChild(sv);
+    // Where RLX's time goes (rlx profile): the heaviest calls, hooks and queries.
+    const p = d.profile || {};
+    const pf = block(T('dev_perf'));
+    pf.appendChild(el('p', 'hint', T('dev_perf_hint', duration(p.seconds || 0))));
+    const perfRow = (who, what, e) => {
+      const r = el('div', 'kindrow');
+      r.appendChild(el('b', null, who));
+      if (what) r.appendChild(el('span', null, what));
+      r.appendChild(el('span', 'muted', e.waits ? T('dev_perf_waits', e.count) : T('dev_perf_row', e.count, e.ms, e.max)));
+      return r;
+    };
+    const perfPart = (title, list, fn) => {
+      if (!list || !list.length) return;
+      pf.appendChild(el('h4', 'perfhead', title));
+      list.forEach((e) => pf.appendChild(fn(e)));
+    };
+    if (p.on === false) pf.appendChild(el('p', 'hint', T('dev_perf_off')));
+    perfPart(T('dev_perf_calls'), p.calls, (e) => perfRow(e.resource, e.name, e));
+    perfPart(T('dev_perf_hooks'), p.hooks, (e) => perfRow(e.resource, e.name, e));
+    perfPart(T('dev_perf_db'), p.database, (e) => perfRow(e.resource, null, e));
+    if (p.slowest) pf.appendChild(el('p', 'hint', T('dev_perf_slowest', p.slowest.ms, p.slowest.resource, p.slowest.sql)));
+    if (p.on !== false && !(p.calls || []).length && !(p.hooks || []).length && !(p.database || []).length) pf.appendChild(el('p', 'hint', T('dev_perf_none')));
+    pf.appendChild(row(
+      button(T('dev_refresh'), null, null, { onClick: loadDev }),
+      button(T('dev_perf_reset'), 'profilereset', {}, { after: loadDev }),
+    ));
+    box.appendChild(pf);
     const rb = block(T('dev_resources'));
     const res = el('div', 'reslist');
     (d.resources || []).forEach((r) => {

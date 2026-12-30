@@ -78,10 +78,13 @@ function DB.run(key, params)
   return DB.query(sql, params)
 end
 
--- Any query (with ?). Waits for the database.
-function DB.query(sql, params)
+-- Any query (with ?). Waits for the database. who: the resource that asks
+-- (rlx when nil), for rlx profile.
+function DB.query(sql, params, who)
   if not DB.pool then return nil, DB.failed or "database unavailable" end
+  local t0 = lsmp.nowMs()
   local res, err, details = DB.pool:query(sql, params or {})
+  if Profile then Profile.query(who or "rlx", sql, lsmp.nowMs() - t0, res == nil) end
   if res == nil then
     local msg = (details and details.message) or err or "error"
     return nil, msg

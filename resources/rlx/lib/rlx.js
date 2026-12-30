@@ -476,7 +476,7 @@
       async GetObjects(filter) { return ((await request('getObjects', filter)) || []).map(objectOf); },
       DB: {
         async query(sql, params) {
-          const r = await lsmp.call({ name: 'rlx:db', timeoutMs: 30000 }, sql, params || []);
+          const r = await lsmp.call({ name: 'rlx:db', timeoutMs: 30000 }, sql, params || [], RES);
           if (!r || !r.ok) { lastError = { code: 'db_error', message: r ? String(r.err) : 'no answer' }; return null; }
           return r.result;
         },

@@ -1383,6 +1383,11 @@ function RLX.GetPointCoords(id) end
 ---@return any result, string? err
 function RLX.GetPointsInRadius(coords, radius) end
 
+--- [server] Where RLX's time goes since the start or the last reset (rlx profile): calls of each resource, hooks, waits for the database, slowest queries, requests of the players. resource: only this one. The Profiler tab of LSAdmin counts CPU time where the code runs: when a resource calls RLX, the time shows on rlx. rlx profile puts it back on the resource that asked, function by function, and adds what LSAdmin cannot see: the time each hook adds to the action it watches, and the wait for the datab
+---@param resource? string
+---@return any result, string? err
+function RLX.GetProfile(resource) end
+
 --- [server] RLX.GetProp(id), RLX.GetProps(resource), RLX.GetPropsInRadius(coords, radius, dimension), RLX.GetPropFromEntity(netId). The entity carries the state rlx:prop (its id): with RLX.AddTarget on its model, a prop becomes usable (sit on the bench, open the stall).
 ---@param id any
 ---@return any result, string? err
@@ -2342,6 +2347,10 @@ function RLX.ResetCooldown(source, key) end
 ---@return any result, string? err
 function RLX.ResetOutfit(src) end
 
+--- [server] Starts the count of RLX.GetProfile again. The Profiler tab of LSAdmin counts CPU time where the code runs: when a resource calls RLX, the time shows on rlx. rlx profile puts it back on the resource that asked, function by function, and adds what LSAdmin cannot see: the time each hook adds to the action it watches, and the wait for the datab
+---@return any result, string? err
+function RLX.ResetProfile() end
+
 --- [client] Player actions (checked by the server).
 ---@return any result, string? err
 function RLX.Respawn() end
@@ -2837,6 +2846,12 @@ function RLX.UpdatePed(id, changes) end
 ---@return any result, string? err
 function RLX.UpdateProp(id, changes) end
 
+--- [server and client] The settings of this resource given through LS:MP (LSAdmin, Resources > Config; "config" in resources.json; config set -r <resource>) laid over your tables, without editing your files: RLX.UseConfig({ Shops = Shops, ShopsConfig = ShopsConfig }, function(key, value) ... end) "ShopsConfig.maxPerPurchase" = 20 changes a value (same type), "Shops.superette.items" = a JSON list replaces a list, "Shops.mystore" = a JSON object adds a shop. The tables are changed in place; onChange(key, value) runs after each change made while running (value nil: the files' value is back). Returns the number of settings laid. RLX.UseConfig(tables, onChange) lays the settings of your resource given through LS:MP (LSAdmin, Resources > your resource > Config; its config in resources.json; config set -r <resource>) over your own tables, with the rules above. Your files stay as they are.
+---@param tables? any
+---@param onChange? any
+---@return any result, string? err
+function RLX.UseConfig(tables, onChange) end
+
 --- [server and client] Uses an item as if the player did. Player actions (checked by the server).
 ---@overload fun(slot?: integer): any, string? On the client.
 ---@param source integer
@@ -2846,10 +2861,4 @@ function RLX.UseItem(source, slot) end
 
 --- [client] Are the keys in the game's settings (Esc > Settings > Key Bindings)?
 ---@return any result, string? err
---- [server and client] The settings of this resource given through LS:MP (LSAdmin, Resources > Config; "config" in resources.json; config set -r <resource>) laid over your tables, without editing your files: RLX.UseConfig({ Shops = Shops, ShopsConfig = ShopsConfig }, function(key, value) ... end) "ShopsConfig.maxPerPurchase" = 20 changes a value (same type), "Shops.superette.items" = a JSON list replaces a list, "Shops.mystore" = a JSON object adds a shop. The tables are changed in place; onChange(key, value) runs after each change made while running (value nil: the files' value is back). Returns the number of settings laid. RLX.UseConfig(tables, onChange) lays the settings of your resource given through LS:MP (LSAdmin, Resources > your resource > Config; its config in resources.json; config set -r <resource>) over your own tables, with the rules above. Your files stay as they are.
----@param tables? any
----@param onChange? any
----@return any result, string? err
-function RLX.UseConfig(tables, onChange) end
-
 function RLX.UsesNativeKeys() end

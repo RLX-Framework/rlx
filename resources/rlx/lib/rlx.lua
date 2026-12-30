@@ -1411,7 +1411,7 @@ if SERVER then
 
   -- Every row (SELECT) or { affectedRows, insertId }; nil, error.
   function RLX.DB.query(sql, params)
-    local res, err = lsmp.call({ name = "rlx:db", timeoutMs = 30000 }, sql, params or {})
+    local res, err = lsmp.call({ name = "rlx:db", timeoutMs = 30000 }, sql, params or {}, RES)
     if not res then return nil, err end
     if not res.ok then return nil, res.err end
     return res.result

@@ -470,8 +470,11 @@ Config.Properties = {
 ---------------------------------------------------------------------------
 
 -- A hook that takes longer than slowHookMs (it delays the action it watches)
--- is reported in the console. 0: never. Console: rlx doctor, rlx stats, rlx trace <resource>.
-Config.Dev = { slowHookMs = 5 }
+-- is reported in the console, and a query to the database that takes longer
+-- than slowQueryMs. 0: never. profile: rlx profile measures where RLX's time
+-- goes, per resource (a few table updates per call). Console: rlx doctor,
+-- rlx stats, rlx profile, rlx trace <resource>.
+Config.Dev = { slowHookMs = 5, slowQueryMs = 250, profile = true }
 
 ---------------------------------------------------------------------------
 -- What LS:MP offers on top

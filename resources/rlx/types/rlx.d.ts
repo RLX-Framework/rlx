@@ -464,6 +464,8 @@ interface RLXLib {
   GetPointCoords(id: any): Promise<any>;
   /** [server] A shop counter in a wall, a cloakroom where your map has none: stand where it should be and type /movepoint (the points within 60 m, closest first) or /movepoint <id>, then *Move it here*, *Go to it* or *Put it back*. The new place is kept across restarts (rlx storage pointMoves), applied over the r */
   GetPointsInRadius(coords: RLX.Vec3, radius?: number): Promise<any>;
+  /** [server] Where RLX's time goes since the start or the last reset (rlx profile): calls of each resource, hooks, waits for the database, slowest queries, requests of the players. resource: only this one. The Profiler tab of LSAdmin counts CPU time where the code runs: when a resource calls RLX, the time shows on rlx. rlx profile puts it back on the resource that asked, function by function, and adds what LSAdmin cannot see: the time each hook adds to the action it watches, and the wait for the datab */
+  GetProfile(resource?: string): Promise<any>;
   /** [server] RLX.GetProp(id), RLX.GetProps(resource), RLX.GetPropsInRadius(coords, radius, dimension), RLX.GetPropFromEntity(netId). The entity carries the state rlx:prop (its id): with RLX.AddTarget on its model, a prop becomes usable (sit on the bench, open the stall). */
   GetProp(id: any): Promise<any>;
   /** [server] RLX.GetProp(id), RLX.GetProps(resource), RLX.GetPropsInRadius(coords, radius, dimension), RLX.GetPropFromEntity(netId). The entity carries the state rlx:prop (its id): with RLX.AddTarget on its model, a prop becomes usable (sit on the bench, open the stall). */
@@ -796,6 +798,8 @@ interface RLXLib {
   ResetCooldown(source: number, key?: string): Promise<any>;
   /** [server] the character's own clothes again */
   ResetOutfit(src: number): Promise<any>;
+  /** [server] Starts the count of RLX.GetProfile again. The Profiler tab of LSAdmin counts CPU time where the code runs: when a resource calls RLX, the time shows on rlx. rlx profile puts it back on the resource that asked, function by function, and adds what LSAdmin cannot see: the time each hook adds to the action it watches, and the wait for the datab */
+  ResetProfile(): Promise<any>;
   /** [client] Player actions (checked by the server). */
   Respawn(): Promise<any>;
   /** [server] Brings a dead player back where they are. */

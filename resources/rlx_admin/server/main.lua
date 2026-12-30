@@ -122,6 +122,7 @@ local OWN = {
   -- Developer tools (Dev tab).
   devinfo = "rlx.admin.dev", clearzone = "rlx.admin.dev", spawnped = "rlx.admin.dev", removeped = "rlx.admin.dev",
   spawnprop = "rlx.admin.dev", removeprop = "rlx.admin.dev", removeobject = "rlx.admin.dev", gotoobject = "rlx.admin.dev", effect = "rlx.admin.dev", bigmessage = "rlx.admin.dev",
+  profilereset = "rlx.admin.dev",
 }
 
 local function allowed(ctx, action)
@@ -277,8 +278,19 @@ function Admin.devData()
   -- Living objects (RLX.DefineObject): the kinds and how many of each.
   local kinds, objects = RLX.GetObjectTypes() or {}, 0
   for _, k in ipairs(kinds) do objects = objects + (k.count or 0) end
+  -- Where RLX's time goes (rlx profile): the heaviest of each part.
+  local p = RLX.GetProfile() or {}
+  local function top(list, n)
+    local out = {}
+    for i = 1, math.min(n, #(list or {})) do out[i] = list[i] end
+    return out
+  end
+  local profile = {
+    seconds = p.seconds or 0, on = p.on ~= false,
+    calls = top(p.calls, 6), hooks = top(p.hooks, 4), database = top(p.database, 4), slowest = (p.slowQueries or {})[1],
+  }
   return {
-    resources = resources, entities = entities, objectTypes = kinds,
+    resources = resources, entities = entities, objectTypes = kinds, profile = profile,
     rlx = {
       props = #(RLX.GetProps() or {}), peds = #(RLX.GetPeds() or {}), screens = count(RLX.GetScreens()),
       decals = count(RLX.GetDecals()), jobs = count(RLX.GetJobs()), items = count(RLX.GetItems()),
@@ -591,6 +603,10 @@ local OWN_RUN = {
     if not fx then return false, T("bad_args") end
     RLX.PlayEffect({ coords = { x = me.x, y = me.y + 3.0, z = me.z }, asset = fx.asset, name = fx.name, scale = fx.scale or 1.0, duration = fx.duration })
     return true, nil
+  end,
+  profilereset = function()
+    RLX.ResetProfile()
+    return true, T("dev_perf_reset_done")
   end,
   bigmessage = function(ctx, a)
     local title = text(a.title, 60)

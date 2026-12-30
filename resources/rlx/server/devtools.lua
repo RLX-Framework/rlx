@@ -4,6 +4,7 @@
 --   rlx trace <resource>     prints every call this resource makes to RLX
 --   rlx trace all | off      every resource / stop tracing
 --   rlx stats                calls, failures and slow hooks per resource
+--   rlx profile [resource]   where RLX's time goes, per resource (server/profile.lua)
 --   rlx locales              what each resource's translations miss, by language
 --   rlx locales <code> template   a file to translate per resource (data folder)
 --
@@ -15,7 +16,6 @@ DevTools = { stats = {}, tracing = {}, traceAll = false, slow = {}, warned = {},
 
 local function cfg() return Config.Dev or {} end
 
--- Calls that wait for the player (a menu, a form, a progress bar...): counted,
 -- What RLX.UseConfig laid in each resource (lib/rlx.lua, lib/rlx.js).
 lsmp.on("rlx:configReport", function(res, report)
   if type(res) ~= "string" or type(report) ~= "table" then return end
@@ -29,6 +29,7 @@ lsmp.on("rlx:configReport", function(res, report)
 end)
 lsmp.on("resourceStop", function(name) DevTools.configReports[name] = nil end)
 
+-- Calls that wait for the player (a menu, a form, a progress bar...): counted,
 -- but kept out of the average time, which would say nothing about RLX.
 local WAITS = {
   openMenu = true, input = true, confirm = true, progressBar = true, skillCheck = true,
@@ -73,6 +74,7 @@ function DevTools.called(from, fn, args, reply, ms)
   local s = statsOf(from)
   s.calls = s.calls + 1
   if not WAITS[fn] then s.timed, s.ms = s.timed + 1, s.ms + ms end
+  if Profile then Profile.call(from, fn, ms, WAITS[fn]) end
   local failed = reply.ok == false or ((reply.r1 == nil or reply.r1 == false) and reply.code ~= nil)
   if failed then
     s.failures = s.failures + 1
@@ -97,6 +99,7 @@ end
 -- The time a hook took (server/hooks.lua). Over Config.Dev.slowHookMs: said
 -- once a minute per hook and resource.
 function DevTools.hookTime(name, res, ms)
+  if Profile then Profile.hook(name, res, ms) end
   local limit = Util.toNumber(cfg().slowHookMs) or 5
   if limit <= 0 or ms < limit then return end
   local key = name .. "@" .. tostring(res)
@@ -198,9 +201,6 @@ function DevTools.doctor(out)
   local oc = OpConfig and OpConfig.report() or { applied = {}, refused = {} }
   if #oc.applied > 0 then ok("settings from LS:MP: " .. table.concat(oc.applied, ", ")) end
   for _, line in ipairs(oc.refused) do warn("setting from LS:MP refused: " .. line) end
-
-  -- Living objects whose model never shows in the players' games
-  for _, b in pairs(Objects and Objects.badModels or {}) do
   -- The same for the resources that use RLX.UseConfig.
   local names = {}
   for res in pairs(DevTools.configReports) do names[#names + 1] = res end
@@ -210,6 +210,9 @@ function DevTools.doctor(out)
     if #r.applied > 0 then ok(res .. ": settings from LS:MP: " .. table.concat(r.applied, ", ")) end
     for _, line in ipairs(r.refused) do warn(res .. ": setting from LS:MP refused: " .. line) end
   end
+
+  -- Living objects whose model never shows in the players' games
+  for _, b in pairs(Objects and Objects.badModels or {}) do
     warn(("object kind %s: its model %s does not show in the players' games: pick another model"):format(b.type, tostring(b.model)))
   end
 
@@ -375,6 +378,13 @@ function DevTools.registerCommand()
       Compat.lines(ctx.reply)
     elseif action == "stats" then
       DevTools.statsLines(ctx.reply)
+    elseif action == "profile" then
+      if args.target and tostring(args.target):lower() == "reset" then
+        Profile.reset()
+        ctx.reply("RLX profile: started again")
+      else
+        Profile.lines(ctx.reply, args.target and tostring(args.target) or nil)
+      end
     elseif action == "locales" then
       local code = args.target and tostring(args.target):lower() or nil
       if args.more and tostring(args.more):lower() == "template" then DevTools.localeTemplate(code, ctx.reply)
@@ -392,7 +402,7 @@ function DevTools.registerCommand()
         ctx.reply("RLX trace " .. target .. ": " .. (DevTools.tracing[target] and "on (rlx trace off to stop)" or "off"))
       end
     else
-      ctx.reply("rlx doctor | rlx compat | rlx stats | rlx trace <resource|all|off> | rlx locales [code] [template]", "error")
+      ctx.reply("rlx doctor | rlx compat | rlx stats | rlx profile [resource|reset] | rlx trace <resource|all|off> | rlx locales [code] [template]", "error")
     end
   end)
 end

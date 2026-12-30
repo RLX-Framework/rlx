@@ -568,6 +568,12 @@ F.getConfig = function(_, key)
 end
 
 F.isModuleEnabled = function(_, name) return Modules.on(name) end
+-- Where RLX's time goes since the start or the last reset (rlx profile): calls
+-- of each resource, hooks, waits for the database, slowest queries, requests of
+-- the players. resource: only this one.
+F.getProfile = function(_, resource) return Profile.data(type(resource) == "string" and resource or nil) end
+-- Starts the count of RLX.GetProfile again.
+F.resetProfile = function() Profile.reset() return true end
 -- The version of RLX.
 F.getVersion = function() return { framework = Core.version, lib = Core.LIB_VERSION } end
 -- The calling resource needs this RLX version or a later one ("0.32.0"). Returns
@@ -1290,11 +1296,13 @@ end)
 
 -- Database for sandboxed resources (which do not have
 -- lsmp.mysql): lsmp.call("rlx:db", sql, params). Waits for the database.
-lsmp.onCall("rlx:db", function(source, sql, params)
+-- from: the resource that asks (sent by lib/rlx.lua and lib/rlx.js), for rlx profile.
+lsmp.onCall("rlx:db", function(source, sql, params, from)
   if source ~= nil then return nil end
   if type(sql) ~= "string" then return { ok = false, err = "query expected" } end
   if not DB.waitReady(15000) then return { ok = false, err = "database unavailable" } end
-  local res, err = DB.query(sql, type(params) == "table" and params or {})
+  local who = type(from) == "string" and from:match("^[%w_%-%.]+$") and from or "?"
+  local res, err = DB.query(sql, type(params) == "table" and params or {}, who)
   if res == nil then return { ok = false, err = err } end
   return { ok = true, result = res }
 end)
@@ -1307,7 +1315,9 @@ end)
 -- Uniform answer: { ok, data, err }.
 local function clientCall(name, fn)
   lsmp.onCall(name, function(source, ...)
+    local t0 = lsmp.nowMs()
     local ok, data, err = pcall(fn, source, ...)
+    Profile.request(name, lsmp.nowMs() - t0)
     if not ok then
       lsmp.warn("[RLX] " .. name .. " (#" .. tostring(source) .. "): " .. tostring(data))
       return { ok = false, err = "error" }
