@@ -61,6 +61,7 @@
     const p = pending;
     pending = null;
     $('menu').classList.add('hidden');
+    document.body.classList.remove('menu-open');
     $('dialog').classList.add('hidden');
     $('settings').classList.add('hidden');
     listening = null;
@@ -167,6 +168,7 @@
     $('menu').classList.toggle('keys', !!(opts && opts.keepInput));
     $('menu').dataset.keys = texts.ui_menu_keys || '';
     $('menu').classList.remove('hidden');
+    document.body.classList.add('menu-open'); // the notifications make room
     renderMenu();
     return p;
   });
@@ -240,12 +242,15 @@
     dialogFields = kind === 'input' && Array.isArray(opts.fields) ? opts.fields.map(field) : [];
     dialogFields.forEach((f) => box.appendChild(f.node));
     $('dialog').classList.remove('hidden');
-    setTimeout(() => { const first = box.querySelector('input, textarea'); if (first) first.focus(); }, 30);
+    // Without a text field, Enter validates.
+    setTimeout(() => (box.querySelector('input, textarea') || $('dialog-ok')).focus(), 30);
     return p;
   }
   api.on('modal:input', (opts) => openDialog('input', opts));
   api.on('modal:confirm', (opts) => openDialog('confirm', opts));
   $('dialog-cancel').addEventListener('click', () => settle(dialogKind === 'confirm' ? false : null));
+  // Enter still held from the menu before does not validate.
+  $('dialog-form').addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); });
   $('dialog-form').addEventListener('submit', (e) => {
     e.preventDefault();
     if (dialogKind === 'confirm') return settle(true);

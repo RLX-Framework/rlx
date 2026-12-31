@@ -5,6 +5,7 @@
   position: fixed; right: 24px; top: 22vh; width: 340px;
   display: flex; flex-direction: column; gap: 8px; pointer-events: none; z-index: 50;
 }
+body.menu-open #notifications { right: calc(3vw + 356px); }
 body.notify-left #notifications { right: auto; left: 24px; }
 .notif {
   background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent);

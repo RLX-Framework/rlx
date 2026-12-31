@@ -1,6 +1,12 @@
 -- RLX Clothe Shop (server): shops (clothes, barber, masks) and
 -- wardrobe (saved outfits, the character's "outfits" metadata).
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  money = "Clothes are paid.",
+  characters = "Changes the clothes and keeps the outfits.",
+})
+
 local T = RLX.Translator(Locales)
 
 local function copy(v)
@@ -10,25 +16,38 @@ local function copy(v)
   return o
 end
 
--- How many elements changed between two appearances (across all parts).
+local function same(x, y)
+  if type(x) ~= "table" or type(y) ~= "table" then return x == y end
+  for k, v in pairs(x) do if not same(v, y[k]) then return false end end
+  for k in pairs(y) do if x[k] == nil then return false end end
+  return true
+end
+
+-- A piece: its collection and its place in it when both know them (skins saved
+-- long ago only have the overall number), and the variant.
+local function samePiece(x, y)
+  if type(x) ~= "table" or type(y) ~= "table" then return x == y end
+  if x.d == nil or y.d == nil then return same(x, y) end
+  if (x.t or 0) ~= (y.t or 0) then return false end
+  if x.c ~= nil and y.c ~= nil and x.l ~= nil and y.l ~= nil then return x.c == y.c and x.l == y.l end
+  return x.d == y.d
+end
+
+-- How many things changed between two appearances: each piece of clothing,
+-- accessory or overlay counts once, whatever changed on it (model, variant);
+-- the haircut and its colour count one each.
 local function changes(a, b)
   local n = 0
-  local function walk(x, y)
-    if type(x) ~= "table" or type(y) ~= "table" then
-      if x ~= y then n = n + 1 end
-      return
-    end
-    local seen = {}
-    for k, v in pairs(x) do seen[k] = true; walk(v, y[k]) end
-    for k, v in pairs(y) do if not seen[k] then walk(nil, v) end end
+  for _, part in ipairs({ "components", "props", "overlays" }) do
+    local x, y = a[part] or {}, b[part] or {}
+    for k, v in pairs(x) do if not samePiece(v, y[k]) then n = n + 1 end end
+    for k in pairs(y) do if x[k] == nil then n = n + 1 end end
   end
-  for _, part in ipairs({ "components", "props", "hair", "overlays", "face", "eyes", "heritage" }) do
-    if a[part] ~= nil or b[part] ~= nil then
-      local before = n
-      walk(a[part], b[part])
-      -- A piece of clothing = drawable + texture: counted once per piece.
-      if part == "components" or part == "props" then n = before + math.ceil((n - before) / 2) end
-    end
+  local h, i = a.hair or {}, b.hair or {}
+  if not samePiece({ d = h.style, t = h.texture, c = h.c, l = h.l }, { d = i.style, t = i.texture, c = i.c, l = i.l }) then n = n + 1 end
+  if h.color ~= i.color or h.highlight ~= i.highlight then n = n + 1 end
+  for _, part in ipairs({ "face", "headBlend", "eyeColor" }) do
+    if not same(a[part], b[part]) then n = n + 1 end
   end
   return n
 end
