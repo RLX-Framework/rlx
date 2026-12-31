@@ -26,5 +26,6 @@ Locales.es = {
   key_copy = "Hacer una copia de la llave", key_copy_help = "Una llave nueva, en tu inventario: dásela a quien quieras.", key_copied = "Copia hecha: la llave está en tu inventario.",
   locks = "Cambiar las cerraduras", locks_help = "Ninguna llave hecha antes abrirá ya. Recibes la llave nueva.",
   locks_confirm = "¿Cambiar las cerraduras por {1} $? Las demás llaves dejan de funcionar.", locks_done = "Cerraduras cambiadas: aquí tienes la llave nueva.",
+  no_room = "No hay sitio en tu inventario para la llave nueva.",
   locksmith = "Llamar a un cerrajero (llaves perdidas)",
 }

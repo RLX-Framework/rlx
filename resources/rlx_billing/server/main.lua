@@ -1,5 +1,12 @@
 -- RLX Billing: bills (table rlx_bills in RLX's database).
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  money = "Bills are paid.",
+  societies = "Companies cash their bills.",
+  database = "Its table of bills.",
+})
+
 local T = RLX.Translator(Locales)
 
 local function fmt(n)
@@ -25,7 +32,6 @@ BillingSQL = {
   unpaid = "SELECT id, sender, sender_name, society, label, amount, created FROM rlx_bills WHERE target = ? AND paid IS NULL ORDER BY id",
   get = "SELECT id, target, sender, sender_name, society, label, amount FROM rlx_bills WHERE id = ? AND paid IS NULL",
   pay = "UPDATE rlx_bills SET paid = ? WHERE id = ? AND paid IS NULL",
-  unpay = "UPDATE rlx_bills SET paid = NULL WHERE id = ?",
 }
 
 local ready = false
@@ -52,18 +58,32 @@ local function send(sender, target, amount, label, society)
 end
 
 local function pay(source, xPlayer, bill)
-  -- Mark it paid first: a bill is never paid twice.
-  local res = RLX.DB.update(BillingSQL.pay, { lsmp.nowMs(), bill.id })
-  if res ~= 1 then return end
-  if not xPlayer.removeAccountMoney(BillingConfig.account, bill.amount, "bill:" .. bill.id) then
-    RLX.DB.update(BillingSQL.unpay, { bill.id })
-    return xPlayer.showNotification(T("no_money"), "error")
-  end
   local society = bill.society ~= lsmp.null and bill.society or nil
+  -- Who cashes it. A company or a character that no longer exists gets
+  -- nothing, and the bill can still be paid.
+  local cashed = false
   if society then
-    RLX.AddSocietyMoney(society, bill.amount, "bill:" .. bill.id)
+    cashed = RLX.GetSocietyMoney(society) ~= nil
   else
-    RLX.AddAccountMoneyOffline(bill.sender, "bank", bill.amount, "bill:" .. bill.id)
+    local sender, err = RLX.GetCharacter(bill.sender)
+    if err then return xPlayer.showNotification(err, "error") end
+    cashed = sender ~= nil
+  end
+  -- The bill, the payment and who receives it, together. A bill already marked
+  -- paid cancels everything: it is never paid twice.
+  local reason = "bill:" .. bill.id
+  local ok, why = RLX.Transaction(function(tx)
+    tx.removeAccountMoney(xPlayer.citizenid, BillingConfig.account, bill.amount, reason)
+    if cashed and society then tx.addSocietyMoney(society, bill.amount, reason)
+    elseif cashed then tx.addAccountMoney(bill.sender, "bank", bill.amount, reason) end
+    tx.query(BillingSQL.pay, { lsmp.nowMs(), bill.id }, { min = 1 })
+  end)
+  if not ok then
+    local poor = RLX.GetLastError() == "not_enough_money"
+    -- Paid meanwhile: nothing to say.
+    local unpaid, err = RLX.DB.single(BillingSQL.get, { bill.id })
+    if not unpaid and not err then return end
+    return xPlayer.showNotification(poor and T("no_money") or why or "?", "error")
   end
   xPlayer.showNotification(T("paid", fmt(bill.amount)), "success")
   local senderSrc = RLX.GetPlayerFromCitizenId(bill.sender)
@@ -77,16 +97,16 @@ local function openBills(source)
   if not xPlayer then return end
   local rows = RLX.DB.query(BillingSQL.unpaid, { xPlayer.citizenid }) or {}
   if #rows == 0 then return xPlayer.showNotification(T("none"), "info") end
-  local items = {}
+  local items, from = {}, {}
   for i, b in ipairs(rows) do
     local who = b.society ~= lsmp.null and b.society and ((RLX.GetJob(b.society) or {}).label or b.society) or b.sender_name
+    from[i] = who
     items[#items + 1] = { label = b.label, rightLabel = fmt(b.amount) .. " $", value = i, description = T("from", who) }
   end
   local index = RLX.OpenMenu(source, { title = T("title"), items = items })
   local b = index and rows[index]
   if not b then return end
-  local who = items[index].description
-  if not RLX.Confirm(source, { title = T("pay_title"), text = T("pay_text", b.label, fmt(b.amount), who) }) then return end
+  if not RLX.Confirm(source, { title = T("pay_title"), text = T("pay_text", b.label, fmt(b.amount), from[index]) }) then return end
   local fresh = RLX.DB.single(BillingSQL.get, { b.id })
   if not fresh or fresh.target ~= xPlayer.citizenid then return end
   pay(source, xPlayer, fresh)

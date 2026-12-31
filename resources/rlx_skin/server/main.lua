@@ -1,3 +1,5 @@
+-- This resource changes nothing in the game through RLX (rlx rights in the console).
+RLX.DeclareRights({})
 local SkinT = RLX.Translator(Locales)
 
 -- RLX Skin (server): /skin [player] opens the appearance editor.

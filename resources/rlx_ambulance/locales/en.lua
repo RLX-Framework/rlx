@@ -27,6 +27,6 @@ Locales.en = {
   uniform = "Work uniform", civilian = "Civilian clothes",
   pharmacy = "Pharmacy", pharmacy_help = "[E] Pharmacy", take_item = "Take", have = "you have {1}/{2}", took = "You take {1} x{2}.", too_heavy = "Too heavy.", full = "You already have enough.",
   garage = "Vehicles", garage_help = "[E] Vehicles", store = "Store the vehicle", spot_taken = "The spot is taken.", spawned = "Vehicle out: {1}.", stored = "Vehicle stored.", nothing_to_store = "No service vehicle close by.", spawn_failed = "The vehicle could not come out: {1}",
-  reception = "Reception", reception_help = "[E] Get treated", reception_text = "Be treated for {1} $?", reception_ems = "A paramedic is on duty: /ems <message>.", reception_progress = "Treatment...", reception_done = "You were treated.", no_money = "Not enough money.",
+  reception = "Reception", reception_help = "[E] Get treated", reception_text = "Be treated for {1} $?", reception_ems = "A paramedic is on duty: /ems <message>.", reception_progress = "Treatment...", no_money = "Not enough money.",
   off_duty = "You are not on duty.",
 }

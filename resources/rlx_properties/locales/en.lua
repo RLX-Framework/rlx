@@ -28,5 +28,6 @@ Locales.en = {
   key_copy = "Make a copy of the key", key_copy_help = "A new key, in your inventory: give it to whoever you want.", key_copied = "Copy made: the key is in your inventory.",
   locks = "Change the locks", locks_help = "Every key made before opens nothing any more. You get the new key.",
   locks_confirm = "Change the locks for ${1}? Every other key stops working.", locks_done = "Locks changed: here is the new key.",
+  no_room = "No room in your inventory for the new key.",
   locksmith = "Call a locksmith (lost keys)",
 }

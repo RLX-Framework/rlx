@@ -1,6 +1,15 @@
 -- RLX Basics (server): basic items and examples of how to use RLX.
 -- Copy it to start your own resource.
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  money = "/pay and the city hall.",
+  items = "Food, papers, repair kits and crafts.",
+  characters = "Eating and drinking change the statuses.",
+  players = "Uses consumables on the player.",
+  registry = "Adds its items, recipes and workbenches.",
+})
+
 ---------------------------------------------------------------------------
 -- Usable items
 ---------------------------------------------------------------------------
@@ -56,10 +65,13 @@ RLX.RegisterUsableItem("repairkit", function(source, item)
   local xPlayer = RLX.GetPlayer(source)
   if not xPlayer then return end
   if not RLX.ProgressBar(source, { label = T("repair_progress"), duration = 6000, anim = { dict = "mini@repair", clip = "fixing_a_player" } }) then return end
+  -- Still the kit after the 6 s? (dropped or given meanwhile: no repair)
+  if xPlayer.getItemCount("repairkit") < 1 then return end
   -- The client repairs the closest vehicle and says whether there was one.
   local repaired = lsmp.callClient(source, "rlx_basics:repair")
   if repaired then
-    xPlayer.removeItem("repairkit", 1, item.slot)
+    -- That very kit, or another one if it moved.
+    if not xPlayer.removeItem("repairkit", 1, item.slot) then xPlayer.removeItem("repairkit", 1) end
   else
     xPlayer.showNotification(T("no_vehicle_near"), "error")
   end
@@ -97,10 +109,11 @@ end)
 -- City hall: new papers for those who lost theirs (BasicsConfig.cityHall).
 ---------------------------------------------------------------------------
 
+-- Returns the account that paid, or false (told why).
 local function pay(x, price, reason)
-  if price <= 0 then return true end
+  if price <= 0 then return "money" end
   for _, acc in ipairs({ "money", "bank" }) do
-    if x.getAccountMoney(acc) >= price and x.removeAccountMoney(acc, price, reason) then return true end
+    if x.getAccountMoney(acc) >= price and x.removeAccountMoney(acc, price, reason) then return acc end
   end
   x.showNotification(T("no_money"), "error")
   return false
@@ -119,16 +132,27 @@ local function cityHall(source)
   end
   local choice = RLX.OpenMenu(source, { title = T("hall_title"), subtitle = T("hall_subtitle"), items = items })
   if not choice then return end
-  local ok, why
+  local ok, why, paid, price
   if choice == "id" then
-    if not pay(x, p.id, "cityhall:id") then return end
+    price = p.id
+    paid = pay(x, price, "cityhall:id")
+    if not paid then return end
     ok, why = RLX.IssueIdCard(source)
   elseif choice:find("^lic:") then
-    if not pay(x, p.license, "cityhall:license") then return end
+    price = p.license
+    paid = pay(x, price, "cityhall:license")
+    if not paid then return end
     ok, why = RLX.IssueLicenseCard(source, choice:sub(5))
   elseif choice:find("^veh:") then
-    if not pay(x, p.papers, "cityhall:papers") then return end
+    price = p.papers
+    paid = pay(x, price, "cityhall:papers")
+    if not paid then return end
     ok, why = RLX.IssueVehiclePapers(source, choice:sub(5))
+  end
+  -- No paper (no room for it, refused by a hook...): the money back where it came from.
+  -- They get it even if they left meanwhile.
+  if not ok and paid and price > 0 and not x.addAccountMoney(paid, price, "cityhall:refund") then
+    RLX.AddAccountMoneyOffline(x.citizenid, paid, price, "cityhall:refund")
   end
   x.showNotification(ok and T("hall_done") or (why or T("hall_failed")), ok and "success" or "error")
 end
@@ -163,9 +187,12 @@ RLX.RegisterCommand("pay", {
   if not a or not b or math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2) > 4.0 then
     return ctx.reply(T("too_far"), "error")
   end
-  local ok, err = me.removeMoney(args.amount, "pay")
+  -- Both, or nothing: the other person may have no room for the cash.
+  local ok, err = RLX.Transaction(function(tx)
+    tx.removeMoney(ctx.source, args.amount, "pay")
+    tx.addMoney(args.player, args.amount, "pay")
+  end)
   if not ok then return ctx.reply(err or T("no_money"), "error") end
-  target.addMoney(args.amount, "pay")
   ctx.reply(T("paid", args.amount, target.name), "success")
   target.showNotification(T("got_paid", me.name, args.amount), "success")
 end)

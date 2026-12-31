@@ -10,6 +10,11 @@
 --   lsmp.call("rlx_doorlock:get", id) / ("rlx_doorlock:list")
 --   lsmp.on("rlx_doorlock:changed", function(id, locked, source) end)
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  items = "A lockpick can break.",
+})
+
 local T = RLX.Translator(Locales)
 lsmp.perms.declare(DoorConfig.permission, T("perm"))
 

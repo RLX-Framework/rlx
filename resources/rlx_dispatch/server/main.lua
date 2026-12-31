@@ -1,6 +1,9 @@
 -- RLX Dispatch (server): alerts for the jobs on duty, calls of citizens,
 -- F6 > Calls. Uses only RLX's public API (blips, menus, job actions).
 
+-- This resource changes nothing in the game through RLX (rlx rights in the console).
+RLX.DeclareRights({})
+
 local T = RLX.Translator(Locales)
 
 -- Seconds since 1970 (LS:MP clock; os.time if missing).

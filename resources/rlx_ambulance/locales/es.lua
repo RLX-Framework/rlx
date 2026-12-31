@@ -25,7 +25,7 @@ Locales.es = {
   uniform = "Uniforme de trabajo", civilian = "Ropa de civil",
   pharmacy = "Farmacia", pharmacy_help = "[E] Farmacia", take_item = "Coger", have = "tienes {1}/{2}", took = "Coges {1} x{2}.", too_heavy = "Demasiado pesado.", full = "Ya tienes suficiente.",
   garage = "Vehículos", garage_help = "[E] Vehículos", store = "Guardar el vehículo", spot_taken = "El sitio está ocupado.", spawned = "Vehículo fuera: {1}.", stored = "Vehículo guardado.", nothing_to_store = "No hay ningún vehículo de servicio cerca.", spawn_failed = "El vehículo no pudo salir: {1}",
-  reception = "Recepción", reception_help = "[E] Recibir atención", reception_text = "¿Recibir atención por {1} $?", reception_ems = "Hay un paramédico de servicio: /ems <mensaje>.", reception_progress = "Tratamiento...", reception_done = "Te han atendido.", no_money = "No tienes suficiente dinero.",
+  reception = "Recepción", reception_help = "[E] Recibir atención", reception_text = "¿Recibir atención por {1} $?", reception_ems = "Hay un paramédico de servicio: /ems <mensaje>.", reception_progress = "Tratamiento...", no_money = "No tienes suficiente dinero.",
   off_duty = "No estás de servicio.",
 }
 

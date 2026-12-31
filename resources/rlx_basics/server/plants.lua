@@ -38,8 +38,14 @@ RLX.DefineObject("hemp_plant", {
       run = function(obj) obj.state.water = 100 end },
     { id = "harvest", label = T("plant_harvest"), icon = "hand", when = { growth = { min = 100 } }, ownerOnly = true,
       run = function(obj, xPlayer)
-        xPlayer.addItem("hemp", 4)
-        obj:remove(xPlayer.source)
+        -- No room: the plant stays. The plant cannot go: the harvest is taken back.
+        local ok, why = xPlayer.addItem("hemp", 4)
+        if not ok then return xPlayer.showNotification(why or "?", "error") end
+        local gone, err = obj:remove(xPlayer.source)
+        if not gone then
+          xPlayer.removeItem("hemp", 4)
+          xPlayer.showNotification(err or "?", "error")
+        end
       end },
     { id = "dig", label = T("plant_dig"), icon = "trash", when = { growth = { max = 99 } }, ownerOnly = true,
       run = function(obj, xPlayer) obj:remove(xPlayer.source) end },
@@ -53,7 +59,12 @@ RLX.RegisterUsableItem("hemp_seed", function(source)
   if not x or not c then return end
   local h = math.rad(c.heading or 0.0)
   local spot = { x = c.x - math.sin(h) * 1.2, y = c.y + math.cos(h) * 1.2, z = c.z - 0.98 }
+  -- The seed first: no plant without it. It comes back if the plant is refused (too many plants...).
+  local taken, why = x.removeItem("hemp_seed", 1)
+  if not taken then return x.showNotification(why or "?", "error") end
   local id, err = RLX.SpawnObject("hemp_plant", spot, { owner = x.citizenid, heading = c.heading, dimension = lsmp.getPlayerDimension(source) })
-  if not id then return x.showNotification(tostring(err), "error") end
-  x.removeItem("hemp_seed", 1)
+  if not id then
+    x.addItem("hemp_seed", 1)
+    return x.showNotification(tostring(err), "error")
+  end
 end)

@@ -4,6 +4,9 @@
 --   lsmp.emit("chat:broadcast", "Restart in 5 minutes")
 --   lsmp.emit("chat:sendTo", source, "Bank", "Transfer received", "#2fbf71")
 
+-- This resource changes nothing in the game through RLX (rlx rights in the console).
+RLX.DeclareRights({})
+
 local MAX_LENGTH = 200
 local RATE_COUNT, RATE_WINDOW = 5, 6000
 local recent = {}

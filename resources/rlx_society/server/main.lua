@@ -2,6 +2,13 @@
 -- Everything goes through RLX's API: company accounts, offline employees,
 -- jobs. Each action checks again that the player is the boss.
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  money = "The boss deposits and withdraws.",
+  characters = "Hires, promotes and dismisses.",
+  stashes = "Opens the storage of the company.",
+})
+
 local T = RLX.Translator(Locales)
 
 local function fmt(n)

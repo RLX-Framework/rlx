@@ -11,6 +11,9 @@
 --   lsmp.call("rlx_voice:setRadio", source, frequency | nil)
 --   lsmp.call("rlx_voice:getRadio", source) -> frequency | nil
 
+-- This resource changes nothing in the game through RLX (rlx rights in the console).
+RLX.DeclareRights({})
+
 local V = lsmp.voice
 local PROX = "rlx:proximity"
 local players = {} -- [source] = { mode, radio, talking }

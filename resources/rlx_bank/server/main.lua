@@ -3,6 +3,11 @@
 -- (IBAN), statements and bank cards are the RLX core's (banking and
 -- transactions modules): this resource is the counters, the ATMs and their menus.
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  money = "Deposits, withdrawals, transfers and bank cards.",
+})
+
 local T = RLX.Translator(Locales)
 
 -- How the bank's own movements read on a statement.
@@ -25,19 +30,32 @@ local function amountInput(source, title)
   return amount
 end
 
+-- Called right after the refusal: says why.
+local function refused(xPlayer, why)
+  local poor = RLX.GetLastError() == "not_enough_money"
+  xPlayer.showNotification(poor and T("no_money") or why or "?", "error")
+end
+
 local function deposit(source, xPlayer)
   local amount = amountInput(source, T("deposit"))
   if not amount then return end
-  if not xPlayer.removeMoney(amount, "bank:deposit") then return xPlayer.showNotification(T("no_money"), "error") end
-  xPlayer.addAccountMoney("bank", amount, "bank:deposit")
+  local ok, why = RLX.Transaction(function(tx)
+    tx.removeMoney(source, amount, "bank:deposit")
+    tx.addAccountMoney(source, "bank", amount, "bank:deposit")
+  end)
+  if not ok then return refused(xPlayer, why) end
   xPlayer.showNotification(T("deposited", fmt(amount)), "success")
 end
 
 local function withdraw(source, xPlayer)
   local amount = amountInput(source, T("withdraw"))
   if not amount then return end
-  if not xPlayer.removeAccountMoney("bank", amount, "bank:withdraw") then return xPlayer.showNotification(T("no_money"), "error") end
-  xPlayer.addMoney(amount, "bank:withdraw")
+  -- No room for the cash: it stays in the bank.
+  local ok, why = RLX.Transaction(function(tx)
+    tx.removeAccountMoney(source, "bank", amount, "bank:withdraw")
+    tx.addMoney(source, amount, "bank:withdraw")
+  end)
+  if not ok then return refused(xPlayer, why) end
   xPlayer.showNotification(T("withdrawn", fmt(amount)), "success")
 end
 

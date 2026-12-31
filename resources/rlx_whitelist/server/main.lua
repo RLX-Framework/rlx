@@ -10,6 +10,9 @@
 --   /whitelist add name <nickname>     /whitelist add ip <address>
 -- Permission: rlx.command.whitelist.
 
+-- This resource changes nothing in the game through RLX (rlx rights in the console).
+RLX.DeclareRights({})
+
 local TYPES = { lsmp = true, name = true, ip = true }
 
 local function state() return lsmp.isWhitelistEnabled() and T("on") or T("off") end

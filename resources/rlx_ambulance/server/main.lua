@@ -3,6 +3,16 @@
 -- hospital reception. Uses only RLX's public API (and rlx_dispatch,
 -- rlx_vehiclekeys when they run).
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  money = "Care is paid, reviving is rewarded.",
+  items = "Medical items used and taken from the pharmacy.",
+  characters = "Duty and work clothes.",
+  players = "Revives and heals people.",
+  societies = "The hospital cashes the care.",
+  vehicles = "Brings out the ambulances.",
+})
+
 local T = RLX.Translator(Locales)
 local C = AmbulanceConfig
 local JOB = C.job
@@ -92,7 +102,13 @@ local function useItem(x, item)
   return true
 end
 
-local function consume(x, item) if item then x.removeItem(item, 1) end end
+-- true, or false and why (told to the paramedic).
+local function consume(x, item)
+  if not item then return true end
+  local ok, why = x.removeItem(item, 1)
+  if not ok then notify(x.source, why or "?", "error") end
+  return ok
+end
 
 RLX.RegisterJobAction({
   id = "revive", label = T("revive"), description = T("revive_desc"),
@@ -106,12 +122,17 @@ RLX.RegisterJobAction({
   -- Checked again after the 9 s: still unconscious, still the item.
   t = RLX.GetPlayer(target)
   if not t or not t.isDead() or not medic(source) or not useItem(x, C.reviveItem) then return end
-  consume(x, C.reviveItem)
-  RLX.Revive(target)
+  if not consume(x, C.reviveItem) then return end
+  local ok, why = RLX.Revive(target)
+  if not ok then
+    -- Refused (a hook, the person left): the item comes back, no reward.
+    if C.reviveItem then x.addItem(C.reviveItem, 1) end
+    return notify(source, why or "?", "error")
+  end
   notify(source, T("revived", t.name), "success")
   if (C.reviveReward or 0) > 0 then
-    x.addAccountMoney(C.rewardAccount or "bank", C.reviveReward, "ems:revive")
-    notify(source, T("reward", C.reviveReward), "success")
+    local paid, err = x.addAccountMoney(C.rewardAccount or "bank", C.reviveReward, "ems:revive")
+    notify(source, paid and T("reward", C.reviveReward) or err or "?", paid and "success" or "error")
   end
   RLX.Log("ambulance", "Revive", ("%s revived %s"):format(x.name, t.name), "info")
   lsmp.emit("rlx_ambulance:revived", source, target)
@@ -124,7 +145,7 @@ local function heal(source, target, item, amount)
   if not useItem(x, item) then return end
   if not RLX.ProgressBar(source, { label = T("healing"), duration = 5000, anim = { dict = "missheistdockssetup1clipboard@idle_a", clip = "idle_a" } }) then return end
   if not medic(source) or not useItem(x, item) then return end
-  consume(x, item)
+  if not consume(x, item) then return end
   lsmp.emitClient(target, "rlx_ambulance:heal", amount)
   notify(source, T("heal_done"), "success")
 end
@@ -249,8 +270,8 @@ RLX.AddPoint({
   if n <= 0 then return notify(source, T("full"), "error") end
   if not x.canCarryItem(p.item, n) then n = 1 end
   if not x.canCarryItem(p.item, n) then return notify(source, T("too_heavy"), "error") end
-  x.addItem(p.item, n)
-  notify(source, T("took", itemLabel(p.item), n), "success")
+  local ok, why = x.addItem(p.item, n)
+  notify(source, ok and T("took", itemLabel(p.item), n) or why or "?", ok and "success" or "error")
 end)
 
 ---------------------------------------------------------------------------
@@ -322,14 +343,21 @@ if C.checkIn.enabled then
     if price > 0 and not RLX.Confirm(source, { title = T("reception"), text = T("reception_text", price) }) then return end
     x = RLX.GetPlayer(source)
     if not x then return end
+    local account
     if price > 0 then
-      local paid = x.removeMoney(price, "hospital") or x.removeAccountMoney("bank", price, "hospital")
-      if not paid then return notify(source, T("no_money"), "error") end
-      if C.checkIn.society then RLX.AddSocietyMoney(JOB, price, "hospital:" .. x.citizenid) end
+      account = x.removeMoney(price, "hospital") and "money" or x.removeAccountMoney("bank", price, "hospital") and "bank"
+      if not account then return notify(source, T("no_money"), "error") end
     end
-    if not RLX.ProgressBar(source, { label = T("reception_progress"), duration = C.checkIn.duration or 8000 }) then return end
-    lsmp.emitClient(source, "rlx_ambulance:heal", 100)
-    notify(source, T("reception_done"), "success")
+    if not RLX.ProgressBar(source, { label = T("reception_progress"), duration = C.checkIn.duration or 8000 }) then
+      -- Not treated: the money back, even if they left meanwhile.
+      if account and not x.addAccountMoney(account, price, "hospital-refund") then
+        RLX.AddAccountMoneyOffline(x.citizenid, account, price, "hospital-refund")
+      end
+      return
+    end
+    -- The hospital cashes the price once the person is treated.
+    if account and C.checkIn.society then RLX.AddSocietyMoney(JOB, price, "hospital:" .. x.citizenid) end
+    lsmp.emitClient(source, "rlx_ambulance:heal", 100) -- (says "You were treated.")
   end)
 end
 

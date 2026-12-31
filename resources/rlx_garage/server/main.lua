@@ -1,6 +1,13 @@
 -- RLX Garage: garages and impound (shared/config.lua), on RLX's owned
 -- vehicles (RLX.AddVehicle, RLX.SpawnOwnedVehicle, RLX.StoreVehicle).
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  money = "The impound fee.",
+  societies = "The company that cashes the impound fee.",
+  vehicles = "Takes out and puts away the vehicles.",
+})
+
 local T = RLX.Translator(Locales)
 
 local garageLabel = {}
@@ -20,10 +27,11 @@ end
 
 local function vehicleLabel(v) return (v.model or "?"):upper() end
 
+-- true once the vehicle is out, false otherwise (told why).
 local function takeOut(source, xPlayer, v, spot, where)
-  if not spotFree(spot) then return xPlayer.showNotification(T("spot_taken"), "error") end
+  if not spotFree(spot) then xPlayer.showNotification(T("spot_taken"), "error"); return false end
   local netId, err = RLX.SpawnOwnedVehicle(v.plate, spot, { owner = source, warp = true, heading = spot.heading })
-  if not netId then return xPlayer.showNotification(tostring(err), "error") end
+  if not netId then xPlayer.showNotification(tostring(err), "error"); return false end
   if where then RLX.SetVehicleGarage(v.plate, where, false) end
   -- (No message: the player is put at the wheel.)
   return true
@@ -82,16 +90,21 @@ local function openImpound(source, impound)
   local plate = RLX.OpenMenu(source, { title = impound.label, subtitle = T("fee", impound.fee), items = items })
   if not plate then return end
   local v = RLX.GetVehicle(plate)
-  if not v or v.owner ~= xPlayer.citizenid or v.stored or inWorld(v) then return end
+  if not v or v.owner ~= xPlayer.citizenid or v.stored then return end
+  -- (It may have come back in the world while the menu was open.)
+  if inWorld(v) then return xPlayer.showNotification(T("still_out"), "info") end
   if not spotFree(impound.spawn) then return xPlayer.showNotification(T("spot_taken"), "error") end
-  if impound.fee > 0 and not xPlayer.removeAccountMoney(impound.account or "bank", impound.fee, "impound:" .. plate) then
+  local account = impound.account or "bank"
+  if impound.fee > 0 and not xPlayer.removeAccountMoney(account, impound.fee, "impound:" .. plate) then
     return xPlayer.showNotification(T("no_money"), "error")
   end
-  if impound.fee > 0 and impound.society then RLX.AddSocietyMoney(impound.society, impound.fee, "impound:" .. plate) end
   if takeOut(source, xPlayer, v, impound.spawn, nil) then
+    -- The company cashes the fee once the vehicle is really out.
+    if impound.fee > 0 and impound.society then RLX.AddSocietyMoney(impound.society, impound.fee, "impound:" .. plate) end
     xPlayer.showNotification(T("recovered", vehicleLabel(v)), "success")
-  elseif impound.fee > 0 then
-    xPlayer.addAccountMoney(impound.account or "bank", impound.fee, "impound-refund")
+  elseif impound.fee > 0 and not xPlayer.addAccountMoney(account, impound.fee, "impound-refund") then
+    -- They left meanwhile: refunded all the same.
+    RLX.AddAccountMoneyOffline(xPlayer.citizenid, account, impound.fee, "impound-refund")
   end
 end
 

@@ -25,7 +25,7 @@ Locales.de = {
   uniform = "Dienstkleidung", civilian = "Zivilkleidung",
   pharmacy = "Apotheke", pharmacy_help = "[E] Apotheke", take_item = "Nehmen", have = "du hast {1}/{2}", took = "Du nimmst {1} x{2}.", too_heavy = "Zu schwer.", full = "Du hast schon genug.",
   garage = "Fahrzeuge", garage_help = "[E] Fahrzeuge", store = "Fahrzeug einparken", spot_taken = "Der Platz ist belegt.", spawned = "Fahrzeug ausgeparkt: {1}.", stored = "Fahrzeug eingeparkt.", nothing_to_store = "Kein Dienstfahrzeug in der Nähe.", spawn_failed = "Das Fahrzeug konnte nicht ausgeparkt werden: {1}",
-  reception = "Empfang", reception_help = "[E] Behandeln lassen", reception_text = "Für {1} $ behandeln lassen?", reception_ems = "Ein Sanitäter ist im Dienst: /ems <Nachricht>.", reception_progress = "Behandlung...", reception_done = "Du wurdest behandelt.", no_money = "Nicht genug Geld.",
+  reception = "Empfang", reception_help = "[E] Behandeln lassen", reception_text = "Für {1} $ behandeln lassen?", reception_ems = "Ein Sanitäter ist im Dienst: /ems <Nachricht>.", reception_progress = "Behandlung...", no_money = "Nicht genug Geld.",
   off_duty = "Du bist nicht im Dienst.",
 }
 

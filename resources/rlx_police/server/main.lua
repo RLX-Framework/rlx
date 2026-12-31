@@ -2,6 +2,17 @@
 -- objects, gunshot alerts. The jail is in server/jail.lua. Uses only RLX's
 -- public API (and rlx_dispatch, rlx_billing, rlx_vehiclekeys when they run).
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  money = "Fines and seized money.",
+  items = "Searches, equipment and badges.",
+  characters = "Duty, uniforms, licenses and prison.",
+  players = "Handcuffs, escort and prison.",
+  societies = "The police cash the fines.",
+  stashes = "Opens the evidence and the locker.",
+  vehicles = "Brings out the police vehicles.",
+})
+
 T = RLX.Translator(Locales)
 Police = { cuffed = {}, escort = {} } -- escort[target] = officer
 local C = PoliceConfig
@@ -157,13 +168,20 @@ local function seizeItem(source, x, t, it)
     n = a and math.tointeger(tonumber(a.count))
     if not n or n < 1 then return end
   end
-  -- (parentheses: RLX calls return a value and an error; keep only the value)
-  n = math.min(n, (t.getItemCount(it.name)) or 0)
+  -- That very stack, by its number (uid): since the menu opened, the person may have
+  -- moved or used things, and its place in the list may be another item's.
+  -- Without a number (another inventory): the same item, count and metadata.
+  local have = 0
+  if it.uid then
+    for _, st in ipairs(t.getInventory() or {}) do if st.uid == it.uid then have = st.count end end
+  else
+    have = (t.getItemCount(it.name)) or 0
+  end
+  n = math.min(n, have)
   if n < 1 then return end
-  if not x.canCarryItem(it.name, n) then return notify(source, T("too_heavy"), "error") end
-  -- That very stack (a weapon has its own serial number).
-  if not t.removeItem(it.name, n, it.metadata and it.slot or nil) then return end
-  x.addItem(it.name, n, it.metadata)
+  if not x.canCarryItem(it.name, n, it.metadata) then return notify(source, T("too_heavy"), "error") end
+  local ok, why = RLX.Transaction(function(tx) tx.moveItem(t.source, source, it.name, n, it.uid or it.metadata) end)
+  if not ok then return notify(source, why or "?", "error") end
   notify(source, T("seized", it.label, n), "success")
   notify(t.source, T("seized_target", it.label, n), "warning")
   RLX.Log("police", "Seizure", ("%s seized %s x%d from %s"):format(x.name, it.name, n, t.name), "info")
@@ -202,17 +220,30 @@ local function search(source, target)
     if v.kind == "item" then
       seizeItem(source, x, t, v.item)
     elseif v.kind == "weapon" then
+      -- (Weapons that are not items.) The rounds left now, not those of when the menu opened.
+      local ammo = (t.getWeaponAmmo(v.name)) or 0
       if t.removeWeapon(v.name) then
-        x.addWeapon(v.name, v.ammo)
-        notify(source, T("seized", v.label, 1), "success")
-        notify(target, T("seized_target", v.label, 1), "warning")
+        local ok, why = x.addWeapon(v.name, ammo)
+        if ok then
+          notify(source, T("seized", v.label, 1), "success")
+          notify(target, T("seized_target", v.label, 1), "warning")
+        else
+          -- The officer cannot have it: it stays with the person.
+          t.addWeapon(v.name, ammo)
+          notify(source, why or "?", "error")
+        end
       end
     elseif v.kind == "money" then
-      local n = math.min(v.amount, t.getAccountMoney(v.account) or 0)
-      if n > 0 and t.removeAccountMoney(v.account, n, "police:seize") then
-        x.addAccountMoney(v.account, n, "police:seize")
-        notify(source, T("seized", v.label, n .. " $"), "success")
-        notify(target, T("seized_target", v.label, n .. " $"), "warning")
+      local n = math.min(v.amount, (t.getAccountMoney(v.account)) or 0)
+      if n > 0 then
+        local ok, why = RLX.Transaction(function(tx)
+          tx.removeAccountMoney(target, v.account, n, "police:seize")
+          tx.addAccountMoney(source, v.account, n, "police:seize")
+        end)
+        if ok then
+          notify(source, T("seized", v.label, n .. " $"), "success")
+          notify(target, T("seized_target", v.label, n .. " $"), "warning")
+        else notify(source, why or "?", "error") end
       end
     end
   end
@@ -235,11 +266,17 @@ function Police.fine(source, target, amount, reason)
   if not amount or amount < 1 or amount > C.maxFine then return false end
   local ok, sent = pcall(lsmp.call, "rlx_billing:send", target, amount, reason, JOB, source)
   if not (ok and sent) then
-    if not t.removeAccountMoney("bank", amount, "fine:" .. JOB) then
-      notify(source, T("fine_no_money"), "error")
+    -- (Company accounts can be turned off: the fine is then paid to nobody.)
+    local company = RLX.GetSocietyMoney(JOB) ~= nil
+    local paid, why = RLX.Transaction(function(tx)
+      tx.removeAccountMoney(target, "bank", amount, "fine:" .. JOB)
+      if company then tx.addSocietyMoney(JOB, amount, "fine:" .. t.citizenid) end
+    end)
+    if not paid then
+      local poor = RLX.GetLastError() == "not_enough_money"
+      notify(source, poor and T("fine_no_money") or why or "?", "error")
       return false
     end
-    RLX.AddSocietyMoney(JOB, amount, "fine:" .. t.citizenid)
     notify(target, T("fine_paid", amount, reason), "warning", 8000)
   end
   notify(source, T("fine_sent", amount, t.name), "success")
@@ -493,8 +530,8 @@ RLX.AddPoint({
     local eq = type(v) == "string" and C.equipment and C.equipment[tonumber(v:match("^eq:(%d+)$") or 0)]
     if eq then
       if x.job.grade >= (eq.grade or 0) and x.getItemCount(eq.item) < (eq.max or 1) then
-        x.addItem(eq.item, 1)
-        notify(source, T("equipment_taken"), "success")
+        local ok, why = x.addItem(eq.item, 1)
+        notify(source, ok and T("equipment_taken") or why or "?", ok and "success" or "error")
       end
     elseif v == "badge" then
       local ok, why = RLX.IssueBadge(source)
@@ -509,8 +546,8 @@ RLX.AddPoint({
     else
       local a = C.armory[v]
       if a and x.job.grade >= (a.grade or 0) and not x.hasWeapon(a.weapon) then
-        x.addWeapon(a.weapon, a.ammo or 0)
-        notify(source, T("weapon_taken"), "success")
+        local ok, why = x.addWeapon(a.weapon, a.ammo or 0)
+        notify(source, ok and T("weapon_taken") or why or "?", ok and "success" or "error")
       end
     end
   end

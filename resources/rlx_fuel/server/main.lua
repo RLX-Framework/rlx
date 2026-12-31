@@ -5,6 +5,12 @@
 --   lsmp.call("rlx_fuel:get", netId) -> 0..100 | nil
 --   lsmp.call("rlx_fuel:set", netId, 0..100)
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  money = "Fuel is paid.",
+  items = "The jerry can.",
+})
+
 local T = RLX.Translator(Locales)
 
 local function getFuel(netId) return tonumber(lsmp.getEntityMeta(netId, "rlx:fuel")) end
@@ -76,7 +82,10 @@ local function refuel(source, where)
   if not x.removeAccountMoney(a.account, price, "fuel") then return x.showNotification(T("no_money"), "error") end
   local ok = RLX.ProgressBar(source, { label = T("refueling"), duration = math.max(2000, amount * 120), anim = { dict = "timetable@gardener@filling_can", clip = "gar_ig_5_filling_can" } })
   if not ok or not lsmp.entityExists(netId) then
-    x.addAccountMoney(a.account, price, "fuel-refund")
+    -- The money back, even if they left meanwhile.
+    if not x.addAccountMoney(a.account, price, "fuel-refund") then
+      RLX.AddAccountMoneyOffline(x.citizenid, a.account, price, "fuel-refund")
+    end
     return
   end
   setFuel(netId, (getFuel(netId) or fuel) + amount)
@@ -89,8 +98,14 @@ local function buyCan(source)
   local c = FuelConfig.jerrycan
   if not x then return end
   if not x.canCarryItem(c.item, 1) then return x.showNotification(T("too_heavy"), "error") end
-  if not x.removeMoney(c.price, "fuel:jerrycan") then return x.showNotification(T("no_money"), "error") end
-  x.addItem(c.item, 1)
+  local ok, why = RLX.Transaction(function(tx)
+    tx.removeMoney(source, c.price, "fuel:jerrycan")
+    tx.addItem(source, c.item, 1)
+  end)
+  if not ok then
+    local poor = RLX.GetLastError() == "not_enough_money"
+    return x.showNotification(poor and T("no_money") or why or "?", "error")
+  end
   x.showNotification(T("can_bought"), "success")
 end
 
@@ -121,6 +136,8 @@ RLX.RegisterUsableItem(FuelConfig.jerrycan.item, function(source, item)
   local netId = x and x.coords and RLX.GetClosestVehicle(x.coords, 4.0)
   if not netId then return x and x.showNotification(T("no_vehicle"), "error") end
   if not RLX.ProgressBar(source, { label = T("refueling"), duration = 4000, anim = { dict = "timetable@gardener@filling_can", clip = "gar_ig_5_filling_can" } }) then return end
+  -- The vehicle is gone: the can stays full.
+  if not lsmp.entityExists(netId) then return x.showNotification(T("no_vehicle"), "error") end
   if not x.removeItem(FuelConfig.jerrycan.item, 1, item.slot) then return end
   setFuel(netId, (getFuel(netId) or 0) + FuelConfig.jerrycan.amount)
   x.showNotification(T("can_used"), "success")

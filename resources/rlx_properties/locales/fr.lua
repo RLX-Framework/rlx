@@ -28,5 +28,6 @@ Locales.fr = {
   key_copy = "Faire un double de la clé", key_copy_help = "Une nouvelle clé, dans votre inventaire : donnez-la à qui vous voulez.", key_copied = "Double fait : la clé est dans votre inventaire.",
   locks = "Changer les serrures", locks_help = "Toutes les clés faites avant n'ouvrent plus rien. Vous recevez la nouvelle clé.",
   locks_confirm = "Changer les serrures pour {1} $ ? Toutes les autres clés ne marcheront plus.", locks_done = "Serrures changées : voici la nouvelle clé.",
+  no_room = "Pas de place dans votre inventaire pour la nouvelle clé.",
   locksmith = "Appeler un serrurier (clés perdues)",
 }

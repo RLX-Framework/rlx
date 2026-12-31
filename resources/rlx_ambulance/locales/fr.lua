@@ -27,6 +27,6 @@ Locales.fr = {
   uniform = "Tenue de service", civilian = "Tenue civile",
   pharmacy = "Pharmacie", pharmacy_help = "[E] Pharmacie", take_item = "Prendre", have = "vous en avez {1}/{2}", took = "Vous prenez {1} x{2}.", too_heavy = "Trop lourd.", full = "Vous en avez déjà assez.",
   garage = "Véhicules", garage_help = "[E] Véhicules", store = "Ranger le véhicule", spot_taken = "La place est occupée.", spawned = "Véhicule sorti : {1}.", stored = "Véhicule rangé.", nothing_to_store = "Aucun véhicule de service à proximité.", spawn_failed = "Le véhicule n'a pas pu sortir : {1}",
-  reception = "Accueil", reception_help = "[E] Se faire soigner", reception_text = "Être soigné pour {1} $ ?", reception_ems = "Un ambulancier est en service : /ems <message>.", reception_progress = "Soins...", reception_done = "Vous avez été soigné.", no_money = "Pas assez d'argent.",
+  reception = "Accueil", reception_help = "[E] Se faire soigner", reception_text = "Être soigné pour {1} $ ?", reception_ems = "Un ambulancier est en service : /ems <message>.", reception_progress = "Soins...", no_money = "Pas assez d'argent.",
   off_duty = "Vous n'êtes pas en service.",
 }

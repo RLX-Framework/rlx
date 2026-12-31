@@ -3,6 +3,14 @@
 -- RLX.BuyProperty, RLX.EnterProperty...): another resource can use them
 -- without this one, or replace this one.
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  money = "Keys and locks are paid.",
+  players = "Moves the player in and out.",
+  properties = "Buys, opens and shares the homes.",
+  stashes = "Opens the storage of the home.",
+})
+
 local T = RLX.Translator(Locales)
 local C = PropertiesConfig
 
@@ -44,13 +52,28 @@ local function pay(x, amount, reason)
   return false
 end
 
+-- What was paid for could not be done: the money back, even if they left meanwhile.
+local function refund(x, amount, reason)
+  if amount <= 0 then return end
+  local account = core("account") or "bank"
+  if not x.addAccountMoney(account, amount, reason) then
+    RLX.AddAccountMoneyOffline(x.citizenid, account, amount, reason)
+  end
+end
+
 -- New locks: every key made before opens nothing; the owner gets the new key.
 local function changeLocks(source, x, p)
   local price = core("locksPrice") or 0
   if not RLX.Confirm(source, { title = T("locks"), text = T("locks_confirm", fmt(price)) }) then return false end
+  -- Without room for the new key, they would pay and have no key left at all.
+  if keyItems() and not x.canCarryItem("house_key", 1) then x.showNotification(T("no_room"), "error"); return false end
   if not pay(x, price, "property-locks:" .. p.id) then return false end
   local ok, why = RLX.ChangePropertyLocks(p.id)
-  if not ok then x.showNotification(why, "error"); return false end
+  if not ok then
+    refund(x, price, "property-locks:" .. p.id)
+    x.showNotification(why or "?", "error")
+    return false
+  end
   x.showNotification(T("locks_done"), "success")
   return true
 end
@@ -189,7 +212,8 @@ local function keyItemsMenu(source, x, p)
   if choice == "copy" then
     if not pay(x, copy, "property-key:" .. p.id) then return end
     local ok, why = RLX.GivePropertyKey(p.id, source)
-    x.showNotification(ok and T("key_copied") or why, ok and "success" or "error")
+    if not ok then refund(x, copy, "property-key:" .. p.id) end
+    x.showNotification(ok and T("key_copied") or why or "?", ok and "success" or "error")
   elseif choice == "locks" then changeLocks(source, x, p) end
 end
 

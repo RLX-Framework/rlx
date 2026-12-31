@@ -8,6 +8,13 @@
 --   or change the price (d.price = ...; return d).
 -- Event: "rlx_vehicleshop:bought" (source, plate, model, price, shopId).
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  money = "Vehicles are paid.",
+  societies = "The dealership cashes the sales.",
+  vehicles = "Delivers the vehicle.",
+})
+
 local T = RLX.Translator(Locales)
 
 local function fmt(n)
@@ -31,15 +38,19 @@ local function buy(source, shop, entry, account)
   if not data then return xPlayer.showNotification(T("failed", why or "?"), "error") end
   local price = math.tointeger(tonumber(data.price)) or entry.price
   if price < 0 then return end
-  if price > 0 and not xPlayer.removeAccountMoney(account, price, "vehicleshop:" .. entry.model) then
-    return xPlayer.showNotification(T("no_money"), "error")
+  -- A company without an account gets nothing, and does not block the sale.
+  local society = shop.society and RLX.GetSocietyMoney(shop.society) ~= nil and shop.society or nil
+  -- The payment, the vehicle and the company's money: all of it, or nothing.
+  local ok, info = RLX.Transaction(function(tx)
+    if price > 0 then tx.removeAccountMoney(source, account, price, "vehicleshop:" .. entry.model) end
+    tx.addVehicle(xPlayer.citizenid, entry.model, { garage = shop.garage })
+    if society and price > 0 then tx.addSocietyMoney(society, price, "vehicleshop:" .. entry.model) end
+  end)
+  if not ok then
+    local poor = RLX.GetLastError() == "not_enough_money"
+    return xPlayer.showNotification(poor and T("no_money") or T("failed", info or "?"), "error")
   end
-  local plate, err = RLX.AddVehicle(xPlayer.citizenid, entry.model, { garage = shop.garage })
-  if not plate then
-    if price > 0 then xPlayer.addAccountMoney(account, price, "vehicleshop-refund") end
-    return xPlayer.showNotification(T("failed", err or "?"), "error")
-  end
-  if shop.society and price > 0 then RLX.AddSocietyMoney(shop.society, price, "vehicleshop:" .. plate) end
+  local plate = info.plate
   RLX.Log("vehicleshop", T("log_bought"), ("%s [%s]: %s (%s) for %d $"):format(xPlayer.name, xPlayer.citizenid, entry.model, plate, price), "info")
   lsmp.emit("rlx_vehicleshop:bought", source, plate, entry.model, price, shop.id)
   -- On the dealership spot, or in the garage if it is taken.

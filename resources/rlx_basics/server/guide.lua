@@ -105,8 +105,12 @@ end
 local function gift(source)
   local yes = RLX.RequestPlayer(source, { title = T("guide_name"), text = T("guide_gift_text"), icon = "box", timeout = 20 })
   if yes == true then
-    local x = RLX.GetPlayer(source)
-    if x then x.addItem("scrap_metal", 6); x.addItem("tape", 3) end
+    -- Both items, or none when they do not fit.
+    local ok, why = RLX.Transaction(function(tx)
+      tx.addItem(source, "scrap_metal", 6)
+      tx.addItem(source, "tape", 3)
+    end)
+    if not ok then return RLX.Notify(source, why or "?", "error") end
     RLX.PlaySoundFor(source, "PICK_UP", "HUD_FRONTEND_DEFAULT_SOUNDSET")
     RLX.Notify(source, T("guide_gift_yes"), "success")
   else

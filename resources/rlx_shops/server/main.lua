@@ -9,6 +9,11 @@
 --   Shops.superette.label        Corner shop
 --   Shops.mystore                {"label":"My store","items":[...],"coords":[{"x":0,"y":0,"z":0}]}
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  registry = "Adds its shops.",
+})
+
 local T = RLX.Translator(Locales)
 
 local function copy(v)

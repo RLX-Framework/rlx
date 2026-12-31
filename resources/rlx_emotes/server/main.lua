@@ -1,5 +1,10 @@
 -- RLX Emotes (server): the chosen walk style is kept with the character.
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  characters = "Keeps the favourite emotes and the walk.",
+})
+
 local valid = {}
 for _, w in ipairs(WalkStyles) do valid[w.name] = true end
 

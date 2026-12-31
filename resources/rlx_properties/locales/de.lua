@@ -26,5 +26,6 @@ Locales.de = {
   key_copy = "Einen Nachschlüssel machen", key_copy_help = "Ein neuer Schlüssel, in deinem Inventar: gib ihn, wem du willst.", key_copied = "Nachschlüssel gemacht: er ist in deinem Inventar.",
   locks = "Schlösser austauschen", locks_help = "Kein früher gemachter Schlüssel öffnet mehr. Du bekommst den neuen Schlüssel.",
   locks_confirm = "Die Schlösser für {1} $ austauschen? Alle anderen Schlüssel funktionieren nicht mehr.", locks_done = "Schlösser getauscht: hier ist der neue Schlüssel.",
+  no_room = "Kein Platz in deinem Inventar für den neuen Schlüssel.",
   locksmith = "Einen Schlüsseldienst rufen (Schlüssel verloren)",
 }

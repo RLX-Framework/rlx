@@ -9,6 +9,13 @@
 --   lsmp.call("rlx_vehiclekeys:give", source, plate)
 --   lsmp.call("rlx_vehiclekeys:setLocked", netId, bool)
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  vehicles = "Keys and locks.",
+  items = "The key given and the lockpick.",
+  hooks = "A locked trunk stays closed.",
+})
+
 local T = RLX.Translator(Locales)
 
 local function near(src, netId, dist)
@@ -69,13 +76,18 @@ for _, cmdName in ipairs({ "givekeys" }) do RLX.RegisterCommand(cmdName, {
   -- Keys as items: you hand over your key (you no longer have it). Otherwise: lent until they leave.
   local items = RLX.GetConfig("Vehicles").keyItems ~= false and RLX.GetItem("car_key") ~= nil
   if items then
-    local slot
-    for i, st in ipairs(me.getInventory() or {}) do
-      if st.name == "car_key" and type(st.metadata) == "table" and st.metadata.plate == plate then slot = st.slot or i; break end
+    local key
+    for _, st in ipairs(me.getInventory() or {}) do
+      if st.name == "car_key" and type(st.metadata) == "table" and st.metadata.plate == plate then key = st; break end
     end
-    if not slot then return ctx.reply(T("no_keys"), "error") end
-    if not RLX.GiveVehicleKeys(target, plate) then return ctx.reply(T("none"), "error") end
-    me.removeItem("car_key", 1, slot)
+    if not key then return ctx.reply(T("no_keys"), "error") end
+    -- The same hook as RLX.GiveVehicleKeys: a resource can still refuse it.
+    local allowed, why = RLX.RunHook("giveVehicleKeys", { source = target, plate = plate, temporary = false })
+    if not allowed then return ctx.reply(why or T("none"), "error") end
+    -- That very key changes hands: never one more, never one less.
+    local ok, err = RLX.Transaction(function(tx) tx.moveItem(ctx.source, target, "car_key", 1, key.uid or key.metadata) end)
+    if not ok then return ctx.reply(err or T("none"), "error") end
+    lsmp.emit("rlx:vehicleKeysChanged", target, plate, true)
   else
     RLX.GiveVehicleKeys(target, plate, { temporary = true })
   end
