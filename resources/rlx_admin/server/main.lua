@@ -5,6 +5,12 @@
 --
 -- A caller is a "ctx": { src = player id, name, can = function(permission) }.
 
+-- What this resource may change (rlx rights in the console).
+RLX.DeclareRights({
+  players = "Staff tools: position, instance, invincibility.",
+  staff = "Reports, spectating, the panels of the staff menu.",
+})
+
 -- The tickets of the core (RLX.ReplyReport...) came with 0.32.0.
 RLX.Require("0.32.0")
 
@@ -111,6 +117,7 @@ local COMMANDS = {
   clearinventory = "clearinventory", givelicense = "givelicense", removelicense = "removelicense", givecar = "givecar",
   jail = "jail", unjail = "unjail", tpm = "tpm", tp = "tp", noclip = "noclip", car = "car", fix = "fix", dv = "dv",
   weather = "weather", time = "time", announce = "announce", save = "save", season = "season", snow = "snow",
+  rights = "rlx",
 }
 -- Actions of this resource: their permission.
 local OWN = {
@@ -285,12 +292,22 @@ function Admin.devData()
     for i = 1, math.min(n, #(list or {})) do out[i] = list[i] end
     return out
   end
+  -- What each resource may change (rlx rights): its declared rights, those it uses, and your answers.
+  local view = RLX.GetRights() or {}
+  local rights = { mode = view.mode, resources = {} }
+  for _, r in ipairs(view.resources or {}) do
+    local list = {}
+    for _, x in ipairs(r.rights or {}) do
+      if x.declared or x.calls > 0 or x.answer ~= nil then list[#list + 1] = { name = x.name, reason = x.reason, allowed = x.allowed, why = x.why, calls = x.calls } end
+    end
+    if #list > 0 then rights.resources[#rights.resources + 1] = { name = r.name, known = r.known, declared = r.declared, rights = list } end
+  end
   local profile = {
     seconds = p.seconds or 0, on = p.on ~= false,
     calls = top(p.calls, 6), hooks = top(p.hooks, 4), database = top(p.database, 4), slowest = (p.slowQueries or {})[1],
   }
   return {
-    resources = resources, entities = entities, objectTypes = kinds, profile = profile,
+    resources = resources, entities = entities, objectTypes = kinds, profile = profile, rights = rights,
     rlx = {
       props = #(RLX.GetProps() or {}), peds = #(RLX.GetPeds() or {}), screens = count(RLX.GetScreens()),
       decals = count(RLX.GetDecals()), jobs = count(RLX.GetJobs()), items = count(RLX.GetItems()),
@@ -363,6 +380,10 @@ local LINES = {
   ["goto"] = idLine("goto"), bring = idLine("bring"), revive = idLine("revive"), heal = idLine("heal"), feed = idLine("feed"),
   kill = idLine("kill"), freeze = idLine("freeze"), clearinventory = idLine("clearinventory"), clearweapons = idLine("clearweapons"),
   unjail = idLine("unjail"),
+  rights = function(a)
+    local op, res, right = word(a.op), word(a.resource), word(a.right)
+    return (op == "accept" or op == "refuse" or op == "reset") and res and right and ("rlx rights %s %s %s"):format(op, res, right)
+  end,
   kick = function(a) local id = int(a.id, 0); return id and ("kick %d %s"):format(id, text(a.reason, 120) or "-") end,
   setjob = function(a) local id, job, g = int(a.id, 0), word(a.job), int(a.grade, 0); return id and job and g and ("setjob %d %s %d"):format(id, job, g) end,
   setgang = function(a) local id, gang, g = int(a.id, 0), word(a.gang), int(a.grade, 0); return id and gang and g and ("setgang %d %s %d"):format(id, gang, g) end,
@@ -403,7 +424,7 @@ local function describe(action, a)
   local target = int(a.id, 0)
   local parts = {}
   if target and lsmp.playerExists(target) then parts[#parts + 1] = who(target) end
-  for _, k in ipairs({ "job", "gang", "grade", "item", "count", "account", "amount", "weapon", "license", "model", "minutes", "hours", "weather", "season", "depth", "hour", "op", "reason", "message", "text" }) do
+  for _, k in ipairs({ "job", "gang", "grade", "item", "count", "account", "amount", "weapon", "license", "model", "minutes", "hours", "weather", "season", "depth", "hour", "op", "resource", "right", "reason", "message", "text" }) do
     if a[k] ~= nil and a[k] ~= "" then parts[#parts + 1] = k .. "=" .. tostring(a[k]):sub(1, 80) end
   end
   return table.concat(parts, ", ")

@@ -977,6 +977,26 @@
       button(T('dev_perf_reset'), 'profilereset', {}, { after: loadDev }),
     ));
     box.appendChild(pf);
+    // What each resource may change (rlx rights). A click answers: refuse, or accept again.
+    const rt = d.rights || {};
+    const rg = block(T('dev_rights'));
+    rg.appendChild(el('p', 'hint', T(rt.mode === 'strict' ? 'dev_rights_strict' : 'dev_rights_hint')));
+    (rt.resources || []).forEach((r) => {
+      const line = el('div', 'kindrow rightsrow');
+      line.appendChild(el('b', null, r.name));
+      const tags = el('div', 'reslist');
+      r.rights.forEach((x) => {
+        const op = x.allowed ? 'refuse' : 'accept';
+        const b = button(T('right_' + x.name), 'rights', { op, resource: r.name, right: x.name }, { cls: 'tag ' + (x.allowed ? 'good' : (x.why === 'waiting' ? 'warn' : 'bad')), danger: x.allowed, after: loadDev });
+        if (!b.title) b.title = [x.reason, T('dev_rights_uses', x.calls)].filter(Boolean).join(' · ');
+        tags.appendChild(b);
+      });
+      line.appendChild(tags);
+      if (!r.declared) line.appendChild(el('span', 'muted', T('dev_rights_silent')));
+      rg.appendChild(line);
+    });
+    if (!(rt.resources || []).length) rg.appendChild(el('p', 'hint', T('dev_perf_none')));
+    box.appendChild(rg);
     const rb = block(T('dev_resources'));
     const res = el('div', 'reslist');
     (d.resources || []).forEach((r) => {
