@@ -2,15 +2,40 @@
 //   node tools/rlx_js_test.js resources/rlx/lib/rlx.js
 const handlers = {};
 const calls = [];
+// Who owns each call name, as LS:MP keeps it; rlx answers rlx:hello like server/rights.lua.
+const owned = {};
+const via = { channel: 0, old: 0 };
+function own(res, name, fn) {
+  if (owned[name]) throw new Error("lsmp.onCall: '" + name + "' is already handled by resource '" + owned[name].res + "'");
+  owned[name] = { res, fn };
+  return () => { delete owned[name]; };
+}
+const SECRET = 'ab'.repeat(24);
+function hello(name) {
+  if (!owned[name] || owned[name].res !== 'myres') return;
+  // Somebody else calls the name first, with a channel that is not rlx's.
+  if (!owned['rlx:ch:' + 'cd'.repeat(24)]) own('thief', 'rlx:ch:' + 'cd'.repeat(24), () => {});
+  owned[name].fn(null, 'cd'.repeat(24));
+  if (!owned['rlx:ch:' + SECRET]) own('rlx', 'rlx:ch:' + SECRET, () => {});
+  setTimeout(() => owned[name].fn(null, SECRET), 5);
+}
 global.lsmp = {
   getResourceName: () => 'myres',
   onClient: () => {},
-  on: (name, fn) => { handlers[name] = fn; },
-  onCall: () => {},
+  on: (name, fn) => {
+    const list = (handlers[name] && handlers[name].list) || [];
+    list.push(fn);
+    handlers[name] = (...a) => { for (const f of list) f(...a); };
+    handlers[name].list = list;
+  },
+  onCall: (name, fn) => own('myres', name, fn),
+  randomBytes: (n) => new Uint8Array(require('crypto').randomBytes(n)),
+  emit: (name, ...a) => { if (name === 'rlx:hello') hello(a[0]); },
   log: () => {}, warn: (m) => console.log('warn', m),
   emitClient: () => {},
   registerCommand: () => () => {},
   async call(name, res, fn, args) {
+    if (name === 'rlx:ch:' + SECRET && res === 'call') via.channel++; else via.old++;
     calls.push([fn, args]);
     if (fn === 'getConfig') return { ok: true, r1: 'fr' };
     if (fn === 'getPlayer') return { ok: true, r1: { source: 3, charId: 7, citizenid: 'ABC12345' } };
@@ -72,6 +97,18 @@ const RLX = require(require('path').resolve(process.argv[2]));
   check(tables.Shops[0].label === '24/7' && changes.some((c) => c[0] === 'Shops.superette.label' && c[1] === null), 'UseConfig removal: files value back, onChange told');
   handlers.configChange('Shops.mine', null);
   check(tables.Shops.length === 2, 'UseConfig removed entry taken away');
+  // Who is calling: everything goes through the private channel rlx opened, never the thief's.
+  check(via.channel > 0 && via.old === 0, 'calls through the certified channel ' + JSON.stringify(via));
+  check(!Object.keys(owned).some((n) => n.startsWith('rlx:cb:')), 'the proof name is given back');
+  await RLX.DeclareRights({ money: 'Sells things' });
+  lsmp.emit = (name, ...a) => { if (name === 'rlx:hello') hello(a[0]); };
+  const before = calls.length;
+  handlers.resourceStop('rlx');
+  handlers.resourceStart('rlx');
+  await new Promise((ok) => setTimeout(ok, 2200));
+  const again = calls.slice(before).map((c) => c[0]);
+  check(again[0] === 'declareRights' && again.includes('declareResource'), 'rights declared again when rlx restarts: ' + again.join(','));
+  check(via.old === 0, 'a new channel after the restart');
   console.log(fails.length ? 'FAIL ' + fails.join(', ') : 'js lib OK (' + calls.length + ' calls)');
   process.exit(fails.length ? 1 : 0);
 })();

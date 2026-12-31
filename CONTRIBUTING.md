@@ -22,6 +22,7 @@ The editor types are generated from the code: never edit `resources/rlx/types/` 
 node tools/rlx_types.js resources            # rebuild the types after a change
 node tools/rlx_types.js resources --check    # fails if they are out of date
 node tools/rlx_js_test.js resources/rlx/lib/rlx.js
+node tools/rlx_rights.mjs resources --check   # each RLX.DeclareRights matches the code
 ```
 
 Test your change in game on a real LS:MP server, with `rlx doctor` in the server console.

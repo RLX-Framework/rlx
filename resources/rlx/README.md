@@ -57,10 +57,10 @@ The resources other than `rlx` are **facade resources**: they use only the publi
 The documentation has three parts:
 
 **[Start](#start)**: install RLX, set it up, write your first resource.
-[Installation](#installation) · [Your first resource](#your-first-resource) · [Configuration](#configuration) · [Modules](#modules) · [Languages](#languages) · [LS:MP capabilities](#lsmp-capabilities) · [Development mode: hot reload](#development-mode-hot-reload) · [JavaScript and TypeScript](#javascript-and-typescript) · [Developer tools](#developer-tools) · [Versions and compatibility](#versions-and-compatibility) · [Good to know](#good-to-know)
+[Installation](#installation) · [Your first resource](#your-first-resource) · [Configuration](#configuration) · [Modules](#modules) · [Languages](#languages) · [LS:MP capabilities](#lsmp-capabilities) · [Rights of the resources](#rights-of-the-resources) · [Development mode: hot reload](#development-mode-hot-reload) · [JavaScript and TypeScript](#javascript-and-typescript) · [Developer tools](#developer-tools) · [Versions and compatibility](#versions-and-compatibility) · [Good to know](#good-to-know)
 
 **[Reference](#reference)**: every function, object, hook and event.
-[How the API is named](#how-the-api-is-named) · [Error codes](#error-codes) · [Server API](#server-api) · [The xPlayer object](#the-xplayer-object) · [Hooks](#hooks) · [Events](#events) · [States, zones, net events, instances, decals](#states-zones-net-events-instances-decals) · [Seasons and snow](#seasons-and-snow) · [Props, aim and placement](#props-aim-and-placement) · [Living objects](#living-objects) · [Interface](#interface-menus-inputs-progress) · [Interaction points and blips](#interaction-points-and-blips) · [Owned vehicles](#owned-vehicles) · [Vehicle keys and locks](#vehicle-keys-and-locks) · [Companies](#companies) · [Statements and transfers](#statements-and-transfers) · [Account numbers and bank cards](#account-numbers-and-bank-cards) · [Shops](#shops) · [Homes](#homes) · [Stashes](#stashes) · [Job menu (F6)](#job-menu-f6) · [Statuses, licenses, weapons](#statuses-licenses-weapons) · [Offline characters](#offline-characters) · [Logs](#logs-files-and-discord) · [Reports and tickets](#reports-and-tickets) · [Commands](#commands) · [Database](#database) · [Client API and game tools](#client-api-and-game-tools) · [Keys and settings](#player-keys-and-settings) · [What LS:MP adds](#what-lsmp-adds)
+[How the API is named](#how-the-api-is-named) · [Error codes](#error-codes) · [Server API](#server-api) · [The xPlayer object](#the-xplayer-object) · [Hooks](#hooks) · [Events](#events) · [Transactions](#transactions) · [States, zones, net events, instances, decals](#states-zones-net-events-instances-decals) · [Seasons and snow](#seasons-and-snow) · [Props, aim and placement](#props-aim-and-placement) · [Living objects](#living-objects) · [Interface](#interface-menus-inputs-progress) · [Interaction points and blips](#interaction-points-and-blips) · [Owned vehicles](#owned-vehicles) · [Vehicle keys and locks](#vehicle-keys-and-locks) · [Companies](#companies) · [Statements and transfers](#statements-and-transfers) · [Account numbers and bank cards](#account-numbers-and-bank-cards) · [Shops](#shops) · [Homes](#homes) · [Stashes](#stashes) · [The life of an item](#the-life-of-an-item) · [Job menu (F6)](#job-menu-f6) · [Statuses, licenses, weapons](#statuses-licenses-weapons) · [Offline characters](#offline-characters) · [Logs](#logs-files-and-discord) · [Reports and tickets](#reports-and-tickets) · [Commands](#commands) · [Database](#database) · [Client API and game tools](#client-api-and-game-tools) · [Keys and settings](#player-keys-and-settings) · [What LS:MP adds](#what-lsmp-adds)
 
 **[Replace a part](#replace-a-part)**: turn off what you do not want, put your own resource instead.
 [How to replace a part](#how-to-replace-a-part) · [Facade resources and their contracts](#facade-resources-and-their-contracts) · [Extending or replacing xPlayer](#extending-or-replacing-xplayer) · [The bundled resources](#the-bundled-resources)
@@ -343,6 +343,61 @@ Most of the work goes through `rlx` (your resource asks, `rlx` does it with its 
 
 ---
 
+## Rights of the resources
+
+A resource says what it needs to **change** in the game, and why. It then gets exactly that, and nothing else:
+
+```lua
+-- At the top of a server script
+RLX.DeclareRights({
+  money = "Players pay for their coffee",
+  items = "Gives the coffee",
+})
+```
+
+Without the right, the call does nothing and returns `nil, "right_missing:<right>"` (code `right_missing`), and the console says it once. A second declaration cannot add a right. Reading, menus, notifications, points, blips, props and commands need no right.
+
+| Right | What it covers |
+| --- | --- |
+| `money` | Cash, bank and the other accounts, transfers, bank cards. |
+| `items` | Inventories, weapons, crafting, purchases in shops, papers. |
+| `vehicles` | Owned vehicles, keys, locks, spawning. |
+| `characters` | Name, job, gang, metadata, clothes, licenses, statuses. |
+| `players` | Position, revive, freeze, instance, animations, kick, disconnection. |
+| `societies` · `properties` · `stashes` | Company accounts, homes, stashes. |
+| `world` | Clock, weather, season, snow. |
+| `registry` | Adding jobs, gangs, items, shops, recipes, accounts, statuses. |
+| `hooks` | `RLX.AddHook`, `RLX.AddPlayerMethod`, `RLX.OverridePlayerMethod`. |
+| `database` | `RLX.DB` and `tx.query`. |
+| `staff` | Reports, spectating, player screenshots. |
+
+**The server owner decides**, in the console or in the staff panel:
+
+```
+rlx rights                             every resource, and what it may do
+rlx rights my_shop                     its reasons, and how often it uses each right
+rlx rights refuse my_shop money        accept | refuse | reset, for one right or all of them
+```
+
+`Config.Rights.mode` chooses how strict the server is:
+
+- `"open"` (default): a resource that declares nothing keeps every right, so resources written before this keep working. One that declares gets its list. You can refuse any right.
+- `"strict"`: nothing without a declaration **and** your agreement. The console says which resources wait for you.
+
+Your answers can also be written in `Config.Rights.resources` (`my_shop = { "money", "items" }`, `"all"` or `"none"`).
+
+| Function | Returns |
+| --- | --- |
+| `RLX.DeclareRights(list)` | `true`, or `false` and the reason. `{ money = "why" }` or `{ "money", "items" }`. |
+| `RLX.HasRight(right, resource?)` | May your resource (or this one) change it? `true`, or `false` and why. |
+| `RLX.GetRights(resource?)` | `{ mode, resources = { { name, known, declared, rights } } }`, for a panel. Needs the right `staff`. |
+
+**A resource cannot pass for another.** RLX checks with LS:MP which resource is calling; the library does it by itself. A call made under the name of another resource is refused and written in the console.
+
+**What it does not stop.** This frames the calls made to RLX. A resource outside the sandbox (`"sandbox": false`) has access to the files and to the database without RLX, and a resource keeps the LS:MP functions its capabilities allow. Read what you install.
+
+---
+
 ## Development mode: hot reload
 
 LS:MP can reload a resource without restarting the server. In `server.cfg`:
@@ -420,7 +475,10 @@ The types are built from the code and from this documentation: they always match
 
 | Command | What it does |
 | --- | --- |
-| `rlx doctor` | A check-up: the database, the bridge between resources, the modules turned off, the facade resources, the LS:MP capabilities, player verification, the hooks registered, slow hooks, the calls to functions RLX does not have (a typo in a resource), the resources that need a newer RLX or still use old names, the settings taken from LS:MP (by RLX and by each resource with `RLX.UseConfig`) and the ones refused. |
+| `rlx doctor` | A check-up: the database, the saves and their journal, the rights waiting for your answer, the bridge between resources, the modules turned off, the facade resources, the LS:MP capabilities, player verification, the hooks registered, slow hooks, the calls to functions RLX does not have (a typo in a resource), the resources that need a newer RLX or still use old names, the settings taken from LS:MP (by RLX and by each resource with `RLX.UseConfig`) and the ones refused. |
+| `rlx rights` | What each resource may do, and your answers ([Rights of the resources](#rights-of-the-resources)). |
+| `rlx item <number>` | Where an item is now, and its life: created, moved, removed, by which resource ([The life of an item](#the-life-of-an-item)). |
+| `rlx items check` | Reads every inventory and stash of the database and lists what is held twice. |
 | `rlx compat` | For each resource: the RLX version it needs, its copy of the library, the old names it still calls and the unknown functions ([Versions and compatibility](#versions-and-compatibility)). |
 | `rlx stats` | For each resource: its calls to RLX, its failures by [error code](#error-codes) and the average time (calls that wait for the player, like a menu or a progress bar, are left out of it). |
 | `rlx profile` | Where RLX's time goes, per resource: the 10 heaviest calls to RLX (resource and function), hooks, waits for the database and requests of the players, with the 10 slowest queries. `rlx profile <resource>` for everything about one resource, `rlx profile reset` to start again. |
@@ -481,7 +539,7 @@ Old names still answered: `setCoords` (`SetPlayerCoords`), `setInvincible` (`Set
 - **Copies.** What you get from RLX is a copy: changing `xPlayer.job` changes nothing, call `setJob`.
 - **Threads.** Functions that wait (database, vehicles, companies, offline, menus and inputs, `SavePlayer`) are called from a handler (`lsmp.on`, `lsmp.onClient`, `lsmp.onCall`, an RLX command, an RLX point) or `lsmp.createThread`, never directly in a `setTimeout`. Otherwise they return `nil, "not in a coroutine"`.
 - **Client.** Never trust what a client sends: check on the server (`RLX.GetPlayer(source)`, amounts, distances). Server points do it for you.
-- **Saving.** Every `Config.SaveIntervalSeconds`, a few seconds after a money or item change, on disconnection and on stop.
+- **Saving.** Money, items, stashes, companies and homes: in the journal within a quarter of a second, in the database within two seconds. The position and the hunger: every `Config.SaveIntervalSeconds`, on disconnection and on stop. See [How RLX saves](#how-rlx-saves).
 - **Blips.** Client `RLX.RemoveBlip` deletes the game blip (before LS:MP 0.7.2, where `removeBlip` had no effect, it hides it and reuses it). On the server, they are real server blips, really deleted.
 - **Game deletions (client).** `deleteEntity`, `deleteObject`, `removeBlip` and the `set…AsNoLongerNeeded` natives take the handle as a plain argument, `deleteEntity(handle)`, and only act on what the calling resource created.
 - **Tables given to LS:MP.** `lsmp` functions read a table as it is: a field that only a metatable's `__index` gives counts as absent. Pass plain `{ x = …, y = …, z = … }` tables.
@@ -548,6 +606,7 @@ The codes you will meet most:
 | `nobody_near` | No player close enough. |
 | `refused` | A hook blocked the action without giving a reason. A hook's own reason gives its code: `return false, "closed at night"` gives `closed_at_night`. |
 | `module_disabled` | The function's module is off (`Config.Modules`). |
+| `right_missing` | Your resource did not declare this right, or the server owner refused it ([Rights of the resources](#rights-of-the-resources)). |
 | `unknown_function` | RLX has no function with this name (a typo, or a newer RLX). |
 | `rlx_unavailable` · `no_coroutine` · `timeout` | `rlx` is not started; the function waits and was called outside a handler or a thread; no answer in time. |
 | `exception` | An error inside RLX (written in the console). |
@@ -857,6 +916,8 @@ Listen to them with `lsmp.on(name, fn)` (or `RLX.On("playerLoaded", fn)`, which 
 | `rlx:seasonChanged` · `rlx:snowChanged` | `season, old` · `snow` (`RLX.SetSeason`, `RLX.SetSnow`) |
 | `rlx:objectSpawned` · `rlx:objectRemoved` | `object` · `id, type, object` ([Living objects](#living-objects)) |
 | `rlx:objectStateChanged` · `rlx:objectUsed` | `id, type, changes, state` · `source, id, type, action` |
+| `rlx:duplicateItem` | `uid, item, count, holder, other`: a copy was refused ([The life of an item](#the-life-of-an-item)) |
+| `rlx:rightsChanged` | `resource`: the server owner answered ([Rights of the resources](#rights-of-the-resources)) |
 | `rlx:reportCreated` · `rlx:reportUpdated` | `report` · `report, change` (`"claimed"`, `"reply"`, `"closed"`): the whole ticket ([Reports and tickets](#reports-and-tickets)) |
 
 ### Client
@@ -887,6 +948,41 @@ Listen to them with `lsmp.on(name, fn)` (or `RLX.On("playerLoaded", fn)`, which 
 ### Public meta (visible to every client)
 
 `rlx:job` (by default): `{ name, label, grade, gradeLabel, onDuty }`, `rlx:gang`, `rlx:name` depending on `Config.PublicMeta`. Reading: `lsmp.getPlayerMeta(playerId, "rlx:job")`.
+
+---
+
+## Transactions
+
+Several changes that make sense only together: `RLX.Transaction` does them all, or none.
+
+```lua
+local ok, why = RLX.Transaction(function(tx)
+  tx.removeAccountMoney(source, "bank", 25000, "garage")
+  tx.addVehicle(xPlayer.citizenid, "sultan")
+  tx.addSocietyMoney("garage", 25000, "sale")
+end)
+if not ok then xPlayer.showNotification(why, "error") end
+```
+
+Not enough money, a full inventory, a hook that refuses, a database that says no: nothing is done, and `why` says what refused. The result is also saved in one piece: a server cut in the middle never keeps one half of it.
+
+The function only **lists** the steps. RLX does them afterwards, in order, in one go: do not read the result of a step inside it. Return `false, "reason"` to give up. Call it from a handler or a thread, like everything that can wait for the database.
+
+| Step | |
+| --- | --- |
+| `tx.addMoney(who, amount, reason)` · `tx.removeMoney(...)` | Cash. |
+| `tx.addAccountMoney(who, account, amount, reason)` · `tx.removeAccountMoney(...)` | Any account. `who` can be the citizenid of a character who is not in game. |
+| `tx.addSocietyMoney(name, amount, reason)` · `tx.removeSocietyMoney(...)` | A company account. |
+| `tx.addItem(who, item, count, metadata)` · `tx.removeItem(who, item, count, which)` | An inventory (a player in game). |
+| `tx.addStashItem(id, item, count, metadata)` · `tx.removeStashItem(id, item, count, which)` | A stash. |
+| `tx.moveItem(from, to, item, count, which)` | The same item changes hands, with its metadata and its number. `from` and `to`: a player, or `"stash:<id>"`. |
+| `tx.addVehicle(citizenid, model, opts)` · `tx.setVehicleOwner(plate, citizenid)` · `tx.removeVehicle(plate)` | Owned vehicles. |
+| `tx.setPropertyOwner(id, citizenid)` | A home. |
+| `tx.query(sql, params, { min = 1 })` | Your own table, in the same database transaction. `min`: fewer lines changed than this cancels everything. |
+
+`who` is a `source` or a citizenid. On success, the second value holds `plate`, `plates` (vehicles added) and `queries` (`{ affectedRows, insertId }` for each `tx.query`). Hooks and events run as for the ordinary functions.
+
+In JavaScript: `const { ok, value, error, code } = await RLX.Transaction((tx) => { tx.removeMoney(source, 500, 'shop'); tx.addItem(source, 'bread', 2); });`
 
 ---
 
@@ -1692,7 +1788,7 @@ RLX.BuyProperty(source, id)                      -- pays (Config.Properties.acco
 RLX.SellProperty(source, id)                     -- sold back for Config.Properties.sellPercent of the price
 RLX.SetPropertyOwner(id, citizenid)              -- nil: for sale again (keys taken back, locked)
 RLX.GivePropertyKey(id, source) · RLX.RemovePropertyKey(id, source) · RLX.HasPropertyAccess(source, id)
-RLX.ChangePropertyLocks(id)                      -- every key made before opens nothing; the owner (in game) gets the new key
+RLX.ChangePropertyLocks(id)                      -- every key made before opens nothing; the owner (in game) gets the new key (no room for it: false, the locks stay)
 RLX.SetPropertyLocked(id, false)                 -- unlocked: anyone may come in
 RLX.EnterProperty(source, id)                    -- refused if locked without a key; { force = true }: a visitor let in, a police search
 RLX.ExitProperty(source)                         -- back at the door
@@ -1754,6 +1850,26 @@ On the client: `RLX.OpenStash(id)`, `RLX.GetVehicleStash()` (the vehicle stash i
 - **Money carried is items**: an account with `item` in `Config.Accounts` (cash: `cash`, dirty money: `dirty_money`) is the banknotes the player holds, 1 item = 1 $, without weight. They are given, dropped, stored and stolen like any item; `xPlayer.getMoney()`, `addMoney`, `removeMoney` and every payment read and change them, and `rlx:moneyChanged` follows them whatever moved them (reason `inventory`). A balance kept in the account (an older RLX, the starting money, an offline payment) becomes banknotes when the character comes in. Remove `item` to keep a plain account.
 - **Drop**: the items go into a bag on the ground at the player's feet (a temporary stash `drop:<n>`, merged with a bag within 1.5 m): anyone standing next to it opens the inventory and finds it on the right side (no "[E]" point; `Config.Drops.pickupPoint = true` adds one). Empty: gone; after `Config.Drops.minutes` (15): gone. `RLX.DropItem(source, slot, count)`, `RLX.GetDrops()`, `RLX.GetNearbyDrop(source)` (client: `RLX.GetNearbyDrop()`), hook `dropItem`, event `rlx:itemDropped`.
 - Server API behind it: `xPlayer.moveItem(slot, toBox)`, `xPlayer.splitItem(slot, count)`, `xPlayer.slotAtPos(box)`; each stack has `pos` (its box) in `getInventory()`. Client: `RLX.MoveItem`, `RLX.SplitItem`, `RLX.DropItem`.
+
+---
+
+## The life of an item
+
+Every stack of items has a number, `item.uid`, and an origin, `item.origin` (`{ by, at, from }`: the resource that created it, when, and the stack it was split from). A stack keeps its number when it changes hands whole: given, stored, dropped, picked up. The core sees to it: `addItem` and `removeItem` are used as before.
+
+```lua
+for _, item in ipairs(xPlayer.getInventory()) do
+  if item.name == "weapon_pistol" then
+    local where = RLX.FindItem(item.uid)               -- { kind = "character", citizenid, name, source } or { kind = "stash", stash }
+    local life = RLX.GetItemHistory(item.uid, 20)      -- { { action, from, to, resource, time } }, latest first
+    xPlayer.removeItem("weapon_pistol", 1, item.uid)   -- this very one
+  end
+end
+```
+
+**Copies.** The same number cannot be in two places. When an inventory or a stash comes with an item that is already somewhere else, the copy is refused, written in the console and in the item logs, and `rlx:duplicateItem` says it. `rlx items check` looks for copies in the whole database.
+
+**History.** `Config.ItemIdentity.history`: `"unique"` (default) follows the unique items (weapons, phones, papers, keys), `"all"` every item, `false` none. Kept `keepDays` days.
 
 ---
 
@@ -1975,7 +2091,18 @@ A query that takes more than 60 seconds fails instead of waiting forever (a data
 
 `RLX.DB.query` (rows or `{ affectedRows, insertId }`), `single` (first row), `scalar` (first value), `insert` (`insertId`), `update` (`affectedRows`). Always `?`. `NULL` arrives as `lsmp.null`.
 
-RLX tables: `rlx_users` (accounts, `max_chars`, `data` = player settings), `rlx_characters` (characters; `accounts`, `inventory`, `metadata`, `skin`, `position` as JSON; soft delete), `rlx_vehicles`, `rlx_societies`, `rlx_stashes`, `rlx_photos`, `rlx_weapon_registry`, `rlx_transactions` (statements), `rlx_bank_accounts` (account numbers, cards), `rlx_properties` (homes), `rlx_reports` (tickets).
+### How RLX saves
+
+What changes together is saved together: every inventory, account, stash, company and home that changed is written in **one** database transaction. An item given is never saved with its new owner while the old one still has it.
+
+1. **The journal**, a file in the data folder of `rlx`: within a quarter of a second (`Config.Save.journalMs`), and right after a `RLX.Transaction`.
+2. **The database**, every two seconds (`Config.Save.databaseSeconds`). The journal is then emptied.
+
+The server crashes in between: the journal is read again at the next start, before anybody can play, and the console says what was recovered. The database goes down: players keep playing, the changes wait in the journal and are written when it comes back. A backup of the database is put back: the journal, which does not belong to it, is set aside instead of being written over it.
+
+What can still be lost is what happened in the last quarter of a second before a crash, always as a whole. The spawn of a vehicle or the content of a traffic vehicle's trunk is not saved.
+
+RLX tables: `rlx_state` (saves, bags on the ground), `rlx_item_history` (life of the items), `rlx_users` (accounts, `max_chars`, `data` = player settings), `rlx_characters` (characters; `accounts`, `inventory`, `metadata`, `skin`, `position` as JSON; soft delete), `rlx_vehicles`, `rlx_societies`, `rlx_stashes`, `rlx_photos`, `rlx_weapon_registry`, `rlx_transactions` (statements), `rlx_bank_accounts` (account numbers, cards), `rlx_properties` (homes), `rlx_reports` (tickets).
 
 ---
 

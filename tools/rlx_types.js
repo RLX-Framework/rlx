@@ -51,14 +51,15 @@ const RETURNS = {
   GetPlayerFromIdentifier: 'RLX.xPlayer|nil', GetPlayerFromCharId: 'RLX.xPlayer|nil', GetExtendedPlayers: 'RLX.xPlayer[]',
   GetPlayers: 'RLX.PlayerSummary[]', GetPlayersByJob: 'integer[]', GetPlayersByGang: 'integer[]', GetPlayerCount: 'integer',
   GetDutyCounts: 'table<string, integer>', GetPlayerCoords: 'RLX.Vec3|nil', GetVersion: 'RLX.Version', GetLocale: 'string',
-  GetLastError: 'RLX.ErrorCode|nil, string|nil', GetIban: 'string|nil', GetTransactions: 'RLX.Transaction[]|nil',
-  GetSocietyTransactions: 'RLX.Transaction[]|nil', TransferMoney: 'boolean, RLX.TransferReceipt|string|nil',
+  GetLastError: 'RLX.ErrorCode|nil, string|nil', GetIban: 'string|nil', GetTransactions: 'RLX.Statement[]|nil',
+  GetSocietyTransactions: 'RLX.Statement[]|nil', TransferMoney: 'boolean, RLX.TransferReceipt|string|nil',
   SetSeason: 'boolean, string|nil', GetSeason: 'string, string|nil', GetSeasons: 'string[]', SetSnow: 'boolean, string|nil', GetSnow: 'RLX.Snow, boolean|nil', ClearSnowTracks: 'boolean', GetSocietyMoney: 'integer|nil',
   AddPoint: 'string', AddBlip: 'string|integer', AddTarget: 'string', AddProp: 'string', AddPed: 'string',
   AddCron: 'string', AddRecipe: 'string', CreateInstance: 'integer|nil', GetClosestPlayer: 'integer|nil, number|nil',
   GetClosestVehicle: 'integer|nil', Cooldown: 'boolean, integer|nil', AddVehicle: 'string|nil, string|nil',
   GetVehicleKeys: 'string[]', GetProperty: 'RLX.Property|nil', GetProperties: 'RLX.Property[]',
   GetCurrentProperty: 'RLX.Property|nil', GetPlayerData: 'table|nil', GetDeathInfo: 'table',
+  Transaction: 'boolean, table|string', DeclareRights: 'boolean', HasRight: 'boolean, string|nil', FindItem: 'table|nil', GetItemHistory: 'table[]|nil', GetRights: 'table',
 };
 
 // Functions the JavaScript library defines itself (the others are asked from rlx).
@@ -67,6 +68,20 @@ const JS_EXPLICIT = new Set(['GetPlayer', 'GetPlayerFromId', 'GetPlayerFromCitiz
   'StartRoute', 'RegisterServerCallback', 'RegisterCommand', 'OnKey', 'TriggerServerCallback', 'Callback', 'On', 'Localize',
   'GetLastError', 'Call', 'Request']);
 // Lua only (they must answer during the action, or run in the Lua library itself).
+// The steps of RLX.Transaction (server/transact.lua): [name, parameters].
+const TX_STEPS = [
+  ['addMoney', 'who: integer|string, amount: integer, reason?: string'], ['removeMoney', 'who: integer|string, amount: integer, reason?: string'],
+  ['addAccountMoney', 'who: integer|string, account: string, amount: integer, reason?: string'],
+  ['removeAccountMoney', 'who: integer|string, account: string, amount: integer, reason?: string'],
+  ['addSocietyMoney', 'name: string, amount: integer, reason?: string'], ['removeSocietyMoney', 'name: string, amount: integer, reason?: string'],
+  ['addItem', 'who: integer|string, item: string, count?: integer, metadata?: table'], ['removeItem', 'who: integer|string, item: string, count?: integer, which?: table|string'],
+  ['addStashItem', 'stash: string, item: string, count?: integer, metadata?: table'], ['removeStashItem', 'stash: string, item: string, count?: integer, which?: table|string'],
+  ['moveItem', 'from: integer|string, to: integer|string, item: string, count?: integer, which?: table|string'],
+  ['addVehicle', 'citizenid: string, model: string, opts?: table'], ['setVehicleOwner', 'plate: string, citizenid: string'], ['removeVehicle', 'plate: string'],
+  ['setPropertyOwner', 'id: string, citizenid?: string'], ['query', 'sql: string, params?: table, opts?: table'],
+];
+const RIGHTS = ['money', 'items', 'vehicles', 'characters', 'players', 'societies', 'properties', 'stashes', 'world', 'registry', 'hooks', 'database', 'staff'];
+const tsParams = (t) => t.replace(/integer\|string/g, 'number | string').replace(/integer/g, 'number').replace(/table\|string/g, 'Record<string, any> | string').replace(/\btable\b/g, 'any');
 const LUA_ONLY = new Set(['AddHook', 'AddPlayerMethod', 'OverridePlayerMethod', 'Translator', 'RunHook']);
 
 const PRIVATE_METHODS = new Set(['sync', 'markDirty', 'updatePublicMeta', 'clearPublicMeta', 'inventoryChanged', 'rawInventory',
@@ -361,7 +376,7 @@ const METHOD_RETURNS = {
   getCoords: 'RLX.Vec3', getDob: 'string', getFirstName: 'string', getLastName: 'string', getName: 'string', getSex: 'string', getHeight: 'integer',
   getJob: 'RLX.JobInfo', getGang: 'RLX.JobInfo', getGroup: 'string', getIban: 'string|nil',
   getInventory: 'table[]', getInventoryItem: 'table|nil', getItem: 'table|nil', getItemBySlot: 'table|nil', getItemCount: 'integer',
-  getWeight: 'integer', getMaxWeight: 'integer', getStatus: 'number|nil', getStatuses: 'table', getTransactions: 'RLX.Transaction[]',
+  getWeight: 'integer', getMaxWeight: 'integer', getStatus: 'number|nil', getStatuses: 'table', getTransactions: 'RLX.Statement[]',
   getVehicles: 'table[]', getWeaponAmmo: 'integer', getPlaytime: 'table', getProperties: 'table[]', getLicenses: 'table[]', getLoadout: 'table[]',
 };
 const METHOD_DOCS = {
@@ -423,7 +438,7 @@ function buildLua() {
   o.push('---@class RLX.PlayerSummary');
   for (const f of ['source integer', 'charId integer', 'citizenid string', 'name string', 'job string', 'jobGrade integer', 'onDuty boolean', 'gang string']) o.push('---@field ' + f);
   o.push('');
-  o.push('---@class RLX.Transaction');
+  o.push('---@class RLX.Statement A line of a statement (RLX.GetTransactions).');
   for (const f of ['id integer', 'account string', 'amount integer', 'balance integer', 'reason string', 'label string', 'other? string', 'otherName? string', 'otherIban? string', 'time integer']) o.push('---@field ' + f);
   o.push('');
   o.push('---@class RLX.Property');
@@ -487,10 +502,23 @@ function buildLua() {
   o.push('---@field update fun(sql: string, params?: any[]): integer|nil, string? The number of affected rows.');
   o.push('');
 
+  o.push('---@class RLX.Tx The steps of RLX.Transaction, done all together or not at all.');
+  for (const [k, sig] of TX_STEPS) o.push('---@field ' + k + ' fun(' + sig + ')');
+  o.push('');
+  o.push('---@alias RLX.Right ' + RIGHTS.map((r) => '"' + r + '"').join('|'));
+  o.push('');
   for (const n of names) {
     const e = fns[n];
-    const params = e.params || [];
+    const params = n === 'Transaction' ? ['fn'] : e.params || [];
     o.push('--- [' + sideText(e) + '] ' + describe(e));
+    if (n === 'Transaction') {
+      o.push('---@param fn fun(tx: RLX.Tx): (boolean|nil), string?', '---@return boolean ok, table|string info_or_reason', 'function RLX.Transaction(fn) end', '');
+      continue;
+    }
+    if (n === 'DeclareRights') {
+      o.push('---@param list table<RLX.Right, string>|RLX.Right[]', '---@return boolean ok, string? err', 'function RLX.DeclareRights(list) end', '');
+      continue;
+    }
     const alt = clientVariant(e);
     if (alt) o.push('---@overload fun(' + alt.map((p) => p + '?: ' + luaType(typeOf(p))).join(', ') + '): any, string? On the client.');
     params.forEach((p, i) => {
@@ -534,7 +562,9 @@ function buildTs() {
   o.push('  interface TransferReceipt { amount: number; fee: number }');
   o.push('  interface Snow { enabled: boolean; native: boolean; depth: number; coverage: number; tracks: boolean }');
   o.push('  interface PlayerSummary { source: number; charId: number; citizenid: string; name: string; job: string; jobGrade: number; onDuty: boolean; gang: string }');
-  o.push('  interface Transaction { id: number; account: string; amount: number; balance: number; reason: string; label: string; other?: string; otherName?: string; otherIban?: string; time: number }');
+  o.push('  type Right = ' + RIGHTS.map((r) => "'" + r + "'").join(' | ') + ';');
+  o.push('  interface Tx { ' + TX_STEPS.map(([k, sig]) => k + '(' + tsParams(sig) + '): void').join('; ') + ' }');
+  o.push('  interface Statement { id: number; account: string; amount: number; balance: number; reason: string; label: string; other?: string; otherName?: string; otherIban?: string; time: number }');
   o.push('  interface Property { id: string; label: string; interior: string; price: number; owner?: string; locked: boolean }');
   o.push('  interface Account { name: string; label: string; money: number; item?: string }');
   o.push('  interface JobInfo { name: string; label: string; grade: number; grade_name: string; grade_label: string; grade_salary: number; isBoss: boolean; onDuty: boolean }');
@@ -579,6 +609,10 @@ function buildTs() {
   o.push('  Localize<T>(t: T, lang?: string): T;');
   o.push('  /** The settings of this resource given in LSAdmin (Resources > Config) laid over your objects, in place: a value of the same type, a JSON object or list, a new entry of a list by its id. onChange(key, value) after each live change. Returns the number of settings laid. */');
   o.push('  UseConfig(tables: Record<string, any>, onChange?: (key: string, value: any) => void): number | null;');
+  o.push('  /** Several changes, all or nothing. fn only lists the steps; RLX then does them all, or none. Return false to cancel. */');
+  o.push('  Transaction(fn: (tx: RLX.Tx) => any): Promise<{ ok: boolean; value: any; error: string | null; code: string | null }>;');
+  o.push('  /** What this resource needs to change, and why: it then gets exactly that. */');
+  o.push('  DeclareRights(list: Partial<Record<RLX.Right, string>> | RLX.Right[]): Promise<boolean>;');
   o.push('  DB: {');
   o.push('    query(sql: string, params?: any[]): Promise<any>;');
   o.push('    single(sql: string, params?: any[]): Promise<Record<string, any> | null>;');
@@ -588,7 +622,7 @@ function buildTs() {
   o.push('  };');
   for (const n of names) {
     const e = fns[n];
-    if (LUA_ONLY.has(n) || ['On', 'Localize', 'GetLastError', 'Call', 'Request'].includes(n)) continue;
+    if (LUA_ONLY.has(n) || ['On', 'Localize', 'GetLastError', 'Call', 'Request', 'Transaction', 'DeclareRights'].includes(n)) continue;
     if (!e.viaApi && !JS_EXPLICIT.has(n)) continue; // runs inside the Lua library only
     const params = e.params || [];
     const sig = params.map((p, i) => tsName(p) + ((i === 0 && REQUIRED_FIRST.has(p)) ? '' : '?') + ': ' + tsType(typeOf(p))).join(', ');

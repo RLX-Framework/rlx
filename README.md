@@ -23,10 +23,10 @@ Everything is modular. Each part turns off with one line and can be replaced by 
 
 - **A complete server out of the box**: 30 resources, from the character screen to the police job, ready to play.
 - **Modular**: every resource except the core can be turned off or replaced, and the core copes when one is missing.
-- **Built for developers**: one public API in Lua or JavaScript, 64 hooks, stable error codes, and editor types for autocomplete.
+- **Built for developers**: one public API in Lua or JavaScript, 71 hooks, stable error codes, and editor types for autocomplete.
 - **Real-life objects**: cash, keys, bank cards, ID cards and licenses are items you carry, give and lose.
 - **Console tools**: `rlx doctor` checks your whole setup, `rlx trace` shows what a resource asks RLX, live.
-- **English and French** built in, and every text can be translated.
+- **English, French, Spanish, Portuguese and German** built in, and every text can be changed.
 
 ## Getting started
 
