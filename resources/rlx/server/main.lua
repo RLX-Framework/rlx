@@ -38,11 +38,12 @@ end
 function Core.saveAll(force)
   local n = 0
   for _, P in pairs(Players) do
-    if force or P.dirty then
-      if P:save() then n = n + 1 end
+    if (force or P.dirty) and not P.guest then
+      Store.touch("char", P.charId, P)
+      n = n + 1
     end
   end
-  return n
+  return Store.commit() and n or 0
 end
 
 ---------------------------------------------------------------------------
@@ -165,7 +166,9 @@ end)
 
 function Core.paycheck()
   local cfg = Config.Paycheck
-  for src, P in pairs(Players) do
+  local list = {}
+  for src, P in pairs(Players) do list[src] = P end
+  for src, P in pairs(list) do
     local job = Registry.jobs[P.job]
     local grade = job and job.grades[P.jobGrade]
     local amount = grade and grade.salary or 0
@@ -174,11 +177,11 @@ function Core.paycheck()
       local data = Hooks.run("paycheck", { source = src, account = cfg.account, amount = amount, job = P.job, grade = P.jobGrade }, { "job", "grade" })
       if data and Util.toInt(data.amount) and data.amount > 0 and Registry.accounts[data.account] then
         -- Paid by the company? Without enough money, no paycheck.
-        local paid = true
+        local steps = { { "addAccountMoney", src, data.account, data.amount, "paycheck" } }
         if cfg.fromSociety and Modules.on("societies") and job and job.society and Societies.list[P.job] then
-          paid = Societies.removeMoney(P.job, data.amount, "paycheck:" .. P.citizenid)
+          table.insert(steps, 1, { "removeSocietyMoney", P.job, data.amount, "paycheck:" .. P.citizenid })
         end
-        if paid and P:addAccountMoney(data.account, data.amount, "paycheck") then
+        if Transact.run(steps) then
           P:showNotification(L("paycheck", Util.formatMoney(data.amount)), "success")
         end
       end
@@ -242,12 +245,11 @@ lsmp.on("serverStop", function()
   local n = Core.saveAll(true)
   -- Players who left on shutdown ("shutdown") finish their save.
   local waited = 0
-  while next(Characters.flushing) and waited < 4000 do
+  while next(Characters.flushing) and waited < 3000 do
     lsmp.wait(50)
     waited = waited + 50
   end
-  if Modules.on("societies") then Societies.flush() end
-  if Modules.on("stashes") then Stashes.flush() end
+  Store.close(1500)
   if Modules.on("logs") then Logs.flush() end
   lsmp.log("[RLX] shutdown: " .. n .. " character(s) saved")
 end)
@@ -274,8 +276,7 @@ lsmp.on("resourceStop", function(name)
   if not Core.stopping then Characters.rememberForResume() end
   Core.saveClock()
   Core.saveAll(true)
-  if Modules.on("stashes") then Stashes.flush() end
-  if Modules.on("societies") then Societies.flush() end
+  Store.close(1500)
 end)
 
 -- Bridge self-test between resources: the answers of the resources that
@@ -322,8 +323,10 @@ lsmp.onCall("rlx:shared", function() return Registry.shared() end)
 lsmp.createThread(function()
   if DB.init() then
     Vehicles.init()
+    Identity.init()
     Societies.init()
     Stashes.init()
+    Drops.init()
     Transactions.init()
     Banking.init()
     Properties.init()

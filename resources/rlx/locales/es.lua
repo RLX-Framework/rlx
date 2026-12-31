@@ -270,6 +270,7 @@ Locales.es = {
   log_money = "Dinero {1} $ ({2})",
   log_money_detail = "{1}, motivo: {2}, saldo: {3}",
   log_item_given = "Objeto entregado",
+  log_item_copy = "Objeto copiado rechazado",
   log_death = "Muerte",
   log_killed_by = "{1} asesinado por {2}",
   help_movepoint = "Mover un punto de interacción (tienda, vestuario...) a donde estás",

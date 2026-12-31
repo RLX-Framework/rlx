@@ -552,9 +552,50 @@ Config.PublicMeta = {
 -- Saving
 ---------------------------------------------------------------------------
 
--- Changed characters are written to the database every N seconds, on
--- disconnection and on server stop. Money is written by then at the latest.
+-- What changes together is saved together: an item given or a purchase is
+-- never saved by half, even if the server crashes.
+Config.Save = {
+  -- A change goes to a journal on the disk (data/rlx/journal.log) at once, and to the
+  -- database a little later. After a crash, or while the database is down, the
+  -- journal gives back what the database had not received.
+  journal = true,
+  -- Milliseconds between a change and the journal.
+  journalMs = 250,
+  -- Seconds between a change and the database.
+  databaseSeconds = 2,
+}
+-- The rest (position, hunger...) is saved every N seconds, on disconnection and
+-- on server stop.
 Config.SaveIntervalSeconds = 60
+
+-- Every stack of items has a number and an origin, kept wherever it goes.
+Config.ItemIdentity = {
+  -- The same number somewhere else is a copy: refused, and written in the log.
+  refuseDuplicates = true,
+  -- The life of items (created, moved, removed, by which resource): "unique" for the unique
+  -- ones (weapons, phones, keys, papers...), "all", or false. See: rlx item <number>.
+  history = "unique",
+  keepDays = 60,
+}
+
+---------------------------------------------------------------------------
+-- What the resources may change (rlx rights, in the server console)
+---------------------------------------------------------------------------
+
+Config.Rights = {
+  -- "open": a resource gets what it declares; one that declares nothing keeps every right.
+  -- "strict": nothing without a declaration and your agreement (rlx rights accept <resource>).
+  mode = "open",
+  -- Your answers written here instead of the console: "all", "none", or a list of rights
+  -- (money, items, vehicles, characters, players, societies, properties, stashes, world,
+  -- registry, hooks, database, staff).
+  -- The resources delivered with RLX are accepted; remove one to be asked about it.
+  resources = {
+    rlx_admin = "all", rlx_ambulance = "all", rlx_bank = "all", rlx_basics = "all", rlx_billing = "all", rlx_clotheshop = "all",
+    rlx_dispatch = "all", rlx_doorlock = "all", rlx_emotes = "all", rlx_fuel = "all", rlx_garage = "all", rlx_police = "all",
+    rlx_properties = "all", rlx_shops = "all", rlx_skin = "all", rlx_society = "all", rlx_vehiclekeys = "all", rlx_vehicleshop = "all",
+  },
+}
 -- Position sent by the client every N seconds (for saving).
 Config.PositionReportSeconds = 15
 

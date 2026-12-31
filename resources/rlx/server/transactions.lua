@@ -15,7 +15,7 @@
 -- RLX.TransferMoney moves money between two parties (a player, a citizenid
 -- or "society:<name>") and writes the other party on both lines.
 
-Transactions = { pending = {}, reasons = {} }
+Transactions = { reasons = {} }
 
 local function enabled() return Modules.on("transactions") end
 local cfg = function() return Config.Transactions or {} end
@@ -88,28 +88,11 @@ end
 
 function Transactions.add(owner, account, delta, balance, reason)
   if not enabled() or delta == 0 then return end
-  Transactions.pending[#Transactions.pending + 1] = {
-    owner = tostring(owner):sub(1, 80), account = tostring(account):sub(1, 32), amount = math.tointeger(delta) or 0,
-    balance = math.tointeger(balance) or 0, reason = tostring(reason or "unknown"):sub(1, 96), other = otherOf(reason),
-    created = lsmp.nowMs(),
-  }
-end
-
--- Writes what is waiting (waits for the database).
-function Transactions.flush()
-  if Transactions.flushing or #Transactions.pending == 0 or not DB.ready then return end
-  Transactions.flushing = true
-  local list = Transactions.pending
-  Transactions.pending = {}
-  for i, t in ipairs(list) do
-    local res = DB.run("tx_insert", { t.owner, t.account, t.amount, t.balance, t.reason, t.other, t.created })
-    if not res then
-      -- Kept for the next try, in order.
-      for j = #list, i, -1 do table.insert(Transactions.pending, 1, list[j]) end
-      break
-    end
-  end
-  Transactions.flushing = false
+  -- Saved with the balance it explains (server/store.lua).
+  Store.push("tx_insert", {
+    tostring(owner):sub(1, 80), tostring(account):sub(1, 32), math.tointeger(delta) or 0, math.tointeger(balance) or 0,
+    tostring(reason or "unknown"):sub(1, 96), otherOf(reason), lsmp.nowMs(),
+  })
 end
 
 lsmp.on("rlx:moneyChanged", function(src, account, balance, delta, reason)
@@ -152,7 +135,7 @@ end
 -- opts = { account, limit (1..100, default 20), before (an id: the page after it) }.
 local function list(owner, opts)
   if not DB.waitReady(15000) then return nil, E("db_unavailable") end
-  Transactions.flush()
+  Store.commit()
   opts = type(opts) == "table" and opts or {}
   local limit = Util.clamp(Util.toInt(opts.limit) or 20, 1, 100)
   local before = Util.toInt(opts.before) or MAX_ID
@@ -224,16 +207,10 @@ local function party(v)
   return { kind = "offline", cid = v, id = v }
 end
 
-local function take(p, account, amount, reason)
-  if p.kind == "player" then return p.P:removeAccountMoney(account, amount, reason) end
-  if p.kind == "society" then return Societies.removeMoney(p.name, amount, reason) end
-  return Offline.addAccountMoney(p.cid, account, -amount, reason)
-end
-
-local function give(p, account, amount, reason)
-  if p.kind == "player" then return p.P:addAccountMoney(account, amount, reason) end
-  if p.kind == "society" then return Societies.addMoney(p.name, amount, reason) end
-  return Offline.addAccountMoney(p.cid, account, amount, reason)
+-- The step of a transaction (server/transact.lua) for a party.
+local function step(way, p, account, amount, reason)
+  if p.kind == "society" then return { way .. "SocietyMoney", p.name, amount, reason } end
+  return { way .. "AccountMoney", p.id, account, amount, reason }
 end
 
 -- RLX.TransferMoney(from, to, amount, { account = "bank", toAccount, fee = 0, feeTo = "society:...", reason = "transfer" })
@@ -266,17 +243,14 @@ function Transactions.transfer(from, to, amount, opts)
   if amount < 1 then return false, E("invalid_amount") end
   fee = math.max(0, Util.toInt(hooked.fee) or fee)
   if type(hooked.reason) == "string" and hooked.reason:match("^[%w_%-%.]+$") then base = hooked.reason end
-  local ok, why = take(a, account, amount + fee, base == "transfer" and ("transfer:" .. b.id) or base)
-  if not ok then return false, why or E("not_enough_money") end
-  local okB, whyB = give(b, toAccount, amount, base == "transfer" and ("transfer:" .. a.id) or base)
-  if not okB then
-    give(a, account, amount + fee, "transfer-refund")
-    return false, whyB or E("refused")
-  end
-  if fee > 0 and type(opts.feeTo) == "string" then
-    local f = party(opts.feeTo)
-    if f then give(f, toAccount, fee, "transfer-fee") end
-  end
+  local steps = {
+    step("remove", a, account, amount + fee, base == "transfer" and ("transfer:" .. b.id) or base),
+    step("add", b, toAccount, amount, base == "transfer" and ("transfer:" .. a.id) or base),
+  }
+  local f = fee > 0 and type(opts.feeTo) == "string" and party(opts.feeTo) or nil
+  if f then steps[3] = step("add", f, toAccount, fee, "transfer-fee") end
+  local ok, why = Transact.run(steps)
+  if not ok then return false, why or E("refused") end
   lsmp.emit("rlx:moneyTransferred", a.id, b.id, amount, account, fee)
   return true, { amount = amount, fee = fee }
 end
@@ -287,7 +261,4 @@ function Transactions.init()
   if not enabled() then return end
   local days = Util.toInt(cfg().keepDays) or 90
   if days > 0 then DB.run("tx_prune", { lsmp.nowMs() - days * 86400000 }) end
-  setInterval(function()
-    if #Transactions.pending > 0 then lsmp.createThread(Transactions.flush) end
-  end, 3000)
 end

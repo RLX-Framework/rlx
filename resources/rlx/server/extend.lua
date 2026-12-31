@@ -23,17 +23,25 @@ local LOCKED = {
   getCharId = true, getLsmpId = true,
 }
 
-lsmp.on("rlx:methodResult", function(id, reply)
+-- from: who answers, nil for an old copy of lib/rlx.lua (the event below).
+function Extend.answer(from, id, reply)
   local slot = Extend.results[id]
   if not slot or type(reply) ~= "table" then return end
+  local m = Extend.methods[slot.name]
+  if not m then return end
+  -- Only the resource that brought this method answers for it.
+  if from == nil then
+    if Rights.known[m.resource] then return end
+  elseif from ~= m.resource or (Rights.known[from] and not Rights.isSure()) then return end
   slot.done = true
   if reply.ok then slot.res = reply.res else slot.err = tostring(reply.err or "error") end
-end)
+end
+lsmp.on("rlx:methodResult", function(id, reply) Extend.answer(nil, id, reply) end)
 
 local function remoteCall(name, src, ...)
   Extend.nextId = Extend.nextId + 1
   local id = Extend.nextId
-  local slot = {}
+  local slot = { name = name }
   Extend.results[id] = slot
   local ok, err = pcall(lsmp.emit, "rlx:method:" .. name, id, src, Util.pack(...))
   if not ok then

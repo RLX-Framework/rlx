@@ -22,7 +22,7 @@
 -- Functions can be added to API.fns, never renamed or
 -- removed: an old copy of the lib may still call them.
 
-API = { fns = {} }
+-- API.fns is opened by server/identity.lua.
 local F = API.fns
 
 -- Internal player methods another resource must not call.
@@ -1222,6 +1222,21 @@ F.buyProperty = function(_, src, id, account) return Properties.buy(src, id, acc
 F.sellProperty = function(_, src, id) return Properties.sell(src, id) end
 F.changePropertyLocks = function(_, id) return Properties.changeLocks(id) end
 
+-- Several changes, all or nothing (server/transact.lua). RLX.Transaction(fn) in lib/rlx.lua.
+F.transaction = function(from, steps) return Transact.request(from, steps) end
+
+-- What a resource needs: RLX.DeclareRights({ money = "why", items = "why" }) (server/rights.lua).
+F.declareRights = function(from, list) return Rights.declare(from, list) end
+-- What each resource may do, declared and used, for an admin panel.
+F.getRights = function(_, resource) return Rights.view(resource) end
+-- May this resource (the caller when nil) change this? true, or false and why.
+F.hasRight = function(from, right, resource) return Rights.allowed(resource or from, right, resource ~= nil or Rights.isSure()) end
+
+-- The life of an item: where it is now, and its history (server/identity.lua).
+F.findItem = function(_, uid) return Identity.find(uid) end
+-- The life of an item, latest first: { { action, item, from, to, resource, time } }.
+F.getItemHistory = function(_, uid, limit) return Identity.history(uid, limit) end
+
 -- Papers as items (server/documents.lua).
 F.issueIdCard = function(_, src) return Documents.idCard(src) end
 -- Gives the player the card of a license they have, as an item.
@@ -1260,8 +1275,20 @@ local function call(from, fn, args)
   -- Its module is off (Config.Modules): nothing done, nil and the reason.
   local off = Modules.refuse(fn)
   if off then return { ok = true, r2 = off, code = "module_disabled" } end
+  -- Someone speaks under the name of another resource, or without the right.
+  if Rights.known[from] and not Rights.isSure() then
+    Rights.refuse(from, "money", fn)
+    return { ok = true, r2 = "right_missing:identity", code = "right_missing" }
+  end
+  local right, what = Rights.needed(fn, args)
+  local refused = right and Rights.refuse(from, right, what)
+  if refused then return { ok = true, r2 = refused, code = "right_missing" } end
   Errors.reset()
+  local co = coroutine.running()
+  local before = co and API.callers[co]
+  if co then API.callers[co] = from end
   local ok, a, b = pcall(f, from, Util.unpack(args))
+  if co then API.callers[co] = before end
   if not ok then
     lsmp.warn("[RLX] " .. tostring(from) .. " -> " .. fn .. ": " .. tostring(a))
     return { ok = false, err = tostring(a), code = "exception" }
@@ -1274,38 +1301,27 @@ end
 
 -- Every call, counted and traced on demand (`rlx trace <resource>`).
 local function invoke(from, fn, args)
+  -- Answers to a hook or a player method: not a call of its own.
+  if fn == "hookResult" then Hooks.answer(from, Util.unpack(args)); return { ok = true } end
+  if fn == "methodResult" then Extend.answer(from, Util.unpack(args)); return { ok = true } end
   local t0 = lsmp.nowMs()
   local reply = call(from, fn, args)
   DevTools.called(from, fn, args, reply, lsmp.nowMs() - t0)
   return reply
 end
 
-lsmp.on("rlx:req", function(from, id, fn, args)
-  if type(from) ~= "string" then return end
-  local reply = invoke(from, fn, args)
-  local sent = pcall(lsmp.emit, "rlx:res:" .. from, id, reply)
-  if not sent then
-    lsmp.emit("rlx:res:" .. from, id, { ok = false, err = "result cannot be sent (" .. tostring(fn) .. ")" })
-  end
-end)
+-- The channels themselves (who is calling): server/rights.lua.
+Rights.invoke = invoke
 
-lsmp.onCall("rlx:api", function(source, from, fn, args)
-  if source ~= nil then return nil end -- never from a player
-  return invoke(tostring(from or "?"), fn, args)
-end)
-
--- Database for sandboxed resources (which do not have
--- lsmp.mysql): lsmp.call("rlx:db", sql, params). Waits for the database.
--- from: the resource that asks (sent by lib/rlx.lua and lib/rlx.js), for rlx profile.
-lsmp.onCall("rlx:db", function(source, sql, params, from)
-  if source ~= nil then return nil end
+Rights.query = function(from, sql, params)
   if type(sql) ~= "string" then return { ok = false, err = "query expected" } end
+  local refused = Rights.refuse(from, "database", "RLX.DB")
+  if refused then return { ok = false, err = refused, code = "right_missing" } end
   if not DB.waitReady(15000) then return { ok = false, err = "database unavailable" } end
-  local who = type(from) == "string" and from:match("^[%w_%-%.]+$") and from or "?"
-  local res, err = DB.query(sql, type(params) == "table" and params or {}, who)
+  local res, err = DB.query(sql, type(params) == "table" and params or {}, from)
   if res == nil then return { ok = false, err = err } end
   return { ok = true, result = res }
-end)
+end
 
 ---------------------------------------------------------------------------
 -- Client calls (the player `source` cannot be faked; everything

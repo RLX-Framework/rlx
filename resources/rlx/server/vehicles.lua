@@ -82,6 +82,17 @@ end
 
 -- A vehicle for a character. opts = { plate, props, garage, stored }.
 function Vehicles.add(citizenid, model, opts)
+  local v, err = Vehicles.prepare(citizenid, model, opts)
+  if not v then return nil, err end
+  -- With everything that changed until now: the price paid just before goes with it.
+  local ok, why = Store.commit({ { q = "veh_insert", p = v.params, min = 1 } })
+  if not ok then return nil, why end
+  lsmp.emit("rlx:vehicleAdded", v.plate, v.citizenid, v.model)
+  return v.plate
+end
+
+-- Checks, plate and hook of a new vehicle; nothing is written.
+function Vehicles.prepare(citizenid, model, opts)
   if not enabled() then return nil, "vehicles module disabled" end
   opts = type(opts) == "table" and opts or {}
   if type(citizenid) ~= "string" or citizenid == "" then return nil, "invalid owner" end
@@ -96,12 +107,10 @@ function Vehicles.add(citizenid, model, opts)
   props.plate = plate
   local data, why = Hooks.run("addVehicle", { citizenid = citizenid, model = model:lower(), plate = plate, garage = opts.garage or Config.Vehicles.defaultGarage })
   if not data then return nil, why or E("refused") end
-  local res, err = DB.run("veh_insert", {
-    plate, citizenid, model:lower(), DB.encode(props), tostring(data.garage or ""), opts.stored == false and 0 or 1, lsmp.nowMs(),
-  })
-  if not res then return nil, err end
-  lsmp.emit("rlx:vehicleAdded", plate, citizenid, model:lower())
-  return plate
+  return {
+    plate = plate, citizenid = citizenid, model = model:lower(),
+    params = { plate, citizenid, model:lower(), DB.encode(props), tostring(data.garage or ""), opts.stored == false and 0 or 1, lsmp.nowMs() },
+  }
 end
 
 function Vehicles.get(plate)

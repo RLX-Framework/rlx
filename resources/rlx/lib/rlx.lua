@@ -84,10 +84,88 @@ local function inHostThread()
   return co ~= nil and not main and coroutine.isyieldable()
 end
 
-lsmp.on("rlx:res:" .. RES, function(id, reply)
+local function onReply(id, reply)
   if abandoned[id] then abandoned[id] = nil; return end
   results[id] = reply
-end)
+end
+lsmp.on("rlx:res:" .. RES, onReply)
+
+-------------------------------------------------------------------------
+-- Server: proving to rlx which resource this is (server/rights.lua of rlx).
+-- LS:MP says which resource owns a call name: registering a name nobody can
+-- guess is a proof. rlx answers, to us alone, with a private channel.
+-------------------------------------------------------------------------
+
+local channel = nil   -- the private channel, once open
+local early = {}      -- [proof] = the call going on before it is open
+
+local function hex(n) return (lsmp.randomBytes(n):gsub(".", function(c) return ("%02x"):format(c:byte()) end)) end
+
+local function ownerOf(name)
+  local ok, r = pcall(lsmp.onCall, name, function() end)
+  if ok then
+    if type(r) == "function" then pcall(r) end
+    return nil
+  end
+  local _, to = tostring(r):find("'" .. name .. "' is already handled by resource '", 1, true)
+  return to and tostring(r):sub(to + 1):match("^([^']+)'") or nil
+end
+
+local function sameValue(a, b)
+  if a == b then return true end
+  if type(a) ~= "table" or type(b) ~= "table" then return tostring(a) == tostring(b) end
+  for k, v in pairs(a) do if not sameValue(v, b[k]) then return false end end
+  for k, v in pairs(b) do if a[k] == nil and v ~= nil then return false end end
+  return true
+end
+
+local function hello()
+  local name = "rlx:cb:" .. hex(16)
+  local off
+  off = lsmp.onCall(name, function(source, secret)
+    if source ~= nil or type(secret) ~= "string" or not secret:match("^%x+$") then return end
+    -- Anybody could call this name: a channel that is not rlx's is refused.
+    if ownerOf("rlx:ch:" .. secret) ~= "rlx" then return end
+    if type(off) == "function" then pcall(off) end
+    lsmp.on("rlx:res:" .. secret, onReply)
+    channel = secret
+  end)
+  lsmp.emit("rlx:hello", name)
+end
+
+if SERVER and RES ~= "rlx" then
+  -- rlx reads a call back to us: did we really send exactly this?
+  lsmp.on("rlx:confirm", function(proof, fn, args)
+    local c = early[proof]
+    if c and c.fn == fn and sameValue(c.args, args) then c.off = lsmp.onCall(proof .. ":ok", function() end) end
+  end)
+  lsmp.on("resourceStop", function(name) if name == "rlx" then channel = nil end end)
+  lsmp.on("resourceStart", function(name) if name == "rlx" and not channel then hello() end end)
+  hello()
+end
+
+-- Sends a call to rlx (the answer comes to onReply). false and the error if it cannot leave.
+local function send(id, fn, args)
+  if channel then return pcall(lsmp.emit, "rlx:req:" .. channel, id, fn, args) end
+  if not SERVER or RES == "rlx" then return pcall(lsmp.emit, "rlx:req", RES, id, fn, args) end
+  local proof = "rlx:p:" .. hex(16)
+  local c = { fn = fn, args = args }
+  early[proof] = c
+  local off = lsmp.onCall(proof, function() end)
+  local ok, err = pcall(lsmp.emit, "rlx:req", RES, id, fn, args, proof)
+  early[proof] = nil
+  if type(off) == "function" then pcall(off) end
+  if type(c.off) == "function" then pcall(c.off) end
+  return ok, err
+end
+-- The same without an answer (the verdict of a hook, the result of a player method).
+local function tell(fn, ...)
+  nextId = nextId + 1
+  abandoned[nextId] = true
+  local ok, err = send(nextId, fn, pack(...))
+  abandoned[nextId] = nil
+  return ok, err
+end
 
 -- Bridge self-test when the server starts (see server/main.lua of rlx).
 lsmp.on("rlx:probe", function() lsmp.emit("rlx:probeAck", RES, RLX.LIB_VERSION) end)
@@ -96,6 +174,7 @@ lsmp.on("rlx:probe", function() lsmp.emit("rlx:probeAck", RES, RLX.LIB_VERSION) 
 -- resource registered with it (points, items, hooks, commands, targets,
 -- jobs...) is remembered here and sent again by itself when rlx restarts.
 local REPLAY = {
+  declareRights = true,
   addPoint = true, addBlip = true, registerUsableItem = true, registerHook = true, registerPlayerMethod = true,
   registerCommand = true, registerClientCommand = true, registerJobAction = true, addTarget = true,
   registerStash = true, registerJob = true, registerGang = true, registerItem = true, registerAccount = true,
@@ -163,7 +242,7 @@ local function request(fn, ...)
     for k, v in pairs(args) do if k ~= "n" and type(v) == "table" then addLabels(v, 0) end end
   end
   if PORTABLE[fn] then for k, v in pairs(args) do if k ~= "n" then args[k] = portable(v, 0) end end end
-  local ok, err = pcall(lsmp.emit, "rlx:req", RES, id, fn, args)
+  local ok, err = send(id, fn, args)
   if not ok then
     lsmp.warn("[RLX] " .. fn .. ": " .. tostring(err))
     return failed("send_failed", tostring(err))
@@ -1055,6 +1134,43 @@ if SERVER then
     dob = true, sex = true, height = true, loadout = true, licenses = true, statuses = true, vars = true,
   }
 
+  -- Several changes, all or nothing: money, items, stashes, companies, vehicles, homes and
+  -- your own tables.
+  --   local ok, why = RLX.Transaction(function(tx)
+  --     tx.removeMoney(source, 500, "shop")
+  --     tx.addItem(source, "bread", 2)
+  --   end)
+  -- fn only lists the steps; rlx then does them all in one go, or none of them.
+  -- fn returns false, "reason": cancelled. Returns true and { plate, queries... }, or false and the reason.
+  function RLX.Transaction(fn)
+    local steps = {}
+    local tx = setmetatable({}, {
+      __index = function(t, name)
+        local step = function(first, ...)
+          -- tx.addMoney(...) and tx:addMoney(...)
+          if first == t then steps[#steps + 1] = { fn = name, a = pack(...) }
+          else steps[#steps + 1] = { fn = name, a = pack(first, ...) } end
+        end
+        rawset(t, name, step)
+        return step
+      end,
+    })
+    local ok, go, why = pcall(fn, tx)
+    if not ok then
+      lsmp.warn("[RLX] Transaction: " .. tostring(go))
+      failed("exception", tostring(go))
+      return false, tostring(go)
+    end
+    if go == false then
+      failed("cancelled", why)
+      return false, why
+    end
+    if #steps == 0 then return true, {} end
+    local done, info = request("transaction", steps)
+    if not done then return false, info end
+    return true, info
+  end
+
   local function makePlayer(s)
     local src = s.source
     local proxy = { source = src, playerId = src, charId = s.charId, citizenid = s.citizenid, identifier = s.citizenid }
@@ -1153,17 +1269,17 @@ if SERVER then
       local ms = lsmp.nowMs() - t0
       if not ok then
         lsmp.warn("[RLX] hook " .. name .. ": " .. tostring(r))
-        lsmp.emit("rlx:hookResult", id, { ms = ms, res = RES })
+        tell("hookResult", id, { ms = ms, res = RES })
       elseif r == false then
-        lsmp.emit("rlx:hookResult", id, { cancel = true, reason = reason and tostring(reason) or nil, ms = ms, res = RES })
+        tell("hookResult", id, { cancel = true, reason = reason and tostring(reason) or nil, ms = ms, res = RES })
       elseif type(r) == "table" then
-        local sent, err = pcall(lsmp.emit, "rlx:hookResult", id, { data = wireSafe(r), ms = ms, res = RES })
+        local sent, err = tell("hookResult", id, { data = wireSafe(r), ms = ms, res = RES })
         if not sent then
           lsmp.warn("[RLX] hook " .. name .. ": your changes cannot be sent (" .. tostring(err) .. "), ignored")
-          lsmp.emit("rlx:hookResult", id, { ms = ms, res = RES })
+          tell("hookResult", id, { ms = ms, res = RES })
         end
       else
-        lsmp.emit("rlx:hookResult", id, { ms = ms, res = RES })
+        tell("hookResult", id, { ms = ms, res = RES })
       end
     end)
     return request("registerHook", name)
@@ -1186,8 +1302,8 @@ if SERVER then
         lsmp.warn("[RLX] method " .. name .. ": " .. tostring(res[2]))
         reply = { ok = false, err = tostring(res[2]) }
       end
-      if not pcall(lsmp.emit, "rlx:methodResult", id, reply) then
-        lsmp.emit("rlx:methodResult", id, { ok = false, err = "result cannot be sent" })
+      if not tell("methodResult", id, reply) then
+        tell("methodResult", id, { ok = false, err = "result cannot be sent" })
       end
     end)
     return request("registerPlayerMethod", name, override)
@@ -1411,7 +1527,15 @@ if SERVER then
 
   -- Every row (SELECT) or { affectedRows, insertId }; nil, error.
   function RLX.DB.query(sql, params)
-    local res, err = lsmp.call({ name = "rlx:db", timeoutMs = 30000 }, sql, params or {}, RES)
+    local res, err
+    if channel then
+      res, err = lsmp.call({ name = "rlx:ch:" .. channel, timeoutMs = 30000 }, "sql", sql, params or {})
+    else
+      local proof = "rlx:p:" .. hex(16)
+      local off = lsmp.onCall(proof, function() end)
+      res, err = lsmp.call({ name = "rlx:db", timeoutMs = 30000 }, sql, params or {}, RES, proof)
+      if type(off) == "function" then pcall(off) end
+    end
     if not res then return nil, err end
     if not res.ok then return nil, res.err end
     return res.result

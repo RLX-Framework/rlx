@@ -38,6 +38,11 @@ local function itemLabel(name)
   return d and d.label or tostring(name)
 end
 
+local function accountLabel(name)
+  local a = Registry.accounts[name]
+  return a and a.label or tostring(name)
+end
+
 local function access(v)
   if type(v) == "string" then return { [v] = 0 } end
   if type(v) ~= "table" then return nil end
@@ -167,7 +172,7 @@ function Crafting.check(src, r, count)
   end
   for acc, n in pairs(r.money) do
     local have, need = P:getAccountMoney(acc) or 0, n * count
-    if have < need then missing[#missing + 1] = { label = acc, have = have, need = need } end
+    if have < need then missing[#missing + 1] = { label = accountLabel(acc), have = have, need = need } end
   end
   if #missing > 0 then return false, E("craft_missing"), missing end
   return true
@@ -184,22 +189,12 @@ function Crafting.craft(src, id, count, benchId)
   count = Util.clamp(Util.toInt(data.count) or count, 1, r.maxCount)
   local ok, reason = Crafting.check(src, r, count)
   if not ok then return false, reason end
-  local taken = {}
-  local function undo()
-    for _, t in ipairs(taken) do
-      if t.item then P:addItem(t.item, t.count) else P:addAccountMoney(t.account, t.count, "craft:undo") end
-    end
-  end
-  for name, n in pairs(r.ingredients) do
-    if not P:removeItem(name, n * count) then undo(); return false, E("craft_missing") end
-    taken[#taken + 1] = { item = name, count = n * count }
-  end
-  for acc, n in pairs(r.money) do
-    if not P:removeAccountMoney(acc, n * count, "craft:" .. r.id) then undo(); return false, E("craft_missing") end
-    taken[#taken + 1] = { account = acc, count = n * count }
-  end
-  local added, err = P:addItem(r.result.item, r.result.count * count, r.result.metadata)
-  if not added then undo(); return false, err or E("inventory_full") end
+  local steps = {}
+  for name, n in pairs(r.ingredients) do steps[#steps + 1] = { "removeItem", P.source, name, n * count } end
+  for acc, n in pairs(r.money) do steps[#steps + 1] = { "removeAccountMoney", P.source, acc, n * count, "craft:" .. r.id } end
+  steps[#steps + 1] = { "addItem", P.source, r.result.item, r.result.count * count, r.result.metadata }
+  local done, err = Transact.run(steps)
+  if not done then return false, err or E("inventory_full") end
   lsmp.emit("rlx:crafted", src, r.id, count, benchId)
   pcall(Logs.write, "items", "Craft", ("%s crafted %dx %s"):format(P:getName(), count, r.id))
   return true
@@ -223,7 +218,7 @@ function Crafting.open(src, benchId)
       local parts = {}
       for name, n in pairs(r.ingredients) do parts[#parts + 1] = ("%dx %s (%d)"):format(n, itemLabel(name), P:getItemCount(name)) end
       for _, name in ipairs(r.tools or {}) do parts[#parts + 1] = itemLabel(name) .. " " .. L("craft_tool") end
-      for acc, n in pairs(r.money) do parts[#parts + 1] = ("%d %s"):format(n, acc) end
+      for acc, n in pairs(r.money) do parts[#parts + 1] = ("%s: %s $"):format(accountLabel(acc), Util.formatMoney(n)) end
       table.sort(parts)
       local can = Crafting.check(src, r, 1)
       items[#items + 1] = { label = r.label, value = r.id, rightLabel = r.result.count > 1 and ("x" .. r.result.count) or nil,

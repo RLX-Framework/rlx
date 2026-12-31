@@ -270,6 +270,7 @@ Locales.de = {
   log_money = "Geld {1} $ ({2})",
   log_money_detail = "{1}, Grund: {2}, Kontostand: {3}",
   log_item_given = "Gegenstand übergeben",
+  log_item_copy = "Kopierter Gegenstand abgelehnt",
   log_death = "Tod",
   log_killed_by = "{1} getötet von {2}",
   help_movepoint = "Einen Interaktionspunkt (Laden, Umkleide...) an deine Position verschieben",

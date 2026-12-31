@@ -85,14 +85,13 @@ local function keyList(p)
   return out
 end
 
-local function save(p)
-  local data = DB.encode({ keys = keyList(p), locked = p.locked, custom = p.data, v = p.lockV })
-  return DB.run("prop_save", { p.owner or "", data, p.id })
-end
+-- Saved with everything that changed at the same time: the price paid, the key...
+Store.define("property", function(p)
+  if Properties.list[p.id] ~= p then return nil end
+  return "prop_save", { p.owner or "", DB.encode({ keys = keyList(p), locked = p.locked, custom = p.data, v = p.lockV }), p.id }
+end)
 
-local function saveLater(p)
-  lsmp.createThread(function() save(p) end)
-end
+local function save(p) Store.touch("property", p.id, p) end
 
 local function fromRow(r)
   local data = DB.decode(r.data, {}) or {}
@@ -103,6 +102,8 @@ local function fromRow(r)
     id = r.id, label = r.label, owner = owner, price = Util.toInt(r.price) or 0, interior = r.interior,
     entrance = cleanPoint(DB.decode(r.entrance, nil)) or { x = 0.0, y = 0.0, z = 0.0, heading = 0.0 },
     keys = keys, locked = data.locked ~= false, data = type(data.custom) == "table" and data.custom or {},
+    -- The version of the locks: a key made for another version opens nothing.
+    lockV = Util.toInt(data.v) or 1,
   }
 end
 
@@ -263,17 +264,44 @@ local function onlineOf(who)
   return src and Players[src] or nil
 end
 
-function Properties.setOwner(id, cid)
+-- A function that puts the owner, the keys and the locks back as they are now.
+function Properties.photo(id)
+  local p = Properties.list[tostring(id)]
+  if not p then return function() end end
+  local owner, keys, locked, v = p.owner, p.keys, p.locked, p.lockV
+  return function()
+    local cid = p.owner
+    -- The key of the locks that go away.
+    local P = p.lockV ~= v and onlineOf(cid)
+    if P then
+      local slots = keySlots(P, p, true)
+      for i = #slots, 1, -1 do P:removeItem(KEY, 1, slots[i]) end
+    end
+    p.owner, p.keys, p.locked, p.lockV = owner, keys, locked, v
+    save(p)
+    lsmp.emit("rlx:propertyOwnerChanged", p.id, owner, cid)
+    changed(p)
+  end
+end
+
+-- withKey: an owner in game who cannot receive the key (no room, refused by a
+-- hook) does not become the owner.
+function Properties.setOwner(id, cid, withKey)
   local p = Properties.list[tostring(id)]
   if not p then return false, E("property_unknown") end
   if cid ~= nil and (type(cid) ~= "string" or cid == "") then return false, "citizenid expected" end
-  local old = p.owner
+  local old, keys, locked, v = p.owner, p.keys, p.locked, p.lockV
   -- New owner: new locks, the old keys open nothing any more.
   p.owner, p.keys, p.locked, p.lockV = cid, {}, true, (p.lockV or 1) + 1
-  local res, err = save(p)
-  if not res then p.owner = old; return false, err end
   local P = cid and keyItems() and onlineOf(cid)
-  if P then giveKeyItem(P, p) end
+  if P then
+    local ok, why = giveKeyItem(P, p)
+    if not ok and withKey then
+      p.owner, p.keys, p.locked, p.lockV = old, keys, locked, v
+      return false, why
+    end
+  end
+  save(p)
   lsmp.emit("rlx:propertyOwnerChanged", p.id, cid, old)
   changed(p)
   return true
@@ -301,7 +329,7 @@ function Properties.giveKey(id, who)
   for _ in pairs(p.keys) do n = n + 1 end
   if n >= (Util.toInt(cfg().maxKeys) or 10) then return false, E("property_too_many_keys") end
   p.keys[cid] = true
-  saveLater(p)
+  save(p)
   lsmp.emit("rlx:propertyKeysChanged", p.id, cid, true)
   changed(p)
   return true
@@ -320,7 +348,7 @@ function Properties.removeKey(id, who)
     for i = #slots, 1, -1 do if P:removeItem(KEY, 1, slots[i]) then had = true end end
   end
   local cid = citizen(who)
-  if cid and p.keys[cid] then p.keys[cid] = nil; saveLater(p); had = true end
+  if cid and p.keys[cid] then p.keys[cid] = nil; save(p); had = true end
   if had then
     lsmp.emit("rlx:propertyKeysChanged", p.id, P and P.citizenid or cid, false)
     changed(p)
@@ -334,12 +362,18 @@ function Properties.changeLocks(id)
   if not p then return false, E("property_unknown") end
   local hooked, why = Hooks.run("changePropertyLocks", { property = p.id }, { "property" })
   if not hooked then return false, why or E("refused") end
-  p.lockV = (p.lockV or 1) + 1
-  p.keys = {}
-  local res, err = save(p)
-  if not res then return false, err end
+  local v, keys = p.lockV, p.keys
+  p.lockV, p.keys = (v or 1) + 1, {}
   local P = p.owner and keyItems() and onlineOf(p.owner)
-  if P then giveKeyItem(P, p) end
+  if P then
+    -- Without the new key (no room, refused by a hook), the locks stay.
+    local ok, err = giveKeyItem(P, p)
+    if not ok then
+      p.lockV, p.keys = v, keys
+      return false, err
+    end
+  end
+  save(p)
   lsmp.emit("rlx:propertyLocksChanged", p.id)
   changed(p)
   return true
@@ -351,7 +385,7 @@ function Properties.setLocked(id, locked)
   local hooked, why = Hooks.run("lockProperty", { property = p.id, locked = locked == true }, { "property", "locked" })
   if not hooked then return false, why or E("refused") end
   p.locked = locked == true
-  saveLater(p)
+  save(p)
   changed(p)
   return true
 end
@@ -362,7 +396,7 @@ function Properties.setData(id, key, value)
   if not p then return false, E("property_unknown") end
   if type(key) ~= "string" or #key > 64 then return false, "key expected" end
   p.data[key] = value
-  saveLater(p)
+  save(p)
   changed(p)
   return true
 end
@@ -390,14 +424,14 @@ function Properties.buy(src, id, account)
   local data, why = Hooks.run("buyProperty", { source = P.source, property = p.id, price = p.price, account = account }, { "property", "account" })
   if not data then return false, why or E("refused") end
   local price = math.max(0, Util.toInt(data.price) or p.price)
-  if price > 0 and not P:removeAccountMoney(account, price, "property:" .. p.id) then return false, E("not_enough_money") end
-  local ok, err = Properties.setOwner(p.id, P.citizenid)
-  if not ok then
-    if price > 0 then P:addAccountMoney(account, price, "property-refund:" .. p.id) end
-    return false, err
-  end
+  local steps = { { "setPropertyOwner", p.id, P.citizenid } }
   local soc = cfg().society
-  if soc and price > 0 and Societies.list[soc] then Societies.addMoney(soc, price, "property:" .. p.id) end
+  if price > 0 then
+    table.insert(steps, 1, { "removeAccountMoney", P.source, account, price, "property:" .. p.id })
+    if soc and Societies.list[soc] then steps[#steps + 1] = { "addSocietyMoney", soc, price, "property:" .. p.id } end
+  end
+  local ok, err = Transact.run(steps)
+  if not ok then return false, err end
   lsmp.emit("rlx:propertyBought", P.source, p.id, price)
   return true, price
 end
@@ -414,12 +448,16 @@ function Properties.sell(src, id)
   if not hooked then return false, why or E("refused") end
   amount = math.max(0, Util.toInt(hooked.price) or amount)
   local soc = cfg().society
-  if soc and amount > 0 and Societies.list[soc] and not Societies.removeMoney(soc, amount, "property-sell:" .. p.id) then
-    return false, E("shop_no_cash")
+  local steps = { { "setPropertyOwner", p.id, nil } }
+  if amount > 0 then
+    if soc and Societies.list[soc] then
+      if Societies.getMoney(soc) < amount then return false, E("shop_no_cash") end
+      steps[#steps + 1] = { "removeSocietyMoney", soc, amount, "property-sell:" .. p.id }
+    end
+    steps[#steps + 1] = { "addAccountMoney", P.source, cfg().account or "bank", amount, "property-sell:" .. p.id }
   end
-  local ok, err = Properties.setOwner(p.id, nil)
+  local ok, err = Transact.run(steps)
   if not ok then return false, err end
-  if amount > 0 then P:addAccountMoney(cfg().account or "bank", amount, "property-sell:" .. p.id) end
   lsmp.emit("rlx:propertySold", P.source, p.id, amount)
   return true, amount
 end

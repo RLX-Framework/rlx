@@ -196,15 +196,17 @@ function Shops.buy(src, id, name, count, account)
   local price = math.max(0, Util.toInt(data.price) or it.price)
   if count < 1 then return false, E("invalid_amount") end
   local total = price * count
-  if it.item and not one and not P:canCarryItem(it.item, count) then return false, E("shop_too_heavy") end
-  if total > 0 and not P:removeAccountMoney(account, total, "shop:" .. s.id) then return false, E("not_enough_money") end
-  local given, err = give(P, it, count)
-  if not given then
-    if total > 0 then P:addAccountMoney(account, total, "shop-refund:" .. s.id) end
-    return false, err or E("shop_too_heavy")
+  if it.item and not one and not P:canCarryItem(it.item, count, it.metadata) then return false, E("shop_too_heavy") end
+  local steps = {}
+  if total > 0 then steps[1] = { "removeAccountMoney", P.source, account, total, "shop:" .. s.id } end
+  if s.society and total > 0 and Societies.list[s.society] then
+    steps[#steps + 1] = { "addSocietyMoney", s.society, total, "shop:" .. s.id }
   end
+  -- Last: everything before it can be put back.
+  steps[#steps + 1] = { "run", function() return give(P, it, count) end }
+  local done, err = Transact.run(steps)
+  if not done then return false, err or E("shop_too_heavy") end
   if it.stock then it.stock = it.stock - count end
-  if s.society and total > 0 and Societies.list[s.society] then Societies.addMoney(s.society, total, "shop:" .. s.id) end
   if one and Logs and Logs.write then
     Logs.write("shops", L("log_weapon_bought"), ("%s [%s]: %s, %d $ (%s)"):format(P:getName(), P.citizenid, (labelOf(it)), total, s.id), "info")
   end
@@ -230,15 +232,15 @@ function Shops.sell(src, id, name, count)
   local price = math.max(0, Util.toInt(data.price) or it.price)
   if count < 1 or P:getItemCount(it.item) < count then return false, E("not_enough_items") end
   local total = price * count
+  local steps = { { "removeItem", P.source, it.item, count } }
   if s.society and total > 0 then
     if not Societies.list[s.society] then return false, E("shop_unknown") end
-    if not Societies.removeMoney(s.society, total, "shop-sell:" .. s.id) then return false, E("shop_no_cash") end
+    if Societies.getMoney(s.society) < total then return false, E("shop_no_cash") end
+    steps[#steps + 1] = { "removeSocietyMoney", s.society, total, "shop-sell:" .. s.id }
   end
-  if not P:removeItem(it.item, count) then
-    if s.society and total > 0 then Societies.addMoney(s.society, total, "shop-refund:" .. s.id) end
-    return false, E("not_enough_items")
-  end
-  if total > 0 then P:addAccountMoney(account, total, "shop-sell:" .. s.id) end
+  if total > 0 then steps[#steps + 1] = { "addAccountMoney", P.source, account, total, "shop-sell:" .. s.id } end
+  local done, err = Transact.run(steps)
+  if not done then return false, err end
   if it.stock then it.stock = it.stock + count end
   lsmp.emit("rlx:shopSold", P.source, s.id, it.name, count, total, account)
   return true, total

@@ -2,10 +2,10 @@
 --
 -- One account per job marked society = true (shared/jobs.lua), per gang if
 -- Config.Societies.gangs, and those a resource creates (RLX.RegisterSociety).
--- The balance is in memory (immediate) and written to the database within the seconds that
--- follow a change.
+-- The balance is in memory (immediate) and saved with everything that changed at the
+-- same time (server/store.lua).
 
-Societies = { list = {}, dirty = {} }
+Societies = { list = {} }
 
 local function enabled() return Modules.on("societies") end
 
@@ -47,7 +47,8 @@ end
 function Societies.load()
   local rows = DB.run("soc_all", {})
   for _, r in ipairs(rows or {}) do
-    Societies.list[r.name] = { name = r.name, label = r.label, money = Util.toInt(r.money) or 0 }
+    -- The one in memory is right: the database is a few seconds behind.
+    if not Societies.list[r.name] then Societies.list[r.name] = { name = r.name, label = r.label, money = Util.toInt(r.money) or 0 } end
   end
 end
 
@@ -94,9 +95,18 @@ local function change(hook, name, amount, reason, compute)
   if not new then return false, err end
   local old = s.money
   s.money = new
-  Societies.dirty[name] = true
+  Store.touch("society", name, name)
   lsmp.emit("rlx:societyMoneyChanged", name, new, new - old, reason or "unknown")
   return true
+end
+
+-- Puts back a change that was cancelled: no hook, no refusal.
+function Societies.shift(name, delta, reason)
+  local s = Societies.list[name]
+  if not s or delta == 0 then return end
+  s.money = s.money + delta
+  Store.touch("society", name, name)
+  lsmp.emit("rlx:societyMoneyChanged", name, s.money, delta, reason)
 end
 
 function Societies.addMoney(name, amount, reason)
@@ -114,25 +124,15 @@ function Societies.setMoney(name, amount, reason)
   return change("setSocietyMoney", name, amount, reason, function(_, a) return a end)
 end
 
--- Writes the changed balances (waits for the database).
-function Societies.flush()
-  for name in pairs(Societies.dirty) do
-    Societies.dirty[name] = nil
-    local s = Societies.list[name]
-    if s then
-      local res = DB.run("soc_set_money", { s.money, name })
-      if not res then Societies.dirty[name] = true end
-    end
-  end
-end
+Store.define("society", function(name)
+  local s = Societies.list[name]
+  if s then return "soc_set_money", { s.money, name } end
+end)
 
 function Societies.init()
   if not enabled() then return end
   Societies.load()
   Societies.sync()
-  setInterval(function()
-    if next(Societies.dirty) then lsmp.createThread(Societies.flush) end
-  end, 3000)
 end
 
 -- A job added while running with society = true gets its account.

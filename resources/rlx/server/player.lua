@@ -68,10 +68,12 @@ function Player.new(src, row, info)
       if type(st) == "table" and Util.isName(st.name) and (Util.toInt(st.count) or 0) > 0 then
         local md = st.metadata
         if type(md) ~= "table" or next(md) == nil then md = nil end
-        self.inventory[#self.inventory + 1] = { name = st.name, count = Util.toInt(st.count), metadata = md, pos = Util.toInt(st.pos) }
+        self.inventory[#self.inventory + 1] = { name = st.name, count = Util.toInt(st.count), metadata = md, pos = Util.toInt(st.pos), id = st.id, o = st.o }
       end
     end
   end
+  local numbered
+  self.inventory, numbered = Identity.load(self.inventory, self.citizenid)
   -- Money carried as items (cash): a balance kept in the account (an older RLX,
   -- the starting money, an offline payment) becomes banknotes in the inventory.
   self.carried = {}
@@ -83,7 +85,7 @@ function Player.new(src, row, info)
         local stack
         for _, st in ipairs(self.inventory) do if st.name == item and not st.metadata then stack = st; break end end
         if stack then stack.count = stack.count + stored
-        else self.inventory[#self.inventory + 1] = { name = item, count = stored } end
+        else self.inventory[#self.inventory + 1] = Identity.born({ name = item, count = stored }, self.citizenid) end
         self.accounts[name] = 0
         self.moneyConverted = true
       end
@@ -111,9 +113,10 @@ function Player.new(src, row, info)
   self.skin = type(row.skin) == "table" and row.skin or {}
   self.position = type(row.position) == "table" and row.position or nil
 
-  self.dirty = self.moneyConverted == true
+  self.dirty = self.moneyConverted == true or numbered == true
   self.lastJson = {}
   self.loadedAt = now()
+  Characters.current[self.charId] = self
   return self
 end
 
@@ -122,22 +125,21 @@ end
 ---------------------------------------------------------------------------
 
 function Player:sync(kind, value, extra)
+  -- Left: their old number may belong to someone else.
+  if self.detached then return end
   lsmp.emitClient(self.source, "rlx:sync", kind, value, extra)
 end
 
--- urgent: written to the database within a few seconds (money, items).
+-- urgent: in the journal at once, in the database within a few seconds
+-- (server/store.lua). Otherwise with the regular save.
 function Player:markDirty(urgent)
   self.dirty = true
-  if urgent and not self.saveSoon and not self.guest then
-    self.saveSoon = true
-    setTimeout(function()
-      self.saveSoon = false
-      if Players[self.source] == self then
-        lsmp.createThread(function() self:save() end)
-      end
-    end, 5000)
-  end
+  if urgent and not self.guest and self:owns() then Store.touch("char", self.charId, self) end
 end
+
+-- Is this object still the one that speaks for the character? No once it left and
+-- was loaded again: writing it would bring the past back.
+function Player:owns() return Characters.current[self.charId] == self end
 
 function Player:updatePublicMeta()
   local pm = Config.PublicMeta
@@ -184,7 +186,7 @@ function Player:setName(firstname, lastname)
   if not hooked then return false, why or E("refused") end
   f, l = Characters.cleanName(hooked.firstname) or f, Characters.cleanName(hooked.lastname) or l
   self.firstname, self.lastname = f, l
-  self:markDirty()
+  self:markDirty(true)
   self:sync("name", { firstname = f, lastname = l })
   if Config.PublicMeta.name then lsmp.setPlayerMeta(self.source, "rlx:name", self:getName()) end
   lsmp.emit("rlx:nameChanged", self.source, f, l)
@@ -398,7 +400,7 @@ function Player:setMeta(key, value)
   end
   if Util.equals(self.metadata[key], value) then return true end
   self.metadata[key] = Util.deepCopy(value)
-  self:markDirty()
+  self:markDirty(true)
   self:sync("meta", { key = key, value = value })
   lsmp.emit("rlx:metaChanged", self.source, key, value)
   return true
@@ -543,11 +545,9 @@ local function column(self, key, value)
   return self.lastJson[key] or (key == "position" and "" or "{}")
 end
 
--- Waits for the database. Call it in a handler or an lsmp.createThread.
-function Player:save()
-  if self.guest then self.dirty = false; return true end
-  if self.saving then self.dirty = true; return false end
-  self.saving = true
+-- The photograph of a character: everything of its row, at this instant.
+Store.define("char", function(self)
+  if not self:owns() then return nil end
   self.dirty = false
   -- Detached (left): their old number may belong to someone else.
   local c
@@ -556,7 +556,7 @@ function Player:save()
     local function r(v, n) return math.floor(v * n + 0.5) / n end
     self.position = { x = r(c.x, 100), y = r(c.y, 100), z = r(c.z, 100), heading = r(c.heading or 0.0, 10) }
   end
-  local params = {
+  return "char_save", {
     self.firstname, self.lastname,
     column(self, "accounts", self.accounts),
     self.job, self.jobGrade, self.gang, self.gangGrade, self.onDuty and 1 or 0,
@@ -566,26 +566,19 @@ function Player:save()
     column(self, "position", self.position),
     now(), self.charId,
   }
-  local res, err = DB.run("char_save", params)
-  self.saving = false
-  if res == nil then
-    self.dirty = true
-    lsmp.error("[RLX] cannot save " .. self.citizenid .. ": " .. tostring(err))
-    return false
-  end
+end, function(self)
   lsmp.emit("rlx:playerSaved", self.source, self.charId)
-  return true
-end
+end)
 
--- Guaranteed save: waits for a save in progress, then writes.
-function Player:flush()
-  local waited = 0
-  while self.saving and waited < 10000 do
-    lsmp.wait(50)
-    waited = waited + 50
-  end
-  return self:save()
+-- Writes this character now, with everything else that waits (what changed together
+-- is saved together). Waits for the database: in a handler or an lsmp.createThread.
+function Player:save()
+  if self.guest then self.dirty = false; return true end
+  Store.touch("char", self.charId, self)
+  local ok = Store.commit()
+  return ok == true
 end
+Player.flush = Player.save
 
 ---------------------------------------------------------------------------
 -- A registry changed while players are in game (RLX.RegisterJob, a setting of

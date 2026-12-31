@@ -12,10 +12,10 @@
 --           gang = ..., owner = citizenid, coords = {x,y,z}, radius = 3.0,
 --           temporary = true (never saved) }.
 -- The "openStash" hook can refuse the opening (locks, keys...).
--- The content is in memory (immediate) and written to the database a few seconds
--- after each change.
+-- The content is in memory (immediate) and saved with everything that changed
+-- at the same time (server/store.lua).
 
-Stashes = { defs = {}, data = {}, dirty = {}, viewers = {}, viewing = {} }
+Stashes = { defs = {}, data = {}, viewers = {}, viewing = {} }
 
 local function enabled() return Modules.on("stashes") end
 local cfg = function() return Config.Stashes or {} end
@@ -67,6 +67,7 @@ function Stashes.register(id, def, resource)
     coords = coords,
     radius = Util.toNumber(def.radius) or 3.0,
     temporary = def.temporary == true,
+    keep = resource == "rlx" and def.keep == true or nil,
     resource = resource,
   }
   return true
@@ -133,17 +134,35 @@ local function load(id)
       for _, st in ipairs(DB.decode(rows[1].items, {}) or {}) do
         local n = Util.toInt(st.count)
         if type(st.name) == "string" and n and n > 0 then
-          items[#items + 1] = { name = st.name, count = n, metadata = type(st.metadata) == "table" and st.metadata or nil }
+          items[#items + 1] = { name = st.name, count = n, metadata = type(st.metadata) == "table" and st.metadata or nil, id = st.id, o = st.o }
         end
       end
     end
   end
   -- Another thread may have loaded it while waiting.
   if Stashes.data[id] then return Stashes.data[id] end
+  local numbered
+  items, numbered = Identity.load(items, "stash:" .. id)
   d = { items = items }
   Stashes.data[id] = d
+  if numbered and not (def and def.temporary) then Store.touch("stash", id, id) end
   return d
 end
+-- The content is in memory once this returned: the functions below no longer wait.
+Stashes.load = load
+
+local function raw(items)
+  local list = {}
+  for i, st in ipairs(items) do list[i] = { name = st.name, count = st.count, metadata = st.metadata, id = st.id, o = st.o } end
+  return list
+end
+Stashes.raw = raw
+
+Store.define("stash", function(id)
+  local d = Stashes.data[id]
+  if not d then return nil end
+  return "stash_save", { id, DB.encode(lsmp.json.array(raw(d.items))), lsmp.nowMs() }
+end)
 
 local function weightOf(items)
   local w = 0
@@ -164,13 +183,16 @@ end
 local function changed(id)
   local d, def = Stashes.data[id], Stashes.def(id)
   if not d or not def then return end
-  if not def.temporary then Stashes.dirty[id] = true end
+  if not def.temporary then Store.touch("stash", id, id)
+  elseif def.keep or def.netId then Drops.remember() end
   local p = payload(id, d, def)
   for src in pairs(Stashes.viewers[id] or {}) do
     lsmp.emitClient(src, "rlx:stash:update", p)
   end
   lsmp.emit("rlx:stashChanged", id)
 end
+
+Stashes.changed = changed
 
 -- { id, label, items, weight, maxWeight } or nil.
 function Stashes.get(id)
@@ -193,21 +215,29 @@ function Stashes.add(id, name, count, metadata)
   local d, err = load(id)
   if not d then return false, err end
   if weightOf(d.items) + (idef.weight or 0) * count > def.maxWeight then return false, E("stash_full") end
-  if idef.unique then
-    for _ = 1, count do d.items[#d.items + 1] = { name = name, count = 1, metadata = metadata and Util.deepCopy(metadata) or nil } end
+  Stashes.put(id, name, count, metadata)
+  return true
+end
+
+-- Adds without asking (the checks are done, the content is loaded).
+function Stashes.put(id, name, count, metadata)
+  local d, idef, holder = Stashes.data[id], itemDef(name), "stash:" .. id
+  if not d then return false end
+  local function add(n) d.items[#d.items + 1] = Identity.born({ name = name, count = n, metadata = metadata and Util.deepCopy(metadata) or nil }, holder) end
+  if idef and idef.unique then
+    for _ = 1, count do add(1) end
   else
     local target
     for _, st in ipairs(d.items) do
       if st.name == name and Util.equals(st.metadata, metadata) then target = st; break end
     end
-    if target then target.count = target.count + count
-    else d.items[#d.items + 1] = { name = name, count = count, metadata = metadata and Util.deepCopy(metadata) or nil } end
+    if target then target.count = target.count + count; Identity.merged(name, metadata, count) else add(count) end
   end
   changed(id)
   return true
 end
 
--- which: stack number, or metadata to find, or nil (any).
+-- which: stack number, item number (uid), or metadata to find, or nil (any).
 function Stashes.remove(id, name, count, which)
   local def = Stashes.def(id)
   if not def then return false, "unknown stash" end
@@ -215,10 +245,12 @@ function Stashes.remove(id, name, count, which)
   if count < 1 then return false, E("invalid_amount") end
   local d, err = load(id)
   if not d then return false, err end
-  local slot = Util.toInt(which)
+  local uid = type(which) == "string" and which or nil
+  local slot = not uid and Util.toInt(which) or nil
   local md = type(which) == "table" and which or nil
   local function matches(i, st)
     if st.name ~= name then return false end
+    if uid then return st.id == uid end
     if slot then return i == slot end
     if md then return Util.equals(st.metadata, md) end
     return true
@@ -233,6 +265,7 @@ function Stashes.remove(id, name, count, which)
       local take = math.min(st.count, left)
       st.count = st.count - take
       left = left - take
+      Identity.taken(st, take, st.count == 0, "stash:" .. id)
     end
   end
   local kept = {}
@@ -245,6 +278,7 @@ end
 function Stashes.clear(id)
   local d, err = load(id)
   if not d then return false, err end
+  for _, st in ipairs(d.items) do Identity.gone(st, "stash:" .. id) end
   d.items = {}
   changed(id)
   return true
@@ -392,13 +426,15 @@ function Stashes.deposit(src, slot, count)
   local idef = itemDef(name)
   if not d then return false, "stash unavailable" end
   if weightOf(d.items) + (idef and idef.weight or 0) * count > def.maxWeight then return false, E("stash_full") end
-  local removed, err = P:removeItem(name, count, slot)
-  if not removed then return false, err end
-  local added, err2 = Stashes.add(id, name, count, md)
-  if not added then
-    P:addItem(name, count, md)
+  local done, err = Identity.carry(function()
+    local removed, err = P:removeItem(name, count, slot)
+    if not removed then return false, err end
+    local added, err2 = Stashes.add(id, name, count, md)
+    if added then return true end
+    Inventory.giveBack(P, name, count, md)
     return false, err2
-  end
+  end)
+  if not done then return false, err end
   Logs.write("stashes", L("log_stash_deposit"), ("%s [%s] → %s : %d × %s"):format(P:getName(), P.citizenid, id, count, name), "info")
   lsmp.emit("rlx:stashDeposit", src, id, name, count)
   return true
@@ -423,16 +459,21 @@ function Stashes.take(src, slot, count, toPos)
   count = Util.toInt(data.count)
   if not count or count < 1 or count > st.count then return false, E("invalid_amount") end
   local name, md = st.name, st.metadata and Util.deepCopy(st.metadata) or nil
-  if not P:canCarryItem(name, count) then return false, E("inventory_full") end
-  local removed, err = Stashes.remove(id, name, count, slot)
-  if not removed then return false, err end
+  if not P:canCarryItem(name, count, md) then return false, E("inventory_full") end
   local before = {}
   for _, s in ipairs(P.inventory) do before[s] = true end
-  local added, err2 = P:addItem(name, count, md)
-  if not added then
-    Stashes.add(id, name, count, md)
-    return false, err2
-  end
+  -- An empty bag on the ground does not go away before the item is really taken.
+  local done, err = Stashes.hold(id, function()
+    return Identity.carry(function()
+      local removed, err = Stashes.remove(id, name, count, slot)
+      if not removed then return false, err end
+      local added, err2 = P:addItem(name, count, md)
+      if added then return true end
+      Stashes.put(id, name, count, md)
+      return false, err2
+    end)
+  end)
+  if not done then return false, err end
   -- A new stack goes to the box it was dropped on (stacked onto the same item, or swapped).
   toPos = Util.toInt(toPos)
   if toPos then
@@ -449,34 +490,33 @@ end
 -- Saving
 ---------------------------------------------------------------------------
 
-function Stashes.flush()
-  for id in pairs(Stashes.dirty) do
-    Stashes.dirty[id] = nil
-    local d = Stashes.data[id]
-    if d then
-      local list = {}
-      for i, st in ipairs(d.items) do list[i] = { name = st.name, count = st.count, metadata = st.metadata } end
-      local res = DB.run("stash_save", { id, DB.encode(lsmp.json.array(list)), lsmp.nowMs() })
-      if not res then Stashes.dirty[id] = true end
-    end
-  end
+-- Runs fn while an emptied temporary stash stays: "rlx:stashChanged" is said again after.
+function Stashes.hold(id, fn)
+  Stashes.holding = Stashes.holding or {}
+  Stashes.holding[id] = (Stashes.holding[id] or 0) + 1
+  local r = table.pack(pcall(fn))
+  Stashes.holding[id] = Stashes.holding[id] > 1 and Stashes.holding[id] - 1 or nil
+  if Drops and Drops.check then Drops.check(id) end
+  if not r[1] then error(r[2], 0) end
+  return table.unpack(r, 2, r.n)
 end
 
 -- Temporary stashes of vehicles that disappeared are emptied.
 function Stashes.sweep()
+  local gone = {}
   for id, d in pairs(Stashes.data) do
-    if id:match("^v") and Stashes.def(id) and Stashes.def(id).netId and not tempAlive(id, d) then
-      for src in pairs(Stashes.viewers[id] or {}) do Stashes.close(src) end
-      Stashes.data[id] = nil
-    end
+    if id:match("^v") and Stashes.def(id) and Stashes.def(id).netId and not tempAlive(id, d) then gone[#gone + 1] = id end
   end
+  for _, id in ipairs(gone) do
+    for src in pairs(Stashes.viewers[id] or {}) do Stashes.close(src) end
+    for _, st in ipairs(Stashes.data[id].items) do Identity.gone(st, "stash:" .. id) end
+    Stashes.data[id] = nil
+  end
+  if #gone > 0 then Drops.remember() end
 end
 
 function Stashes.init()
   if not enabled() then return end
-  setInterval(function()
-    if next(Stashes.dirty) then lsmp.createThread(Stashes.flush) end
-  end, 3000)
   setInterval(Stashes.sweep, 30000)
 end
 

@@ -1,7 +1,7 @@
 -- RLX: offline characters (boss menus, admin, delayed payments).
 -- If the character is in game, these functions go through their xPlayer;
 -- otherwise they write to the database. During a write, the character cannot
--- be loaded (Characters.flushing).
+-- be loaded (Characters.alone).
 -- They all wait for the database.
 
 Offline = {}
@@ -65,12 +65,30 @@ function Offline.getGangMembers(gang) return members("gang_members", gang, "gang
 local function guarded(citizenid, fn)
   local c, err = Offline.getCharacter(citizenid)
   if not c then return false, err or E("char_not_found") end
-  if c.online then return fn(c, Players[c.online]) end
-  Characters.flushing[c.charId] = true
-  local ok, a, b = pcall(fn, c, nil)
-  Characters.flushing[c.charId] = nil
+  -- They may have joined or left while the database answered: asked again now.
+  local function online() return PlayerByCitizen[citizenid] and Players[PlayerByCitizen[citizenid]] or nil end
+  local P = online()
+  if P then return fn(c, P) end
+  local ok, a, b = pcall(Characters.alone, c.charId, function() return fn(c, online()) end)
   if not ok then return false, tostring(a) end
+  if a == nil then return false, b end
   return a, b
+end
+Offline.guarded = guarded
+
+-- The accounts of a character out of the game, as saved. To be called alone (guarded).
+function Offline.readAccounts(citizenid)
+  local rows, err = DB.run("char_accounts_get", { citizenid })
+  if not rows or not rows[1] then return nil, err or E("char_not_found") end
+  return DB.decode(rows[1].accounts, {}), rows[1].id
+end
+
+-- The new balances after a change, or nil and the reason. Nothing is written.
+function Offline.compute(accounts, account, amount)
+  local new = (Util.toInt(accounts[account]) or 0) + amount
+  if new < 0 and not Registry.accounts[account].allowNegative then return nil, E("not_enough_money") end
+  accounts[account] = new
+  return new
 end
 
 function Offline.setJob(citizenid, job, grade)
@@ -109,14 +127,12 @@ function Offline.addAccountMoney(citizenid, account, amount, reason)
       if amount >= 0 then return P:addAccountMoney(account, amount, reason) end
       return P:removeAccountMoney(account, -amount, reason)
     end
-    local rows, err = DB.run("char_accounts_get", { citizenid })
-    if not rows or not rows[1] then return false, err or E("char_not_found") end
-    local accounts = DB.decode(rows[1].accounts, {})
-    local new = (Util.toInt(accounts[account]) or 0) + amount
-    if new < 0 and not Registry.accounts[account].allowNegative then return false, E("not_enough_money") end
-    accounts[account] = new
-    local res, err2 = DB.run("char_accounts_set", { DB.encode(accounts), rows[1].id })
-    if not res then return false, err2 end
+    local accounts, id = Offline.readAccounts(citizenid)
+    if not accounts then return false, id end
+    local new, why = Offline.compute(accounts, account, amount)
+    if not new then return false, why end
+    local ok, err = Store.commit({ { q = "char_accounts_set", p = { DB.encode(accounts), id } } })
+    if not ok then return false, err end
     lsmp.emit("rlx:offlineMoneyChanged", citizenid, account, new, amount, reason or "unknown")
     return true
   end)

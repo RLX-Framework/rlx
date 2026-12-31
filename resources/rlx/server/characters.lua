@@ -307,6 +307,32 @@ end
 -- Choosing a character
 ---------------------------------------------------------------------------
 
+-- [charId] = the xPlayer that speaks for this character: the last one loaded.
+Characters.current = {}
+-- [charId] = true while something waits for the database about this character: it is
+-- being loaded, or changed while out of the game (server/offline.lua). One at a time.
+Characters.loading = {}
+
+-- Runs fn alone on this character, once its last save is in the database.
+-- nil, "db_unavailable" after 15 s.
+function Characters.alone(charId, fn, ...)
+  local limit = lsmp.getTickCount() + 15000
+  while Characters.loading[charId] or Characters.flushing[charId] do
+    if lsmp.getTickCount() > limit then return nil, E("db_unavailable") end
+    lsmp.wait(20)
+  end
+  Characters.loading[charId] = true
+  local r
+  if not PlayerByChar[charId] and not Store.settle("char", charId) then
+    r = { n = 3, true, nil, E("db_unavailable") }
+  else
+    r = table.pack(pcall(fn, ...))
+  end
+  Characters.loading[charId] = nil
+  if not r[1] then error(r[2], 0) end
+  return table.unpack(r, 2, r.n)
+end
+
 local function loadRow(s, src, charId)
   if s.guest then
     local r = GuestChars[src] and GuestChars[src][charId]
@@ -334,20 +360,19 @@ function Characters.select(src, charId)
   -- The same character already in game (another session of the account): refused.
   if PlayerByChar[charId] then return nil, E("already_connected") end
   -- Its last save (previous session) first.
-  local waited = 0
-  while Characters.flushing[charId] and waited < 10000 do
-    lsmp.wait(50)
-    waited = waited + 50
-  end
-  local row, err = loadRow(s, src, charId)
-  if not row then return nil, err or E("char_not_found") end
-  if not lsmp.playerExists(src) then return nil, "player left" end
-
-  local P = Player.new(src, row, { lsmpId = s.lsmpId, guest = s.guest, name = s.name })
-  Status.ensure(P)
-  Players[src] = P
-  PlayerByChar[P.charId] = src
-  PlayerByCitizen[P.citizenid] = src
+  local P, err = Characters.alone(charId, function()
+    local row, err = loadRow(s, src, charId)
+    if not row then return nil, err or E("char_not_found") end
+    if not lsmp.playerExists(src) then return nil, "player left" end
+    if Players[src] or PlayerByChar[charId] then return nil, E("already_connected") end
+    local P = Player.new(src, row, { lsmpId = s.lsmpId, guest = s.guest, name = s.name })
+    Status.ensure(P)
+    Players[src] = P
+    PlayerByChar[P.charId] = src
+    PlayerByCitizen[P.citizenid] = src
+    return P
+  end)
+  if not P then return nil, err end
   P:updatePublicMeta()
 
   local pos = P.position
@@ -430,6 +455,8 @@ function Characters.unload(src, reason)
   if lsmp.playerExists(src) then P:clearPublicMeta() end
   lsmp.emit("rlx:playerLogout", src, P.charId, P.citizenid, reason or "logout")
   Characters.flushing[P.charId] = true
+  -- The database does not answer: the save stays in the journal, and the character is
+  -- not loaded again before it is written (Characters.alone).
   P:flush()
   Characters.flushing[P.charId] = nil
   return true
@@ -475,14 +502,18 @@ function Characters.resume(src, charId)
   if Players[src] then return { player = Players[src]:toClient(), shared = Registry.shared() } end
   local s = sessionOf(src)
   if not s or s.guest then return nil, "session" end
-  local row, err = loadRow(s, src, charId)
-  if not row then return nil, err or E("char_not_found") end
-  if not lsmp.playerExists(src) or Players[src] then return nil, "player left" end
-  local P = Player.new(src, row, { lsmpId = s.lsmpId, guest = s.guest, name = s.name })
-  Status.ensure(P)
-  Players[src] = P
-  PlayerByChar[P.charId] = src
-  PlayerByCitizen[P.citizenid] = src
+  local P, err = Characters.alone(charId, function()
+    local row, err = loadRow(s, src, charId)
+    if not row then return nil, err or E("char_not_found") end
+    if not lsmp.playerExists(src) or Players[src] then return nil, "player left" end
+    local P = Player.new(src, row, { lsmpId = s.lsmpId, guest = s.guest, name = s.name })
+    Status.ensure(P)
+    Players[src] = P
+    PlayerByChar[P.charId] = src
+    PlayerByCitizen[P.citizenid] = src
+    return P
+  end)
+  if not P then return nil, err end
   P:updatePublicMeta()
   lsmp.log(("[RLX] %s (#%d) resumes %s [%s] after a reload"):format(s.name, src, P:getName(), P.citizenid))
   lsmp.emit("rlx:playerLoaded", src, P.charId, P.citizenid)

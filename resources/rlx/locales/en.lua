@@ -270,6 +270,7 @@ Locales.en = {
   log_money = "Money {1} $ ({2})",
   log_money_detail = "{1}, reason: {2}, balance: {3}",
   log_item_given = "Item given",
+  log_item_copy = "Copied item refused",
   log_death = "Death",
   log_killed_by = "{1} killed by {2}",
   help_movepoint = "Move an interaction point (shop, cloakroom...) to where you stand",

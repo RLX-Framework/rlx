@@ -270,6 +270,7 @@ Locales.fr = {
   log_money = "Argent {1} $ ({2})",
   log_money_detail = "{1}, raison : {2}, solde : {3}",
   log_item_given = "Objet donné",
+  log_item_copy = "Objet copié refusé",
   log_death = "Mort",
   log_killed_by = "{1} tué par {2}",
   help_movepoint = "Déplacer un point d'interaction (magasin, vestiaire...) là où vous êtes",

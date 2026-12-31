@@ -466,7 +466,7 @@ end
 function Methods.removeAllWeapons(self)
   local kept, any = {}, false
   for _, st in ipairs(self.inventory) do
-    if isWeaponStack(st) then any = true else kept[#kept + 1] = st end
+    if isWeaponStack(st) then any = true; Identity.gone(st, self.citizenid) else kept[#kept + 1] = st end
   end
   if not any then return true end
   self.inventory = kept

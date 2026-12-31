@@ -185,10 +185,9 @@ function Banking.issueCard(src)
     label = L("card_label", last4(a.iban)),
     description = L("card_description", P:getName(), Banking.format(a.iban)),
   }
-  local ok, why = P:addItem(CARD, 1, md)
+  local ok, why = Transact.run({ { "addItem", P.source, CARD, 1, md }, { "query", DB.SQL.bank_set_card, { v, P.citizenid }, { min = 1 } } })
   if not ok then return false, why end
-  local res = DB.run("bank_set_card", { v, P.citizenid })
-  if res then a.card = v end
+  a.card = v
   lsmp.emit("rlx:bankCardIssued", P.source, Banking.format(a.iban))
   return true
 end

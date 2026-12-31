@@ -30,12 +30,61 @@
   const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
   const isNull = (v) => v === undefined || v === null || (lsmp.null !== undefined && v === lsmp.null);
 
+  // Server: proving to rlx which resource this is (server/rights.lua of rlx). LS:MP says
+  // which resource owns a call name: registering a name nobody can guess is a
+  // proof. rlx answers, to us alone, with a private channel.
+  let channel = null;
+  let opening = null;
+  function hex(n) {
+    const b = lsmp.randomBytes(n);
+    const bytes = b instanceof ArrayBuffer ? new Uint8Array(b) : b;
+    return Array.from(bytes, (c) => (typeof c === 'string' ? c.charCodeAt(0) & 255 : c).toString(16).padStart(2, '0')).join('');
+  }
+  function ownerOf(name) {
+    try {
+      const off = lsmp.onCall(name, () => {});
+      if (typeof off === 'function') off();
+      return null;
+    } catch (e) {
+      const text = String((e && e.message) || e);
+      const head = "'" + name + "' is already handled by resource '";
+      const at = text.indexOf(head);
+      return at < 0 ? null : text.slice(at + head.length).split("'")[0];
+    }
+  }
+  function openChannel() {
+    if (channel || !SERVER || RES === 'rlx') return Promise.resolve(channel);
+    if (!opening) {
+      opening = new Promise((resolve) => {
+        const name = 'rlx:cb:' + hex(16);
+        let off = null;
+        const end = (v) => { opening = null; channel = v; if (typeof off === 'function') { off(); off = null; } resolve(v); };
+        // No answer (rlx stopped, or an older one): the calls go the old way.
+        const timer = setTimeout(() => end(null), 3000);
+        off = lsmp.onCall(name, (source, secret) => {
+          if (!isNull(source) || typeof secret !== 'string' || !/^[0-9a-f]+$/.test(secret)) return;
+          // Anybody could call this name: a channel that is not rlx's is refused.
+          if (ownerOf('rlx:ch:' + secret) !== 'rlx') return;
+          clearTimeout(timer);
+          end(secret);
+        });
+        lsmp.emit('rlx:hello', name);
+      });
+    }
+    return opening;
+  }
+  if (SERVER && RES !== 'rlx') {
+    lsmp.on('resourceStop', (name) => { if (name === 'rlx') channel = null; });
+    openChannel();
+  }
+
   // The whole answer of a call: { ok, value, second, error, code }.
   async function call(fn, ...args) {
     lastError = null;
     let reply;
     try {
-      reply = await lsmp.call('rlx:api', RES, fn, pack(args));
+      const ch = await openChannel();
+      reply = ch ? await lsmp.call('rlx:ch:' + ch, 'call', fn, pack(args)) : await lsmp.call('rlx:api', RES, fn, pack(args));
     } catch (e) {
       lastError = { code: 'rlx_unavailable', message: String((e && e.message) || e) };
       return { ok: false, value: null, second: null, error: lastError.message, code: lastError.code };
@@ -130,6 +179,24 @@
     Request: request,
     Call: call,
     GetLastError: () => lastError,
+    // Several changes, all or nothing:
+    //   const { ok, value, error } = await RLX.Transaction((tx) => {
+    //     tx.removeMoney(source, 500, 'shop');
+    //     tx.addItem(source, 'bread', 2);
+    //   });
+    // fn only lists the steps; rlx then does them all in one go, or none of them.
+    // value: { plate, queries... }.
+    async Transaction(fn) {
+      const steps = [];
+      const tx = new Proxy({}, {
+        get: (t, name) => (typeof name !== 'string' || name === 'then' ? undefined
+          : (...args) => { steps.push({ fn: name, a: pack(args) }); }),
+      });
+      if ((await fn(tx)) === false) return { ok: false, value: null, second: null, error: 'cancelled', code: 'cancelled' };
+      if (!steps.length) return { ok: true, value: {}, second: null, error: null, code: null };
+      const r = await call('transaction', steps);
+      return r.ok ? { ok: true, value: r.second || {}, second: null, error: null, code: null } : r;
+    },
     On: (name, fn) => lsmp.on('rlx:' + name, fn),
     // { en = "Bread", fr = "Pain" } labels become the server's language (rlx's Config.Locale).
     Localize(t, lang) {
@@ -476,8 +543,10 @@
       async GetObjects(filter) { return ((await request('getObjects', filter)) || []).map(objectOf); },
       DB: {
         async query(sql, params) {
-          const r = await lsmp.call({ name: 'rlx:db', timeoutMs: 30000 }, sql, params || [], RES);
-          if (!r || !r.ok) { lastError = { code: 'db_error', message: r ? String(r.err) : 'no answer' }; return null; }
+          const ch = await openChannel();
+          const r = ch ? await lsmp.call({ name: 'rlx:ch:' + ch, timeoutMs: 30000 }, 'sql', sql, params || [])
+            : await lsmp.call({ name: 'rlx:db', timeoutMs: 30000 }, sql, params || [], RES);
+          if (!r || !r.ok) { lastError = { code: (r && r.code) || 'db_error', message: r ? String(r.err) : 'no answer' }; return null; }
           return r.result;
         },
         async single(sql, params) { const rows = await base.DB.query(sql, params); return rows ? (rows[0] || null) : null; },
@@ -526,7 +595,12 @@
   // The version of this library, told to rlx (`rlx compat`); again when rlx restarts.
   // The RLX a resource needs: await RLX.Require('0.32.0').
   if (SERVER && RES !== 'rlx') {
-    const declare = () => request('declareResource', { name: RES, lib: base.LIB_VERSION });
+    let rights = null;
+    base.DeclareRights = (list) => { rights = list; return request('declareRights', list); };
+    const declare = () => {
+      if (rights) request('declareRights', rights);
+      return request('declareResource', { name: RES, lib: base.LIB_VERSION });
+    };
     declare();
     lsmp.on('resourceStart', (name) => {
       if (name !== 'rlx') return;

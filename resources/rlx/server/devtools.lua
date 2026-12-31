@@ -5,6 +5,9 @@
 --   rlx trace all | off      every resource / stop tracing
 --   rlx stats                calls, failures and slow hooks per resource
 --   rlx profile [resource]   where RLX's time goes, per resource (server/profile.lua)
+--   rlx rights [resource]    what each resource may do (server/rights.lua)
+--   rlx item <number>        where an item is, and its life (server/identity.lua)
+--   rlx items check          items held twice in the whole database
 --   rlx locales              what each resource's translations miss, by language
 --   rlx locales <code> template   a file to translate per resource (data folder)
 --
@@ -137,6 +140,27 @@ function DevTools.doctor(out)
   else
     warn("database: not ready yet")
   end
+
+  -- Saves (server/store.lua)
+  local st = Store.report()
+  if not st.ok then warn(("saves: the database does not take them, %d change(s) wait%s"):format(st.waiting, st.journal and " in the journal" or " in memory"))
+  else ok(("saves: %d done (last: %d ms)%s"):format(st.commits, st.lastMs, st.journal and ", journal on" or ", journal OFF")) end
+  if st.recovered > 0 then info(("the last stop was abrupt: %d change(s) recovered from the journal at this start"):format(st.recovered)) end
+  if st.rejected > 0 then warn(("%d save(s) refused by the database, set aside in data/rlx/journal.log.refused"):format(st.rejected)) end
+
+  -- Rights (server/rights.lua)
+  local view = Rights.view()
+  if not view.certified then warn("rights: this LS:MP does not let RLX check which resource is calling") end
+  local silent, unproved, blocked = {}, {}, {}
+  for _, r in ipairs(view.resources) do
+    if not r.declared and next(Rights.used[r.name] or {}) then silent[#silent + 1] = r.name end
+    if not r.known then unproved[#unproved + 1] = r.name end
+    for _, x in ipairs(r.rights) do if x.why == "waiting" then blocked[#blocked + 1] = r.name .. " " .. x.name end end
+  end
+  ok("rights: " .. view.mode .. " mode")
+  if #silent > 0 then info("change things without declaring it (RLX.DeclareRights): " .. table.concat(silent, ", ")) end
+  if #unproved > 0 then info("did not prove who they are (old copy of the library?): " .. table.concat(unproved, ", ")) end
+  if #blocked > 0 then warn("wait for your answer (rlx rights): " .. table.concat(blocked, ", ")) end
 
   -- Bridge between resources
   local b = Core.bridge
@@ -363,12 +387,34 @@ function DevTools.localeTemplate(code, out)
   out(("RLX: %d file(s) to translate in %s"):format(written, dir))
 end
 
+-- rlx item <number>: where it is, and its life.
+function DevTools.itemLines(out, uid)
+  if not uid then return out("rlx item <number> (item.uid)", "error") end
+  local where, why = Identity.find(uid)
+  if why then return out(why, "error") end
+  local list = Identity.history(uid, 30) or {}
+  if where then out(("RLX item %s: held by %s%s"):format(uid, where.holder, where.name and " (" .. where.name .. ")" or ""))
+  else out("RLX item " .. uid .. (#list > 0 and ": nobody holds it any more" or ": unknown")) end
+  for _, h in ipairs(list) do
+    out(("  %s  %-8s %s  %s -> %s  (%s)"):format(os.date("%Y-%m-%d %H:%M:%S", (h.time or 0) // 1000), h.action, h.item, h.from or "-", h.to or "-", h.resource))
+  end
+end
+
+-- rlx items check: numbers and serials held twice in the whole database.
+function DevTools.checkItems(out)
+  local r, err = Identity.check()
+  if not r then return out(err, "error") end
+  out(("RLX items: %d stacks read, %s"):format(r.stacks, #r.copies == 0 and "no copy" or #r.copies .. " number(s) held twice"))
+  for _, c in ipairs(r.copies) do out(("  %s %s (%s): %s"):format(c.what, c.value, c.item, table.concat(c.holders, ", "))) end
+end
+
 function DevTools.registerCommand()
   Commands.register("rlx", {
     params = {
       { name = "action", type = "string" },
       { name = "target", type = "string", optional = true },
       { name = "more", type = "string", optional = true },
+      { name = "last", type = "string", optional = true },
     },
   }, function(ctx, args)
     local action = tostring(args.action):lower()
@@ -378,6 +424,12 @@ function DevTools.registerCommand()
       Compat.lines(ctx.reply)
     elseif action == "stats" then
       DevTools.statsLines(ctx.reply)
+    elseif action == "rights" then
+      Rights.command(ctx.reply, args.target, args.more, args.last)
+    elseif action == "item" then
+      DevTools.itemLines(ctx.reply, args.target and tostring(args.target):lower())
+    elseif action == "items" then
+      DevTools.checkItems(ctx.reply)
     elseif action == "profile" then
       if args.target and tostring(args.target):lower() == "reset" then
         Profile.reset()
@@ -402,7 +454,7 @@ function DevTools.registerCommand()
         ctx.reply("RLX trace " .. target .. ": " .. (DevTools.tracing[target] and "on (rlx trace off to stop)" or "off"))
       end
     else
-      ctx.reply("rlx doctor | rlx compat | rlx stats | rlx profile [resource|reset] | rlx trace <resource|all|off> | rlx locales [code] [template]", "error")
+      ctx.reply("rlx doctor | rlx compat | rlx stats | rlx profile [resource|reset] | rlx trace <resource|all|off> | rlx locales [code] [template] | rlx rights [resource] | rlx item <number> | rlx items check", "error")
     end
   end)
 end

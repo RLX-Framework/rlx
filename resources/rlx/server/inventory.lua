@@ -1,7 +1,8 @@
 -- RLX: character inventory (simple, stacks, with metadata).
 --
--- A stack = { name, count, metadata }. Two copies of the same item with
--- the same metadata stack; a "unique" item never stacks.
+-- A stack = { name, count, metadata, pos, id, o }. Two copies of the same item with
+-- the same metadata stack; a "unique" item never stacks. id and o: its
+-- number and its origin (server/identity.lua).
 -- Usable items are served by the resource that registered them
 -- (RLX.RegisterUsableItem), through the local event "rlx:useItem:<name>".
 --
@@ -68,6 +69,9 @@ function Inventory.info(stack, slot)
     weapon = def.weapon or nil,
     weaponKind = wdef and wdef.kind or nil,
     metadata = stack.metadata and Util.deepCopy(stack.metadata) or nil,
+    -- Its number, and where it comes from: { by = resource, at = date in ms, from = the stack it was split from }.
+    uid = stack.id,
+    origin = stack.id and type(stack.o) == "table" and { by = stack.o.by, at = stack.o.at, from = stack.o.of } or nil,
   }
 end
 
@@ -90,7 +94,7 @@ end
 function Player:rawInventory()
   local out = {}
   for i, st in ipairs(self.inventory) do
-    out[i] = { name = st.name, count = st.count, metadata = st.metadata, pos = st.pos }
+    out[i] = { name = st.name, count = st.count, metadata = st.metadata, pos = st.pos, id = st.id, o = st.o }
   end
   return out
 end
@@ -160,11 +164,20 @@ function Player:setMaxWeight(w)
   return true
 end
 
-function Player:canCarryItem(name, count)
+-- The weight, and a free box of the grid when it does not go on a stack already there.
+function Player:canCarryItem(name, count, metadata)
   local def = itemDef(name)
   count = Util.toInt(count) or 1
   if not def or count < 1 then return false end
-  return self:getWeight() + def.weight * count <= self.maxWeight
+  if self:getWeight() + def.weight * count > self.maxWeight then return false end
+  if type(metadata) ~= "table" or next(metadata) == nil then metadata = nil end
+  local used, free = {}, 0
+  for _, st in ipairs(self.inventory) do
+    if not def.unique and st.name == name and Util.equals(st.metadata, metadata) then return true end
+    if st.pos then used[st.pos] = true end
+  end
+  for i = 1, maxSlots() do if not used[i] then free = free + 1 end end
+  return free >= (def.unique and count or 1)
 end
 
 ---------------------------------------------------------------------------
@@ -192,6 +205,25 @@ function Player:inventoryChanged()
 end
 
 
+-- Adds without asking anybody (the checks are done).
+function Inventory.put(P, name, count, md)
+  local def = itemDef(name)
+  if def and def.unique then
+    for _ = 1, count do
+      P.inventory[#P.inventory + 1] = Identity.born({ name = name, count = 1, metadata = md and Util.deepCopy(md) or nil, pos = Inventory.freePos(P) }, P.citizenid)
+    end
+    return
+  end
+  for _, st in ipairs(P.inventory) do
+    if st.name == name and Util.equals(st.metadata, md) then
+      st.count = st.count + count
+      Identity.merged(name, md, count)
+      return
+    end
+  end
+  P.inventory[#P.inventory + 1] = Identity.born({ name = name, count = count, metadata = md, pos = Inventory.freePos(P) }, P.citizenid)
+end
+
 function Player:addItem(name, count, metadata)
   local def = itemDef(name)
   if not def then return false, E("cmd_bad_item", tostring(name)) end
@@ -207,43 +239,24 @@ function Player:addItem(name, count, metadata)
   md, err = cleanMetadata(data.metadata)
   if err then return false, err end
 
-  if not self:canCarryItem(name, count) then return false, E("inventory_full") end
-
-  -- New stacks need a free box of the grid.
-  local target
-  if not def.unique then
-    for _, st in ipairs(self.inventory) do
-      if st.name == name and Util.equals(st.metadata, md) then target = st; break end
-    end
-  end
-  if not target then
-    local free = 0
-    local used = {}
-    for _, st in ipairs(self.inventory) do if st.pos then used[st.pos] = true end end
-    for i = 1, Inventory.maxSlots() do if not used[i] then free = free + 1 end end
-    if free < (def.unique and count or 1) then return false, E("inventory_full") end
-  end
-  if def.unique then
-    for _ = 1, count do
-      self.inventory[#self.inventory + 1] = { name = name, count = 1, metadata = md and Util.deepCopy(md) or nil, pos = Inventory.freePos(self) }
-    end
-  elseif target then
-    target.count = target.count + count
-  else
-    self.inventory[#self.inventory + 1] = { name = name, count = count, metadata = md, pos = Inventory.freePos(self) }
-  end
+  if not self:canCarryItem(name, count, md) then return false, E("inventory_full") end
+  Inventory.put(self, name, count, md)
   self:inventoryChanged()
   lsmp.emit("rlx:itemAdded", self.source, name, count, md)
   return true
 end
 
 -- removeItem("bread", 2) ; removeItem("id_card", 1, { serial = "AB12" }) ;
--- removeItem("phone", 1, 4) for stack #4.
+-- removeItem("phone", 1, 4) for stack #4 ; removeItem("phone", 1, item.uid) for that very one.
 function Player:removeItem(name, count, which)
   if not itemDef(name) and self:getItemCount(name) == 0 then return false, E("cmd_bad_item", tostring(name)) end
   count = Util.toInt(count) or 1
   if count < 1 or count > MAX_COUNT then return false, E("invalid_amount") end
   local slot = Util.toInt(which)
+  if type(which) == "string" then
+    slot = 0
+    for i, st in ipairs(self.inventory) do if st.id == which then slot = i; break end end
+  end
   local md = (type(which) == "table") and which or nil
 
   local function matches(i, st)
@@ -281,6 +294,7 @@ function Player:removeItem(name, count, which)
     local take = math.min(st.count, left)
     st.count = st.count - take
     left = left - take
+    Identity.taken(st, take, st.count == 0, self.citizenid)
     removedMeta = removedMeta or st.metadata
     if left == 0 then break end
   end
@@ -318,6 +332,7 @@ function Player:moveItem(slot, toPos)
   local moved = { { st, st.pos }, { other, other and other.pos } }
   if other and other.name == st.name and def and not def.unique and Util.equals(other.metadata, st.metadata) then
     other.count = other.count + st.count
+    Identity.gone(st, self.citizenid, true)
     table.remove(self.inventory, slot)
   else
     if other then other.pos = st.pos end
@@ -350,7 +365,7 @@ function Player:splitItem(slot, count, toPos)
   pos = pos or Inventory.freePos(self)
   if not pos then return false, E("inventory_full") end
   st.count = st.count - count
-  self.inventory[#self.inventory + 1] = { name = st.name, count = count, metadata = st.metadata and Util.deepCopy(st.metadata) or nil, pos = pos }
+  self.inventory[#self.inventory + 1] = Identity.split(st, { name = st.name, count = count, metadata = st.metadata and Util.deepCopy(st.metadata) or nil, pos = pos }, self.citizenid)
   self:inventoryChanged()
   return true
 end
@@ -363,6 +378,7 @@ function Player:slotAtPos(pos)
 end
 
 function Player:clearInventory()
+  for _, st in ipairs(self.inventory) do Identity.gone(st, self.citizenid) end
   self.inventory = {}
   self:inventoryChanged()
   lsmp.emit("rlx:inventoryCleared", self.source)
@@ -409,6 +425,29 @@ function Inventory.use(src, slot)
   return true, def.close
 end
 
+-- Gives back what was just taken away, when the other half of an exchange was refused.
+-- Nothing can refuse it (weight, hooks): it was there a moment ago.
+-- reason: money (name = the account) instead of an item.
+function Inventory.giveBack(P, name, count, md, reason)
+  if reason then
+    local item = Player.moneyItem(name)
+    if not item then
+      P.accounts[name] = (P.accounts[name] or 0) + count
+      P:markDirty(true)
+      P:sync("account", P:getAccount(name))
+      lsmp.emit("rlx:moneyChanged", P.source, name, P.accounts[name], count, reason)
+      return true
+    end
+    name, md = item, nil
+    P.moneyReason = reason
+  end
+  Inventory.put(P, name, count, md)
+  Inventory.fixPositions(P)
+  P:inventoryChanged()
+  P.moneyReason = nil
+  return true
+end
+
 -- Are both players close enough to each other?
 function Inventory.near(a, b)
   if lsmp.getPlayerDimension(a) ~= lsmp.getPlayerDimension(b) then return false end
@@ -432,16 +471,18 @@ function Inventory.give(src, target, slot, count)
   if not data then return false, why end
   count = Util.toInt(data.count)
   if not count or count < 1 or count > st.count then return false, E("invalid_amount") end
-  if not T:canCarryItem(st.name, count) then return false, E("inventory_full") end
   local name, md = st.name, st.metadata and Util.deepCopy(st.metadata) or nil
-  local ok, err = P:removeItem(name, count, slot)
-  if not ok then return false, err end
-  local added, err2 = T:addItem(name, count, md)
-  if not added then
-    -- Give the item back if the other player did not get it after all.
-    P:addItem(name, count, md)
+  if not T:canCarryItem(name, count, md) then return false, E("inventory_full") end
+  local ok, err = Identity.carry(function()
+    local removed, err = P:removeItem(name, count, slot)
+    if not removed then return false, err end
+    local added, err2 = T:addItem(name, count, md)
+    if added then return true end
+    -- The other player did not get it after all: back where it was.
+    Inventory.giveBack(P, name, count, md)
     return false, err2
-  end
+  end)
+  if not ok then return false, err end
   local label = (itemDef(name) or {}).label or name
   P:showNotification(L("gave_item", count, label), "success")
   T:showNotification(L("got_item", count, label), "success")
@@ -460,13 +501,15 @@ function Inventory.giveMoney(src, target, amount)
   if not data then return false, why end
   amount = Util.toInt(data.amount)
   if not amount or amount < 1 then return false, E("invalid_amount") end
-  local ok, err = P:removeMoney(amount, "give:" .. T.citizenid)
-  if not ok then return false, err end
-  local added, err2 = T:addMoney(amount, "give:" .. P.citizenid)
-  if not added then
-    P:addMoney(amount, "give-refund")
+  local ok, err = Identity.carry(function()
+    local removed, err = P:removeMoney(amount, "give:" .. T.citizenid)
+    if not removed then return false, err end
+    local added, err2 = T:addMoney(amount, "give:" .. P.citizenid)
+    if added then return true end
+    Inventory.giveBack(P, "money", amount, nil, "give-refund")
     return false, err2
-  end
+  end)
+  if not ok then return false, err end
   P:showNotification(L("gave_money", Util.formatMoney(amount)), "success")
   T:showNotification(L("got_money", Util.formatMoney(amount)), "success")
   return true

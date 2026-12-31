@@ -92,6 +92,18 @@ function DB.query(sql, params, who)
   return res
 end
 
+-- fn(tx) with tx:query: everything is written, or nothing (fn raises an error).
+-- Returns true, or false and the reason. Waits for the database.
+function DB.transaction(fn)
+  if not DB.pool then return false, DB.failed or "database unavailable" end
+  local t0 = lsmp.nowMs()
+  local ok, res, err = pcall(function() return DB.pool:transaction(fn) end)
+  local good = ok and res ~= nil and res ~= false
+  if Profile then Profile.query("rlx", "(save)", lsmp.nowMs() - t0, not good) end
+  if good then return true end
+  return false, tostring((not ok and res) or err or "error")
+end
+
 -- Waits until the database is ready (at most `ms`). Returns true if it is.
 function DB.waitReady(ms)
   local waited = 0
@@ -150,6 +162,13 @@ function DB.init()
       lsmp.warn("[RLX] migration: " .. tostring(e))
     end
   end
+  -- What a crash left in the journal goes to the database before anybody reads it.
+  if not Store.open() then
+    DB.failed = "the journal could not be replayed"
+    lsmp.error("[RLX] " .. DB.failed .. ": nobody can play until the database answers. Restart the server.")
+    return false
+  end
+  Store.start()
   DB.ready = true
   lsmp.log("[RLX] database ready")
   return true

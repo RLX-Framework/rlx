@@ -116,17 +116,24 @@ function Hooks.unregisterResource(resource)
 end
 
 -- A resource's answer, while "rlx:hook:<name>" is emitted.
-lsmp.on("rlx:hookResult", function(id, verdict)
+-- from: who answers, nil for an old copy of lib/rlx.lua (the event below).
+function Hooks.answer(from, id, verdict)
   local v = Hooks.verdicts[id]
   if not v or type(verdict) ~= "table" then return end
-  if type(verdict.ms) == "number" and DevTools then DevTools.hookTime(v.name, verdict.res, verdict.ms) end
+  -- Only a resource that registered this hook answers it; under its own name.
+  from = from or verdict.res
+  local set = Hooks.remote[v.name]
+  if type(from) ~= "string" or not set or not set[from] then return end
+  if Rights.known[from] and not Rights.isSure() then return end
+  if type(verdict.ms) == "number" and DevTools then DevTools.hookTime(v.name, from, verdict.ms) end
   if verdict.cancel then
     v.cancel = true
     v.reason = v.reason or (type(verdict.reason) == "string" and verdict.reason or nil)
   elseif type(verdict.data) == "table" and not v.cancel then
     v.data = verdict.data
   end
-end)
+end
+lsmp.on("rlx:hookResult", function(id, verdict) Rights.serve(nil, false, function() Hooks.answer(nil, id, verdict) end) end)
 
 -- Asks everyone. Returns the data (modified or not), or false
 -- and the reason if someone cancelled. The `source` fields and the
