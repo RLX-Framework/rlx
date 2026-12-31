@@ -1,8 +1,25 @@
 # Changelog
 
-## Next version
+## RLX 0.34.0: nothing lost, nothing doubled
 
-**For your resources:** nothing to change.
+**For your resources:** nothing to change. New: `RLX.Transaction`, `item.uid`, `RLX.DeclareRights`.
+
+**Nothing lost, nothing doubled, even in a crash**
+- What changes together is saved together: inventories, accounts, stashes, companies and homes that changed go to the database in one transaction. An item given is never saved with its new owner while the old one still has it.
+- A journal on the disk keeps every change within a quarter of a second. The server is cut: the journal is read again at the next start, before anybody can play. The database is down: players keep playing, the changes wait and are written when it comes back. `Config.Save`.
+- `RLX.Transaction(function(tx) ... end)`, in Lua and JavaScript: money, items, stashes, companies, vehicles, homes and your own tables, all or nothing. A refusal at any step (no money, no room, a hook, the database) leaves everything as it was.
+- The bundled resources use it: bank, dealership, bills, fines, searches, `/pay`, fuel, keys.
+- Bags on the ground come back after a restart.
+
+**Every item has an identity**
+- Each stack has a number (`item.uid`) and an origin (`item.origin`), kept when it is given, stored, dropped or picked up. `removeItem(name, count, item.uid)` removes that very one.
+- A copy of an item held somewhere else is refused, written in the console and in the logs (`rlx:duplicateItem`).
+- `RLX.FindItem(uid)`, `RLX.GetItemHistory(uid)`, `rlx item <number>`, `rlx items check`. `Config.ItemIdentity`.
+
+**The rights of each resource**
+- `RLX.DeclareRights({ money = "why", items = "why" })`: a resource says what it changes, and gets exactly that. The server owner accepts or refuses each right: `rlx rights`, or the staff panel (F9, Dev). The bundled resources declare theirs.
+- `Config.Rights.mode = "strict"`: nothing without a declaration and your agreement. By default (`"open"`), a resource that declares nothing works as before.
+- RLX checks which resource is calling: a call made under another resource's name is refused. The core's own events can no longer be imitated either.
 
 **Lists from LSAdmin**
 - Items, jobs, gangs, licenses, statuses and accounts can be added or changed from LSAdmin, as JSON (`Items.churro`, `Items.bread.weight`, `Jobs.taxi`, `Accounts.bank.starting`). They are registered again and sent to the players at once; removing the setting puts back what was there.
@@ -18,6 +35,16 @@
 - A query slower than `Config.Dev.slowQueryMs` (250 ms) is reported in the console with its resource. `Config.Dev.profile = false` turns the measures off.
 
 **Fixes**
+- Impound: the fee is given back when the vehicle cannot come out.
+- Police: a search always takes the item chosen, even if the person moved things meanwhile.
+- City hall, locks and key copies, hospital, fuel: refunded when the paper, the key, the care or the fuel cannot be given, even if the player left meanwhile.
+- Homes: buying a home or changing its locks needs room for the new key. Without it nothing changes and nothing is paid (the owner could end up with no key at all).
+- Clothing store: each piece changed is paid once. A new top could cost two pieces, and two other colours only one.
+- Impound: a vehicle that came back in the world while the menu was open is said, instead of nothing happening.
+- Enter validates a confirmation and a choice of payment. Notifications no longer cover an open menu.
+- Workbench: the price of a recipe shows the name of the account.
+- Homes: the keys given are still valid after a restart.
+- A character out of the game who receives money at the same moment from two places keeps both.
 - Shops: when a price changes while a player has the menu open, the purchase is refused with a message instead of charging the new price.
 - The keys shown under a menu follow the language of the server (they were always in French).
 
