@@ -62,18 +62,8 @@ function Player.new(src, row, info)
   local jobDef = Registry.jobs[self.job]
   self.onDuty = jobDef ~= nil and ((not jobDef.duty) or jobDef.defaultDuty)
 
-  self.inventory = {}
-  if type(row.inventory) == "table" then
-    for _, st in ipairs(row.inventory) do
-      if type(st) == "table" and Util.isName(st.name) and (Util.toInt(st.count) or 0) > 0 then
-        local md = st.metadata
-        if type(md) ~= "table" or next(md) == nil then md = nil end
-        self.inventory[#self.inventory + 1] = { name = st.name, count = Util.toInt(st.count), metadata = md, pos = Util.toInt(st.pos), id = st.id, o = st.o }
-      end
-    end
-  end
   local numbered
-  self.inventory, numbered = Identity.load(self.inventory, self.citizenid)
+  self.inventory, numbered = Identity.load(Inventory.read(row.inventory), self.citizenid)
   -- Money carried as items (cash): a balance kept in the account (an older RLX,
   -- the starting money, an offline payment) becomes banknotes in the inventory.
   self.carried = {}

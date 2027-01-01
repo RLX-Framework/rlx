@@ -1259,6 +1259,12 @@ F.setJobOffline = function(_, citizenid, job, grade) return Offline.setJob(citiz
 -- Changes the gang of a character who is not in game.
 F.setGangOffline = function(_, citizenid, gang, grade) return Offline.setGang(citizenid, gang, grade) end
 F.addAccountMoneyOffline = function(_, citizenid, account, amount, reason) return Offline.addAccountMoney(citizenid, account, amount, reason) end
+-- The inventory of a character, in game or not: the same list as xPlayer.getInventory.
+F.getInventoryOffline = function(_, citizenid) return Offline.getInventory(citizenid) end
+-- Gives an item to a character who is not in game. Refused if it is too heavy or there is no room.
+F.addItemOffline = function(_, citizenid, item, count, metadata) return Offline.addItem(citizenid, item, count, metadata) end
+-- Takes an item from a character who is not in game. which: a stack number, metadata, or an item number (uid).
+F.removeItemOffline = function(_, citizenid, item, count, which) return Offline.removeItem(citizenid, item, count, which) end
 
 ---------------------------------------------------------------------------
 -- Lua bridge (local event) and call (JavaScript, others)

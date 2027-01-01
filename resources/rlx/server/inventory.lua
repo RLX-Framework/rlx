@@ -224,7 +224,22 @@ function Inventory.put(P, name, count, md)
   P.inventory[#P.inventory + 1] = Identity.born({ name = name, count = count, metadata = md, pos = Inventory.freePos(P) }, P.citizenid)
 end
 
-function Player:addItem(name, count, metadata)
+-- The stacks of a save, cleaned (player.lua, offline.lua).
+function Inventory.read(list)
+  local out = {}
+  for _, st in ipairs(type(list) == "table" and list or {}) do
+    if type(st) == "table" and Util.isName(st.name) and (Util.toInt(st.count) or 0) > 0 then
+      local md = st.metadata
+      if type(md) ~= "table" or next(md) == nil then md = nil end
+      out[#out + 1] = { name = st.name, count = Util.toInt(st.count), metadata = md, pos = Util.toInt(st.pos), id = st.id, o = st.o }
+    end
+  end
+  return out
+end
+
+-- P: an xPlayer, or a character out of the game (offline.lua). ask(data): the hook.
+-- true, the count and the metadata really added; or false and the reason.
+function Inventory.add(P, name, count, metadata, ask)
   local def = itemDef(name)
   if not def then return false, E("cmd_bad_item", tostring(name)) end
   count = Util.toInt(count) or 1
@@ -232,30 +247,50 @@ function Player:addItem(name, count, metadata)
   local md, err = cleanMetadata(metadata)
   if err then return false, err end
 
-  local data, why = Hooks.run("addItem", { source = self.source, item = name, count = count, metadata = md }, { "item" })
+  local data, why = ask({ item = name, count = count, metadata = md })
   if not data then return false, why or E("refused") end
   count = Util.toInt(data.count)
   if not count or count < 1 then return false, E("invalid_amount") end
   md, err = cleanMetadata(data.metadata)
   if err then return false, err end
 
-  if not self:canCarryItem(name, count, md) then return false, E("inventory_full") end
-  Inventory.put(self, name, count, md)
-  self:inventoryChanged()
-  lsmp.emit("rlx:itemAdded", self.source, name, count, md)
+  if not P:canCarryItem(name, count, md) then return false, E("inventory_full") end
+  Inventory.put(P, name, count, md)
+  P:inventoryChanged()
+  return true, count, md
+end
+
+function Player:addItem(name, count, metadata)
+  local ok, n, md = Inventory.add(self, name, count, metadata, function(data)
+    data.source = self.source
+    return Hooks.run("addItem", data, { "item" })
+  end)
+  if not ok then return false, n end
+  lsmp.emit("rlx:itemAdded", self.source, name, n, md)
   return true
 end
 
 -- removeItem("bread", 2) ; removeItem("id_card", 1, { serial = "AB12" }) ;
 -- removeItem("phone", 1, 4) for stack #4 ; removeItem("phone", 1, item.uid) for that very one.
 function Player:removeItem(name, count, which)
-  if not itemDef(name) and self:getItemCount(name) == 0 then return false, E("cmd_bad_item", tostring(name)) end
+  local ok, n, md = Inventory.remove(self, name, count, which, function(data)
+    data.source = self.source
+    return Hooks.run("removeItem", data, { "item", "slot", "metadata" })
+  end)
+  if not ok then return false, n end
+  lsmp.emit("rlx:itemRemoved", self.source, name, n, md)
+  return true
+end
+
+-- P and ask: as in Inventory.add. true, the count and the metadata of what left.
+function Inventory.remove(P, name, count, which, ask)
+  if not itemDef(name) and P:getItemCount(name) == 0 then return false, E("cmd_bad_item", tostring(name)) end
   count = Util.toInt(count) or 1
   if count < 1 or count > MAX_COUNT then return false, E("invalid_amount") end
   local slot = Util.toInt(which)
   if type(which) == "string" then
     slot = 0
-    for i, st in ipairs(self.inventory) do if st.id == which then slot = i; break end end
+    for i, st in ipairs(P.inventory) do if st.id == which then slot = i; break end end
   end
   local md = (type(which) == "table") and which or nil
 
@@ -267,45 +302,44 @@ function Player:removeItem(name, count, which)
   end
 
   local have = 0
-  for i, st in ipairs(self.inventory) do
+  for i, st in ipairs(P.inventory) do
     if matches(i, st) then have = have + st.count end
   end
   if have < count then return false, E("not_enough_items") end
 
-  local data, why = Hooks.run("removeItem", { source = self.source, item = name, count = count, metadata = md, slot = slot }, { "item", "slot", "metadata" })
+  local data, why = ask({ item = name, count = count, metadata = md, slot = slot })
   if not data then return false, why or E("refused") end
   count = Util.toInt(data.count)
   if not count or count < 1 or count > have then return false, E("invalid_amount") end
 
   -- Stacks without metadata go first.
   local order = {}
-  for i, st in ipairs(self.inventory) do
+  for i, st in ipairs(P.inventory) do
     if matches(i, st) then order[#order + 1] = i end
   end
   table.sort(order, function(a, b)
-    local ma, mb = self.inventory[a].metadata ~= nil, self.inventory[b].metadata ~= nil
+    local ma, mb = P.inventory[a].metadata ~= nil, P.inventory[b].metadata ~= nil
     if ma ~= mb then return not ma end
     return a < b
   end)
   local left = count
   local removedMeta
   for _, i in ipairs(order) do
-    local st = self.inventory[i]
+    local st = P.inventory[i]
     local take = math.min(st.count, left)
     st.count = st.count - take
     left = left - take
-    Identity.taken(st, take, st.count == 0, self.citizenid)
+    Identity.taken(st, take, st.count == 0, P.citizenid)
     removedMeta = removedMeta or st.metadata
     if left == 0 then break end
   end
   local kept = {}
-  for _, st in ipairs(self.inventory) do
+  for _, st in ipairs(P.inventory) do
     if st.count > 0 then kept[#kept + 1] = st end
   end
-  self.inventory = kept
-  self:inventoryChanged()
-  lsmp.emit("rlx:itemRemoved", self.source, name, count, removedMeta)
-  return true
+  P.inventory = kept
+  P:inventoryChanged()
+  return true, count, removedMeta
 end
 
 function Player:setItemMetadata(slot, metadata)
@@ -423,6 +457,22 @@ function Inventory.use(src, slot)
   lsmp.emit("rlx:useItem:" .. st.name, src, info)
   lsmp.emit("rlx:itemUsed", src, st.name, info)
   return true, def.close
+end
+
+-- Takes `count` of an item away without asking: the same copy (md) first, the last ones first.
+function Inventory.takeFrom(list, name, count, md, holder)
+  local left = count
+  for pass = 1, 2 do
+    for i = #list, 1, -1 do
+      local st = list[i]
+      if left > 0 and st.name == name and (pass == 2 or Util.equals(st.metadata, md)) then
+        local n = math.min(left, st.count)
+        st.count, left = st.count - n, left - n
+        Identity.taken(st, n, st.count == 0, holder)
+        if st.count == 0 then table.remove(list, i) end
+      end
+    end
+  end
 end
 
 -- Gives back what was just taken away, when the other half of an exchange was refused.

@@ -15,17 +15,17 @@
 -- database only (vehicles, tx.query) are written with everything else, and if the
 -- database refuses, the steps already done are put back.
 --
--- who: a player (source) or a citizenid. A character out of the game can receive or
--- pay account money, not items.
+-- who: a player (source) or a citizenid. A character out of the game gives and receives
+-- money and items too (server/offline.lua): their save changes with the rest.
 
 Transact = { steps = {}, nextId = 0 }
-local S = Transact.steps
+local S = Transact.steps -- people: the arguments of a step up to this one name who is concerned
 
 ---------------------------------------------------------------------------
 -- Who is concerned
 ---------------------------------------------------------------------------
 
-local function wanted(ctx, who, offlineOk)
+local function wanted(ctx, who)
   if math.type(who) == "float" then who = Util.toInt(who) end
   if math.type(who) == "integer" then
     local P = Players[who]
@@ -37,7 +37,6 @@ local function wanted(ctx, who, offlineOk)
   if ctx.who[who] then return true end
   local src = PlayerByCitizen[who]
   if src and Players[src] then ctx.who[who] = { P = Players[src] }; return true end
-  if not offlineOk then return false, E("cmd_not_loaded") end
   local c, err = Offline.getCharacter(who)
   if not c then return false, err or E("char_not_found") end
   local w = { cid = who, charId = c.charId }
@@ -73,21 +72,7 @@ local function removing(ctx, fn, back)
   return true, gone
 end
 
-local function takeFrom(list, name, count, md, holder)
-  local left = count
-  -- The same copy first, the last ones first.
-  for pass = 1, 2 do
-    for i = #list, 1, -1 do
-      local st = list[i]
-      if left > 0 and st.name == name and (pass == 2 or Util.equals(st.metadata, md)) then
-        local n = math.min(left, st.count)
-        st.count, left = st.count - n, left - n
-        Identity.taken(st, n, st.count == 0, holder)
-        if st.count == 0 then table.remove(list, i) end
-      end
-    end
-  end
-end
+local takeFrom = Inventory.takeFrom
 
 ---------------------------------------------------------------------------
 -- Money
@@ -97,10 +82,10 @@ end
 -- overridden: the same thing happens here as outside a transaction.
 local function money(method, sign, cash)
   return {
-    right = "money",
+    right = "money", people = 2,
     prepare = function(ctx, who, account, amount)
       if not Registry.accounts[account] then return false, E("cmd_bad_account", tostring(account)) end
-      return wanted(ctx, who, true)
+      return wanted(ctx, who)
     end,
     apply = function(ctx, who, account, amount, reason)
       amount = Util.toInt(amount)
@@ -109,9 +94,10 @@ local function money(method, sign, cash)
       if not w then return false, err end
       local P = w.P
       if not P then
-        local new, why = Offline.compute(w.accounts, account, sign * amount)
-        if not new then return false, why end
-        w.changed = true
+        local new, why
+        local done = removing(ctx, function() new, why = w.absent:changeMoney(account, sign * amount); return new ~= nil, why end,
+          function(n, c, md) Inventory.giveBack(w.absent, n, c, md) end)
+        if not done then return false, why end
         ctx.after[#ctx.after + 1] = function()
           lsmp.emit("rlx:offlineMoneyChanged", w.cid, account, new, sign * amount, reason and tostring(reason) or "unknown")
         end
@@ -144,7 +130,7 @@ S.removeAccountMoney = money("removeAccountMoney", -1)
 -- Cash.
 local function cash(def)
   return {
-    right = "money",
+    right = "money", people = 2,
     prepare = function(ctx, who) return def.prepare(ctx, who, "money") end,
     apply = function(ctx, who, amount, reason) return def.apply(ctx, who, "money", amount, reason) end,
   }
@@ -176,11 +162,16 @@ local function stashOf(v) return type(v) == "string" and v:match("^stash:(.+)$")
 
 local function reach(ctx, place)
   local id = stashOf(place)
-  if not id then return wanted(ctx, place, false) end
+  if not id then return wanted(ctx, place) end
   if not Stashes.def(id) then return false, E("stash_unknown") end
   local d, err = Stashes.load(id)
   if not d then return false, err end
   return true
+end
+
+-- Said once it is saved: what a character out of the game received (or gave: n < 0).
+local function later(ctx, cid, name, n, md)
+  ctx.after[#ctx.after + 1] = function() lsmp.emit("rlx:offlineItemsChanged", cid, name, n, md) end
 end
 
 local function add(ctx, place, name, count, md)
@@ -197,11 +188,15 @@ local function add(ctx, place, name, count, md)
   end
   local w, why = get(ctx, place)
   if not w then return false, why end
-  local P = w.P
+  local P = w.P or w.absent
   local before = P:getItemCount(name)
-  local ok, err = P:addItem(name, count, md)
+  local ok, err, real = P:addItem(name, count, md)
   if not ok then return false, err end
   local n = P:getItemCount(name) - before
+  if not w.P then
+    md = real -- a hook may have changed it
+    later(ctx, w.cid, name, n, md)
+  end
   if n > 0 then
     ctx.undo[#ctx.undo + 1] = function() takeFrom(P.inventory, name, n, md, P.citizenid); P:inventoryChanged() end
   end
@@ -216,12 +211,15 @@ local function remove(ctx, place, name, count, which)
   end
   local w, why = get(ctx, place)
   if not w then return false, why end
-  return removing(ctx, function() return w.P:removeItem(name, count, which) end,
-    function(n, c, md) Inventory.giveBack(w.P, n, c, md) end)
+  local P = w.P or w.absent
+  local ok, gone = removing(ctx, function() return P:removeItem(name, count, which) end,
+    function(n, c, md) Inventory.giveBack(P, n, c, md) end)
+  if ok and not w.P then for _, g in ipairs(gone) do later(ctx, w.cid, g.name, -g.count, g.md) end end
+  return ok, gone
 end
 
-S.addItem = { right = "items", prepare = function(ctx, who) return reach(ctx, who) end, apply = add }
-S.removeItem = { right = "items", prepare = function(ctx, who) return reach(ctx, who) end, apply = remove }
+S.addItem = { right = "items", people = 2, prepare = function(ctx, who) return reach(ctx, who) end, apply = add }
+S.removeItem = { right = "items", people = 2, prepare = function(ctx, who) return reach(ctx, who) end, apply = remove }
 S.addStashItem = {
   right = "stashes",
   prepare = function(ctx, id) return reach(ctx, "stash:" .. tostring(id)) end,
@@ -232,10 +230,10 @@ S.removeStashItem = {
   prepare = S.addStashItem.prepare,
   apply = function(ctx, id, ...) return remove(ctx, "stash:" .. tostring(id), ...) end,
 }
--- From someone to someone else (a player, a citizenid in game, "stash:<id>"): the very
+-- From someone to someone else (a player, a citizenid, "stash:<id>"): the very
 -- same copies, with their metadata. which: a stack number, metadata, or an item number (uid).
 S.moveItem = {
-  right = "items",
+  right = "items", people = 3,
   prepare = function(ctx, from, to)
     local ok, err = reach(ctx, from)
     if not ok then return false, err end
@@ -349,9 +347,9 @@ local function execute(ctx, steps)
     local src = PlayerByCitizen[w.cid]
     if src and Players[src] then w.P = Players[src]
     else
-      local accounts, id = Offline.readAccounts(w.cid)
-      if not accounts then return false, id end
-      w.accounts, w.id = accounts, id
+      local absent, err = Offline.open(w.cid)
+      if not absent then return false, err end
+      w.absent = absent
     end
   end
   for i, st in ipairs(steps) do
@@ -375,7 +373,8 @@ local function execute(ctx, steps)
     if not ok then failed, at = err or E("refused"), i; break end
   end
   for _, w in ipairs(ctx.offline) do
-    if w.changed then ctx.ops[#ctx.ops + 1] = { q = "char_accounts_set", p = { DB.encode(w.accounts), w.id }, min = 1 } end
+    local op = w.absent and not failed and w.absent:op()
+    if op then ctx.ops[#ctx.ops + 1] = op end
   end
   local function putBack()
     Store.scope = scope
@@ -426,9 +425,11 @@ function Transact.run(steps)
     if type(st) ~= "table" or not S[st[1]] then return false, "unknown step: " .. tostring(type(st) == "table" and st[1] or st) end
     local def = S[st[1]]
     -- The characters out of the game first: they are locked together, always in the same order.
-    if def.right == "money" and type(st[2]) == "string" then
-      local ok, err = wanted(ctx, st[2], true)
-      if not ok then return false, err end
+    for i = 2, def.people or 1 do
+      if type(st[i]) == "string" and not stashOf(st[i]) then
+        local ok, err = wanted(ctx, st[i])
+        if not ok then return false, err end
+      end
     end
   end
   table.sort(ctx.offline, function(a, b) return a.charId < b.charId end)

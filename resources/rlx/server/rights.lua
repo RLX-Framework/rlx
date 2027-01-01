@@ -38,7 +38,7 @@ for _, r in ipairs(Rights.LIST) do VALID[r] = true end
 local FUNCTIONS = {
   money = { "transferMoney", "addAccountMoneyOffline", "issueBankCard" },
   items = { "useItem", "dropItem", "craft", "buyFromShop", "sellToShop", "issueIdCard", "issueLicenseCard", "issueVehiclePapers", "issueBadge",
-    "registerWeaponSerial", "unregisterWeaponSerial" },
+    "registerWeaponSerial", "unregisterWeaponSerial", "addItemOffline", "removeItemOffline" },
   vehicles = { "addVehicle", "setVehicleProperties", "setVehicleGarage", "setVehicleOwner", "removeVehicle", "spawnOwnedVehicle", "storeVehicle",
     "spawnVehicle", "giveVehicleKeys", "removeVehicleKeys", "setVehicleLocked" },
   characters = { "applySkin", "setOutfit", "resetOutfit", "setJobOffline", "setGangOffline", "removeSleeper" },

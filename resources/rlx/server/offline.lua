@@ -10,8 +10,9 @@ DB.SQL.employees = "SELECT id, citizenid, firstname, lastname, job_grade, last_p
 DB.SQL.gang_members = "SELECT id, citizenid, firstname, lastname, gang_grade, last_played FROM rlx_characters WHERE gang = ? AND deleted = 0 ORDER BY gang_grade DESC, lastname, firstname"
 DB.SQL.char_set_job = "UPDATE rlx_characters SET job = ?, job_grade = ? WHERE citizenid = ? AND deleted = 0"
 DB.SQL.char_set_gang = "UPDATE rlx_characters SET gang = ?, gang_grade = ? WHERE citizenid = ? AND deleted = 0"
-DB.SQL.char_accounts_get = "SELECT id, accounts FROM rlx_characters WHERE citizenid = ? AND deleted = 0"
+DB.SQL.char_things_get = "SELECT id, accounts, inventory FROM rlx_characters WHERE citizenid = ? AND deleted = 0"
 DB.SQL.char_accounts_set = "UPDATE rlx_characters SET accounts = ? WHERE id = ?"
+DB.SQL.char_things_set = "UPDATE rlx_characters SET accounts = ?, inventory = ? WHERE id = ?"
 
 -- { charId, citizenid, lsmpId, firstname, lastname, online = source|nil }
 function Offline.getCharacter(citizenid)
@@ -76,19 +77,83 @@ local function guarded(citizenid, fn)
 end
 Offline.guarded = guarded
 
--- The accounts of a character out of the game, as saved. To be called alone (guarded).
-function Offline.readAccounts(citizenid)
-  local rows, err = DB.run("char_accounts_get", { citizenid })
-  if not rows or not rows[1] then return nil, err or E("char_not_found") end
-  return DB.decode(rows[1].accounts, {}), rows[1].id
+---------------------------------------------------------------------------
+-- What a character out of the game owns
+---------------------------------------------------------------------------
+
+-- The accounts and the inventory of a character out of the game, with the rules of the
+-- ones in game (weight, room, item numbers). Changed in memory; A:op() is the query that saves
+-- it, to run in the same transaction as the rest.
+local Absent = {}
+Absent.__index = Absent
+-- RLX's own methods, whatever a resource overrides later for the players in game.
+for _, m in ipairs({ "getItemCount", "getWeight", "canCarryItem", "getInventory", "rawInventory" }) do Absent[m] = Player[m] end
+
+-- To be called alone (guarded, or Characters.alone).
+function Offline.open(citizenid)
+  local rows, err = DB.run("char_things_get", { citizenid })
+  if not rows then return nil, err end
+  local r = rows[1]
+  if not r then return nil, E("char_not_found") end
+  local A = setmetatable({
+    id = r.id, citizenid = citizenid, accounts = DB.decode(r.accounts, {}), maxWeight = Config.Inventory.maxWeight,
+    saved = { accounts = r.accounts, inventory = r.inventory },
+  }, Absent)
+  A.inventory = Identity.load(Inventory.read(DB.decode(r.inventory, {})), citizenid)
+  Inventory.fixPositions(A)
+  return A
 end
 
--- The new balances after a change, or nil and the reason. Nothing is written.
-function Offline.compute(accounts, account, amount)
-  local new = (Util.toInt(accounts[account]) or 0) + amount
+function Absent:inventoryChanged() self.itemsChanged = true end
+
+local function itemsOff() return not Modules.on("inventory") and "module_disabled:inventory" or nil end
+
+function Absent:addItem(name, count, metadata)
+  if itemsOff() then return false, itemsOff() end
+  return Inventory.add(self, name, count, metadata, function(data)
+    data.citizenid = self.citizenid
+    return Hooks.run("addItemOffline", data, { "citizenid", "item" })
+  end)
+end
+
+function Absent:removeItem(name, count, which)
+  if itemsOff() then return false, itemsOff() end
+  return Inventory.remove(self, name, count, which, function(data)
+    data.citizenid = self.citizenid
+    return Hooks.run("removeItemOffline", data, { "citizenid", "item", "slot", "metadata" })
+  end)
+end
+
+-- The new balance after a change, or nil and the reason. Cash is in the pockets: what the
+-- account does not hold is taken there; cash received waits in the account and becomes
+-- banknotes when they come back (never refused for its weight).
+function Absent:changeMoney(account, amount)
+  local balance = Util.toInt(self.accounts[account]) or 0
+  local item = Player.moneyItem(account)
+  local pockets = item and self:getItemCount(item) or 0
+  local new = balance + pockets + amount
   if new < 0 and not Registry.accounts[account].allowNegative then return nil, E("not_enough_money") end
-  accounts[account] = new
+  local fromPockets = math.min(pockets, math.max(0, -(balance + amount)))
+  self.accounts[account] = balance + amount + fromPockets
+  self.moneyChanged = true
+  if fromPockets > 0 then
+    Inventory.takeFrom(self.inventory, item, fromPockets, nil, self.citizenid)
+    self:inventoryChanged()
+  end
   return new
+end
+
+-- The query that saves what changed, or nil.
+function Absent:op()
+  if not self.itemsChanged and not self.moneyChanged then return nil end
+  local accounts = self.moneyChanged and DB.encode(self.accounts) or self.saved.accounts
+  if not self.itemsChanged then
+    if accounts == self.saved.accounts then return nil end
+    return { q = "char_accounts_set", p = { accounts, self.id }, min = 1 }
+  end
+  local inventory = DB.encode(lsmp.json.array(self:rawInventory()))
+  if accounts == self.saved.accounts and inventory == self.saved.inventory then return nil end
+  return { q = "char_things_set", p = { accounts, inventory, self.id }, min = 1 }
 end
 
 function Offline.setJob(citizenid, job, grade)
@@ -118,22 +183,41 @@ function Offline.setGang(citizenid, gang, grade)
   end)
 end
 
+-- One step of a transaction: the xPlayer if they are in game, the save otherwise.
+local function single(...)
+  local ok, err = Transact.run({ table.pack(...) })
+  if not ok then return false, err end
+  return true
+end
+
 -- positive amount: adds; negative: removes (refused if the balance is not enough).
 function Offline.addAccountMoney(citizenid, account, amount, reason)
   amount = Util.toInt(amount)
   if not amount or not Registry.accounts[account] then return false, E("invalid_amount") end
-  return guarded(citizenid, function(c, P)
-    if P then
-      if amount >= 0 then return P:addAccountMoney(account, amount, reason) end
-      return P:removeAccountMoney(account, -amount, reason)
-    end
-    local accounts, id = Offline.readAccounts(citizenid)
-    if not accounts then return false, id end
-    local new, why = Offline.compute(accounts, account, amount)
-    if not new then return false, why end
-    local ok, err = Store.commit({ { q = "char_accounts_set", p = { DB.encode(accounts), id } } })
-    if not ok then return false, err end
-    lsmp.emit("rlx:offlineMoneyChanged", citizenid, account, new, amount, reason or "unknown")
-    return true
+  return single(amount >= 0 and "addAccountMoney" or "removeAccountMoney", tostring(citizenid), account, math.abs(amount), reason)
+end
+
+-- which: as in xPlayer.removeItem (a stack number, metadata, or an item number).
+function Offline.addItem(citizenid, name, count, metadata)
+  if itemsOff() then return false, itemsOff() end
+  return single("addItem", tostring(citizenid), name, count, metadata)
+end
+function Offline.removeItem(citizenid, name, count, which)
+  if itemsOff() then return false, itemsOff() end
+  return single("removeItem", tostring(citizenid), name, count, which)
+end
+
+-- The inventory of a character, in game or not. Reading only.
+function Offline.getInventory(citizenid)
+  if itemsOff() then return nil, itemsOff() end
+  local list, err = guarded(citizenid, function(_, P)
+    if P then return P:getInventory() end
+    local rows, err = DB.run("char_things_get", { citizenid })
+    if not rows or not rows[1] then return nil, err or E("char_not_found") end
+    local A = setmetatable({ citizenid = citizenid, inventory = Inventory.read(DB.decode(rows[1].inventory, {})) }, Absent)
+    Inventory.fixPositions(A)
+    return A:getInventory()
   end)
+  if not list then return nil, err end
+  return list
 end
