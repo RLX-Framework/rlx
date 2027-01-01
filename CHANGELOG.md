@@ -1,5 +1,15 @@
 # Changelog
 
+## RLX 0.34.1: items for characters who are not in game
+
+**Items for characters who are not in game**
+- `RLX.AddItemOffline(citizenid, item, count, metadata)`, `RLX.RemoveItemOffline(citizenid, item, count, which)` and `RLX.GetInventoryOffline(citizenid)`, in Lua and JavaScript. Same rules as in game: weight, room, unique items. If the character is in game, they go through the `xPlayer`.
+- `RLX.Transaction`: `tx.addItem`, `tx.removeItem` and `tx.moveItem` accept the citizenid of a character who is not in game. An item moved keeps its number and its metadata.
+- Hooks `addItemOffline` and `removeItemOffline`, event `rlx:offlineItemsChanged`. The two writes need the `items` right.
+
+**Fixes**
+- Cash taken from a character who is not in game (`RLX.AddAccountMoneyOffline`, `tx.removeMoney`, `tx.removeAccountMoney`) also counts the banknotes in their pockets: it was refused even when they had enough.
+
 ## RLX 0.34.0: nothing lost, nothing doubled
 
 **For your resources:** nothing to change. New: `RLX.Transaction`, `item.uid`, `RLX.DeclareRights`.
