@@ -799,6 +799,7 @@ end)
 | `setJob`, `setGang` | `source, job/gang, grade, oldJob/oldGang, oldGrade` |
 | `setDuty` | `source, onDuty` |
 | `addItem`, `removeItem` | `source, item, count, metadata (, slot)` |
+| `addItemOffline`, `removeItemOffline` | `citizenid, item, count, metadata (, slot)`: a character who is not in game |
 | `useItem`, `giveItem`, `giveMoney` | `source, item/target…` |
 | `createCharacter`, `selectCharacter`, `deleteCharacter` | identity or `charId` |
 | `spawn` | `source, charId, position, model, firstSpawn` (changeable: `position`, `model`) |
@@ -890,6 +891,7 @@ Listen to them with `lsmp.on(name, fn)` (or `RLX.On("playerLoaded", fn)`, which 
 | `rlx:targetUsed` | `source, option, info` |
 | `rlx:photoChanged` | `source, citizenid` |
 | `rlx:offlineJobChanged` · `rlx:offlineMoneyChanged` | `citizenid…` |
+| `rlx:offlineItemsChanged` | `citizenid, item, count, metadata` (`count` is negative when it was taken) |
 | `rlx:playerVarChanged` | `source, key, value` (`set`) |
 | `rlx:playerMethodRegistered` | `method, resource, replaces` |
 | `rlx:registryChanged` | `kind, name` |
@@ -971,16 +973,16 @@ The function only **lists** the steps. RLX does them afterwards, in order, in on
 | Step | |
 | --- | --- |
 | `tx.addMoney(who, amount, reason)` · `tx.removeMoney(...)` | Cash. |
-| `tx.addAccountMoney(who, account, amount, reason)` · `tx.removeAccountMoney(...)` | Any account. `who` can be the citizenid of a character who is not in game. |
+| `tx.addAccountMoney(who, account, amount, reason)` · `tx.removeAccountMoney(...)` | Any account. |
 | `tx.addSocietyMoney(name, amount, reason)` · `tx.removeSocietyMoney(...)` | A company account. |
-| `tx.addItem(who, item, count, metadata)` · `tx.removeItem(who, item, count, which)` | An inventory (a player in game). |
+| `tx.addItem(who, item, count, metadata)` · `tx.removeItem(who, item, count, which)` | An inventory. |
 | `tx.addStashItem(id, item, count, metadata)` · `tx.removeStashItem(id, item, count, which)` | A stash. |
-| `tx.moveItem(from, to, item, count, which)` | The same item changes hands, with its metadata and its number. `from` and `to`: a player, or `"stash:<id>"`. |
+| `tx.moveItem(from, to, item, count, which)` | The same item changes hands, with its metadata and its number. `from` and `to`: a `source`, a citizenid, or `"stash:<id>"`. |
 | `tx.addVehicle(citizenid, model, opts)` · `tx.setVehicleOwner(plate, citizenid)` · `tx.removeVehicle(plate)` | Owned vehicles. |
 | `tx.setPropertyOwner(id, citizenid)` | A home. |
 | `tx.query(sql, params, { min = 1 })` | Your own table, in the same database transaction. `min`: fewer lines changed than this cancels everything. |
 
-`who` is a `source` or a citizenid. On success, the second value holds `plate`, `plates` (vehicles added) and `queries` (`{ affectedRows, insertId }` for each `tx.query`). Hooks and events run as for the ordinary functions.
+`who` is a `source` or a citizenid. With a citizenid, the character does not have to be in game: money and items go to their save, written with everything else ([Offline characters](#offline-characters)). On success, the second value holds `plate`, `plates` (vehicles added) and `queries` (`{ affectedRows, insertId }` for each `tx.query`). Hooks and events run as for the ordinary functions.
 
 In JavaScript: `const { ok, value, error, code } = await RLX.Transaction((tx) => { tx.removeMoney(source, 500, 'shop'); tx.addItem(source, 'bread', 2); });`
 
@@ -1959,7 +1961,7 @@ It is an RLX NPC (id `sleeper:<citizenid>`, `data.sleeper = citizenid`). To act 
 
 ## Offline characters
 
-For boss menus and administration. In game, these functions go through the `xPlayer`; otherwise they write to the database, and the character cannot be loaded during the write.
+For boss menus, administration, mail, deliveries, auctions... In game, these functions go through the `xPlayer`; otherwise they write to the database, and the character cannot be loaded during the write.
 
 | Function | |
 | --- | --- |
@@ -1967,6 +1969,22 @@ For boss menus and administration. In game, these functions go through the `xPla
 | `RLX.GetCharacter(citizenid)` | `{ charId, citizenid, lsmpId, firstname, lastname, online }` |
 | `RLX.SetJobOffline(cid, job, grade)` · `RLX.SetGangOffline(…)` | |
 | `RLX.AddAccountMoneyOffline(cid, account, amount, reason)` | Negative amount: withdrawal (refused if not enough). |
+| `RLX.GetInventoryOffline(cid)` | The same list as `xPlayer.getInventory()`. `nil` and the reason if the character does not exist. |
+| `RLX.AddItemOffline(cid, item, count, metadata)` | Same rules as in game: weight, room, unique items. |
+| `RLX.RemoveItemOffline(cid, item, count, which)` | `which`: a stack number, metadata, or an item number (`item.uid`). Refused if they do not have enough. |
+
+```lua
+-- A parcel for someone who may be asleep.
+local ok, why = RLX.Transaction(function(tx)
+  tx.removeAccountMoney(source, "bank", 50, "parcel")
+  tx.moveItem(source, citizenid, "phone", 1, item.uid)
+end)
+```
+
+- The weight limit is `Config.Inventory.maxWeight`: a bonus given in game (`xPlayer.setMaxWeight`) does not count here.
+- A weapon or an ID card given without metadata gets its serial number or its name when the character comes back.
+- Cash: a withdrawal also takes the banknotes in their pockets. Cash received becomes banknotes when they come back, and is never refused for its weight.
+- Hooks `addItemOffline` and `removeItemOffline`, event `rlx:offlineItemsChanged`. When the character is in game, the ordinary ones run instead (`addItem`, `rlx:itemAdded`...).
 
 ---
 
